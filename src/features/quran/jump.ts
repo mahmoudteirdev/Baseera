@@ -1,0 +1,34 @@
+/** Pure helpers for computing target FlatList indices and progressive scroll offsets inside the Quran reader. */
+
+/** Resolve the FlatList item index for an ayah in either Mushaf page mode or ayah-card mode. */
+export function targetListIndexForAyah(params: {
+  ayah: number;
+  isPageMode: boolean;
+  pageSegments: { startAyah: number; endAyah: number }[];
+  totalAyahs: number;
+}): number {
+  const { ayah, isPageMode, pageSegments, totalAyahs } = params;
+  if (!Number.isFinite(ayah) || ayah < 1) return -1;
+  if (isPageMode) {
+    return pageSegments.findIndex((p) => ayah >= p.startAyah && ayah <= p.endAyah);
+  }
+  if (totalAyahs <= 0) return -1;
+  return Math.min(Math.max(0, Math.floor(ayah) - 1), totalAyahs - 1);
+}
+
+/** Estimate the FlatList pixel offset needed to materialize an unmeasured target index during scrollToIndex fallback. */
+export function nextScrollOffsetEstimate(params: {
+  index: number;
+  averageItemLength: number;
+  highestMeasuredFrameIndex: number;
+  isPageMode: boolean;
+  previousOffset: number;
+}): number {
+  const { index, averageItemLength, highestMeasuredFrameIndex, isPageMode, previousOffset } = params;
+  const estAvg = averageItemLength > 0 ? averageItemLength : isPageMode ? 620 : 120;
+  const direct = Math.max(0, estAvg * index);
+  if (highestMeasuredFrameIndex < index && direct <= previousOffset + 12) {
+    return previousOffset + estAvg * Math.max(4, index - highestMeasuredFrameIndex);
+  }
+  return direct;
+}
