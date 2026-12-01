@@ -18,6 +18,8 @@ export interface TawheedState {
   hasSeenIntro: boolean;
   /** تاريخ الحصول على وسام التوحيد النهائي (إتمام جميع البوابات) */
   completedAllAt: number | null;
+  /** طابع آخر تحديث محلي للمزامنة */
+  updatedAt: number;
 
   // الإجراءات
   unlockGate: (gateId: string) => void;
@@ -26,13 +28,39 @@ export interface TawheedState {
   resetTawheedProgress: () => void;
 }
 
-const INITIAL_TAWHEED_STATE = {
+export type TawheedProgress = Pick<
+  TawheedState,
+  'unlockedGates' | 'completedGates' | 'quizScores' | 'hasSeenIntro' | 'completedAllAt'
+>;
+
+export const INITIAL_TAWHEED_STATE: TawheedProgress & { updatedAt: number } = {
   unlockedGates: { 'gate-1-tawheed-types': true },
   completedGates: {},
   quizScores: {},
   hasSeenIntro: false,
   completedAllAt: null,
+  updatedAt: 0,
 };
+
+/** Merge local and remote Tawheed gateway progress monotonically without losing unlocked or passed gates. */
+export function mergeTawheedProgress(
+  local: TawheedProgress,
+  remote?: Partial<TawheedProgress> | null,
+): TawheedProgress {
+  if (!remote) return { ...local };
+  const unlockedGates = { ...INITIAL_TAWHEED_STATE.unlockedGates, ...local.unlockedGates, ...(remote.unlockedGates ?? {}) };
+  const completedGates = { ...local.completedGates, ...(remote.completedGates ?? {}) };
+  const quizScores = { ...local.quizScores };
+  for (const [k, score] of Object.entries(remote.quizScores ?? {})) {
+    quizScores[k] = Math.max(quizScores[k] ?? 0, score);
+  }
+  const hasSeenIntro = !!(local.hasSeenIntro || remote.hasSeenIntro);
+  const completedAllAt =
+    local.completedAllAt && remote.completedAllAt
+      ? Math.min(local.completedAllAt, remote.completedAllAt)
+      : (local.completedAllAt ?? remote.completedAllAt ?? null);
+  return { unlockedGates, completedGates, quizScores, hasSeenIntro, completedAllAt };
+}
 
 export const useTawheed = create<TawheedState>()(
   persist(
@@ -45,6 +73,7 @@ export const useTawheed = create<TawheedState>()(
             ...get().unlockedGates,
             [gateId]: true,
           },
+          updatedAt: Date.now(),
         });
       },
 
@@ -67,15 +96,16 @@ export const useTawheed = create<TawheedState>()(
           unlockedGates: nextUnlocked,
           quizScores: {
             ...get().quizScores,
-            [gateId]: score,
+            [gateId]: Math.max(get().quizScores[gateId] ?? 0, score),
           },
           completedAllAt: completedAll ? (get().completedAllAt ?? Date.now()) : null,
+          updatedAt: Date.now(),
         });
       },
 
-      setHasSeenIntro: (seen) => set({ hasSeenIntro: seen }),
+      setHasSeenIntro: (seen) => set({ hasSeenIntro: seen, updatedAt: Date.now() }),
 
-      resetTawheedProgress: () => set(INITIAL_TAWHEED_STATE),
+      resetTawheedProgress: () => set({ ...INITIAL_TAWHEED_STATE, updatedAt: Date.now() }),
     }),
     {
       name: 'baseerah.tawheed.v1',

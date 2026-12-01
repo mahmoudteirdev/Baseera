@@ -5,9 +5,11 @@
  * `updated_at`, plus union merges for monotonic data such as passed lessons).
  */
 import type { Session } from '@supabase/supabase-js';
+import { AppState as RNAppState } from 'react-native';
 
 import { mergeQuranLogs } from '@/features/quran/log';
-import { INITIAL_STATE, useApp, type AppState } from '@/state/app-store';
+import { INITIAL_STATE, useApp, type AppState, type KhatmahRecord } from '@/state/app-store';
+import { INITIAL_TAWHEED_STATE, mergeTawheedProgress, useTawheed, type TawheedProgress } from '@/state/tawheed-store';
 
 import { flushPendingQuizzes } from './quizServer';
 import { supabase } from './supabase';
@@ -15,6 +17,7 @@ import { supabase } from './supabase';
 /** Fields that follow the user across devices. Device-only data (location, downloads) stays local. */
 const SYNC_KEYS = [
   'pname',
+  'onboarded',
   'sv',
   'fs',
   'ls',
@@ -29,6 +32,11 @@ const SYNC_KEYS = [
   'planDone',
   'prayed',
   'prayedAt',
+  'sunanDone',
+  'tasbeeh',
+  'khatmah',
+  'favDuas',
+  'favNames',
   'quranLog',
   'adC',
   'fold',
@@ -39,12 +47,15 @@ const SYNC_KEYS = [
   'coach',
   'notes',
   'savedQ',
+  'queue',
+  'bookFs',
   'lastBook',
   'certificates',
   'devices',
 ] as const satisfies readonly (keyof AppState)[];
 
 type Snapshot = Pick<AppState, (typeof SYNC_KEYS)[number]>;
+export type RemoteSnapshot = Snapshot & { tawheed?: TawheedProgress };
 
 export function snapshot(s: AppState): Snapshot {
   const out = {} as Record<string, unknown>;
@@ -52,26 +63,103 @@ export function snapshot(s: AppState): Snapshot {
   return out as Snapshot;
 }
 
-/** Merge a remote snapshot into local state. */
-export function mergeSnapshots(local: Snapshot & { updatedAt: number }, remote: Snapshot, remoteAt: number): Partial<AppState> {
+export function tawheedSnapshot(): TawheedProgress {
+  const tw = useTawheed.getState();
+  return {
+    unlockedGates: tw.unlockedGates,
+    completedGates: tw.completedGates,
+    quizScores: tw.quizScores,
+    hasSeenIntro: tw.hasSeenIntro,
+    completedAllAt: tw.completedAllAt,
+  };
+}
+
+function unionStrings(a: string[] | undefined, b: string[] | undefined): string[] {
+  return Array.from(new Set([...(a ?? []), ...(b ?? [])]));
+}
+
+function unionNumbers(a: number[] | undefined, b: number[] | undefined): number[] {
+  return Array.from(new Set([...(a ?? []), ...(b ?? [])]));
+}
+
+/** Merge a remote snapshot into local state without losing user progress across devices. */
+export function mergeSnapshots(local: Snapshot & { updatedAt: number }, remote: Partial<Snapshot>, remoteAt: number): Partial<AppState> {
   const newer = remoteAt > local.updatedAt;
   const base: Partial<AppState> = newer ? { ...remote } : {};
   // Passed lessons only ever grow: keep the union and the best score.
-  const passed = { ...remote.passed };
-  for (const [k, v] of Object.entries(local.passed)) {
+  const passed = { ...(remote.passed ?? {}) };
+  for (const [k, v] of Object.entries(local.passed ?? {})) {
     const r = passed[k];
     passed[k] = r ? { pct: Math.max(r.pct, v.pct), at: Math.min(r.at, v.at) } : v;
   }
   base.passed = passed;
-  // Prayer log: keep every day recorded on either device (the newer copy wins for a day both have).
-  const newerLog = newer ? remote : local;
-  const olderLog = newer ? local : remote;
-  base.prayed = { ...(olderLog.prayed ?? {}), ...(newerLog.prayed ?? {}) };
-  base.prayedAt = { ...(olderLog.prayedAt ?? {}), ...(newerLog.prayedAt ?? {}) };
-  base.quranLog = mergeQuranLogs(remote.quranLog, local.quranLog);
+
+  // Daily logs & worship maps: keep every day recorded on either device (newer wins for shared keys).
+  const newerSrc = newer ? remote : local;
+  const olderSrc = newer ? local : remote;
+  base.prayed = { ...(olderSrc.prayed ?? {}), ...(newerSrc.prayed ?? {}) };
+  base.prayedAt = { ...(olderSrc.prayedAt ?? {}), ...(newerSrc.prayedAt ?? {}) };
+  base.sunanDone = { ...(olderSrc.sunanDone ?? {}), ...(newerSrc.sunanDone ?? {}) };
+  base.adC = { ...(olderSrc.adC ?? {}), ...(newerSrc.adC ?? {}) };
+  base.quranLog = mergeQuranLogs(remote.quranLog ?? {}, local.quranLog ?? {});
+
+  // Quran bookmarks & starred ayahs: preserve latest explicit bookmark and union starred ayahs.
+  if (local.quranBookmark && remote.quranBookmark) {
+    base.quranBookmark = remote.quranBookmark.at >= local.quranBookmark.at ? remote.quranBookmark : local.quranBookmark;
+  } else if (remote.quranBookmark) {
+    base.quranBookmark = remote.quranBookmark;
+  } else if (local.quranBookmark) {
+    base.quranBookmark = newer && local.quranBookmark.at <= remoteAt ? null : local.quranBookmark;
+  }
+
+  const starAyahs = { ...(remote.starAyahs ?? {}) };
+  for (const [k, v] of Object.entries(local.starAyahs ?? {})) {
+    const r = starAyahs[k];
+    starAyahs[k] = r && r.at > v.at ? r : v;
+  }
+  base.starAyahs = starAyahs;
+
+  // Tasbeeh: preserve highest lifetime count, max daily counts, and union of custom dhikr.
+  const lt = local.tasbeeh ?? INITIAL_STATE.tasbeeh;
+  const rt = remote.tasbeeh ?? INITIAL_STATE.tasbeeh;
+  const mergedDaily: Record<string, number> = { ...(lt.daily ?? {}) };
+  for (const [dKey, cnt] of Object.entries(rt.daily ?? {})) {
+    mergedDaily[dKey] = Math.max(mergedDaily[dKey] ?? 0, cnt);
+  }
+  base.tasbeeh = {
+    daily: mergedDaily,
+    total: Math.max(lt.total ?? 0, rt.total ?? 0),
+    customDhikr: unionStrings(lt.customDhikr, rt.customDhikr),
+  };
+
+  // Khatmah: deduplicate completed history and keep active plan from newer side (or whichever non-null).
+  const lk = local.khatmah ?? INITIAL_STATE.khatmah;
+  const rk = remote.khatmah ?? INITIAL_STATE.khatmah;
+  const seenKhatmah = new Set<string>();
+  const khatmahHistory: KhatmahRecord[] = [];
+  for (const rec of [...(newer ? (rk.history ?? []) : (lk.history ?? [])), ...(newer ? (lk.history ?? []) : (rk.history ?? []))]) {
+    if (!seenKhatmah.has(rec.id)) {
+      seenKhatmah.add(rec.id);
+      khatmahHistory.push(rec);
+    }
+  }
+  base.khatmah = {
+    active: (newer ? rk.active : lk.active) ?? lk.active ?? rk.active ?? null,
+    history: khatmahHistory,
+  };
+
+  // Collections & favorites: union across devices.
+  base.favDuas = unionStrings(local.favDuas, remote.favDuas);
+  base.favNames = unionNumbers(local.favNames, remote.favNames);
+  base.savedQ = unionStrings(local.savedQ, remote.savedQ);
+  base.queue = unionStrings(local.queue, remote.queue);
+  base.onboarded = !!(local.onboarded || remote.onboarded);
+
   // Notes: union by id.
-  const ids = new Set(local.notes.map((n) => n.id));
-  base.notes = [...local.notes, ...remote.notes.filter((n) => !ids.has(n.id))].sort((a, b) => b.at - a.at);
+  const localNotes = local.notes ?? [];
+  const remoteNotes = remote.notes ?? [];
+  const ids = new Set(localNotes.map((n) => n.id));
+  base.notes = [...localNotes, ...remoteNotes.filter((n) => !ids.has(n.id))].sort((a, b) => b.at - a.at);
   // Devices: union by device id, keeping the newer lastActive
   const devices = { ...(remote.devices ?? {}) };
   for (const [id, dev] of Object.entries(local.devices ?? {})) {
@@ -91,7 +179,12 @@ async function push() {
   if (!st.setting('sync')) return;
   // Never upload another account's data (it is replaced on the first pull for this account).
   if (st.owner !== session.user.id) return;
-  await supabase.from('user_state').upsert({ user_id: session.user.id, data: snapshot(st), updated_at: new Date(st.updatedAt || Date.now()).toISOString() });
+  const payload: RemoteSnapshot = { ...snapshot(st), tawheed: tawheedSnapshot() };
+  await supabase.from('user_state').upsert({
+    user_id: session.user.id,
+    data: payload,
+    updated_at: new Date(Math.max(st.updatedAt || 0, useTawheed.getState().updatedAt || 0) || Date.now()).toISOString(),
+  });
   // The account's display name (shown in the console and on certificates) follows the name set in the app.
   const name = st.pname.trim().slice(0, 60);
   if (name && name !== DEFAULT_NAME && name !== pushedName) {
@@ -125,12 +218,20 @@ export async function pull() {
   const uid = session.user.id;
   const owner = useApp.getState().owner;
   if (owner !== uid) {
-    if (owner) useApp.setState({ ...snapshot(INITIAL_STATE), updatedAt: 0 });
+    if (owner) {
+      useApp.setState({ ...snapshot(INITIAL_STATE), updatedAt: 0 });
+      useTawheed.setState({ ...INITIAL_TAWHEED_STATE });
+    }
     useApp.setState({ owner: uid });
   }
   if (data) {
     const st = useApp.getState();
-    useApp.setState(mergeSnapshots({ ...snapshot(st), updatedAt: st.updatedAt }, data.data as Snapshot, Date.parse(data.updated_at)));
+    const remoteData = data.data as RemoteSnapshot;
+    useApp.setState(mergeSnapshots({ ...snapshot(st), updatedAt: st.updatedAt }, remoteData, Date.parse(data.updated_at)));
+    if (remoteData.tawheed) {
+      const mergedTw = mergeTawheedProgress(tawheedSnapshot(), remoteData.tawheed);
+      useTawheed.setState(mergedTw);
+    }
   }
   // After the merge, which may bring back the default name from an older snapshot.
   await pullName(uid).catch(() => {});
@@ -140,6 +241,15 @@ export async function pull() {
 export function startSync(): () => void {
   if (!supabase) return () => {};
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let dirty = false;
+  const schedulePush = () => {
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      dirty = false;
+      push().catch(() => {});
+    }, 1500);
+  };
   supabase.auth.getSession().then(({ data }) => {
     session = data.session;
     if (session) pull().catch(() => {});
@@ -151,17 +261,31 @@ export function startSync(): () => void {
       flushPendingQuizzes().catch(() => {});
     }
   });
-  let last = useApp.getState().updatedAt;
+  let lastApp = useApp.getState().updatedAt;
   const unsubStore = useApp.subscribe((s) => {
-    if (s.updatedAt === last) return;
-    last = s.updatedAt;
-    clearTimeout(timer);
-    timer = setTimeout(() => push().catch(() => {}), 4000);
+    if (s.updatedAt === lastApp) return;
+    lastApp = s.updatedAt;
+    schedulePush();
+  });
+  let lastTw = useTawheed.getState().updatedAt;
+  const unsubTawheed = useTawheed.subscribe((s) => {
+    if (s.updatedAt === lastTw) return;
+    lastTw = s.updatedAt;
+    schedulePush();
+  });
+  const appStateSub = RNAppState?.addEventListener?.('change', (nextState) => {
+    if (nextState !== 'active' && dirty) {
+      clearTimeout(timer);
+      dirty = false;
+      push().catch(() => {});
+    }
   });
   return () => {
     clearTimeout(timer);
     authSub.subscription.unsubscribe();
     unsubStore();
+    unsubTawheed();
+    appStateSub?.remove();
   };
 }
 

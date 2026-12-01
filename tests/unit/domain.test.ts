@@ -6,6 +6,7 @@ import { doneOn, doneOver, fullDayStreak, LOG_PRAYERS } from '@/features/prayer/
 import { addToLog, ayahRanges, dayTotals, durationLabel, mergeQuranLogs, readingStreak, type QuranLog } from '@/features/quran/log';
 import { activePrayerWindow, resolveAfterPrayerTarget, type PrayerName } from '@/services/prayer';
 import { mergeSnapshots, snapshot } from '@/services/sync';
+import { mergeTawheedProgress } from '@/state/tawheed-store';
 import { doneCount, dueSrsCards, INITIAL_STATE, lessonStates, scoreQuiz, useApp } from '@/state/app-store';
 import { buildContent, type Row } from '@/state/content-store';
 import { addDays, dayKey, DAY, lastDays } from '@/utils/date';
@@ -415,5 +416,90 @@ describe('quran reader deep-link jump helpers', () => {
         lastFollowedPage: first,
       }),
     ).toBeNull();
+  });
+});
+
+describe('complete cloud sync snapshot & merge', () => {
+  it('includes khatmah, tasbeeh, sunan, favorites, bookmark, and library prefs in snapshot and merges cleanly', () => {
+    const localState = {
+      ...INITIAL_STATE,
+      onboarded: true,
+      bookFs: 2 as const,
+      quranBookmark: { surah: 2, ayah: 255, page: 42, at: 100 },
+      starAyahs: { '2:255': { surah: 2, ayah: 255, at: 100 } },
+      tasbeeh: { daily: { '2026-12-01': 33 }, total: 500, customDhikr: ['سبحان الله'] },
+      sunanDone: { '2026-12-01': { fajr: true } },
+      khatmah: {
+        active: null,
+        history: [{ id: 'k1', title: 'ختمة 1', targetDays: 30, completedAt: '2026-11-01', durationDays: 30 }],
+      },
+      favDuas: ['d1'],
+      favNames: [1, 2],
+      queue: ['b1'],
+    };
+    const localSnap = { ...snapshot(localState), updatedAt: 150 };
+    expect(localSnap.khatmah).toEqual(localState.khatmah);
+    expect(localSnap.tasbeeh).toEqual(localState.tasbeeh);
+    expect(localSnap.favDuas).toEqual(['d1']);
+    expect(localSnap.favNames).toEqual([1, 2]);
+    expect(localSnap.sunanDone).toEqual(localState.sunanDone);
+
+    const remoteState = {
+      ...INITIAL_STATE,
+      quranBookmark: { surah: 18, ayah: 10, page: 294, at: 250 },
+      starAyahs: { '18:10': { surah: 18, ayah: 10, at: 200 } },
+      tasbeeh: { daily: { '2026-12-01': 99, '2026-11-30': 33 }, total: 800, customDhikr: ['الحمد لله'] },
+      sunanDone: { '2026-11-30': { duha: true } },
+      khatmah: {
+        active: { id: 'k2', title: 'ختمة 2', targetDays: 30, startPage: 1, currentPage: 120, startDate: '2026-11-20', targetDate: '2026-12-20' },
+        history: [
+          { id: 'k1', title: 'ختمة 1', targetDays: 30, completedAt: '2026-11-01', durationDays: 30 },
+          { id: 'k0', title: 'ختمة 0', targetDays: 15, completedAt: '2026-10-01', durationDays: 15 },
+        ],
+      },
+      favDuas: ['d2'],
+      favNames: [3],
+      queue: ['b2'],
+    };
+
+    const merged = mergeSnapshots(localSnap, snapshot(remoteState), 300);
+    expect(merged.quranBookmark).toEqual({ surah: 18, ayah: 10, page: 294, at: 250 });
+    expect(Object.keys(merged.starAyahs ?? {}).sort()).toEqual(['18:10', '2:255']);
+    expect(merged.tasbeeh).toEqual({
+      daily: { '2026-12-01': 99, '2026-11-30': 33 },
+      total: 800,
+      customDhikr: ['سبحان الله', 'الحمد لله'],
+    });
+    expect(merged.sunanDone).toEqual({ '2026-11-30': { duha: true }, '2026-12-01': { fajr: true } });
+    expect(merged.khatmah?.active?.currentPage).toBe(120);
+    expect(merged.khatmah?.history.map((h) => h.id)).toHaveLength(2);
+    expect(merged.favDuas).toEqual(['d1', 'd2']);
+    expect(merged.favNames).toEqual([1, 2, 3]);
+    expect(merged.queue).toEqual(['b1', 'b2']);
+    expect(merged.onboarded).toBe(true);
+  });
+
+  it('merges Tawheed gateways monotonically keeping best quiz scores and badges', () => {
+    const local = {
+      unlockedGates: { 'gate-1-tawheed-types': true, 'gate-2-shahada-conditions': true },
+      completedGates: { 'gate-1-tawheed-types': true },
+      quizScores: { 'gate-1-tawheed-types': 80 },
+      hasSeenIntro: true,
+      completedAllAt: null,
+    };
+    const remote = {
+      unlockedGates: { 'gate-1-tawheed-types': true, 'gate-2-shahada-conditions': true, 'gate-3-shirk-nullifiers': true },
+      completedGates: { 'gate-1-tawheed-types': true, 'gate-2-shahada-conditions': true },
+      quizScores: { 'gate-1-tawheed-types': 100, 'gate-2-shahada-conditions': 90 },
+      hasSeenIntro: false,
+      completedAllAt: 1700000000,
+    };
+    const merged = mergeTawheedProgress(local, remote);
+    expect(merged.unlockedGates['gate-3-shirk-nullifiers']).toBe(true);
+    expect(merged.completedGates['gate-2-shahada-conditions']).toBe(true);
+    expect(merged.quizScores['gate-1-tawheed-types']).toBe(100);
+    expect(merged.quizScores['gate-2-shahada-conditions']).toBe(90);
+    expect(merged.hasSeenIntro).toBe(true);
+    expect(merged.completedAllAt).toBe(1700000000);
   });
 });
