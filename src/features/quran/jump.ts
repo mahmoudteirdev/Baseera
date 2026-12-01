@@ -32,3 +32,21 @@ export function nextScrollOffsetEstimate(params: {
   }
   return direct;
 }
+
+/**
+ * Determine whether the Mushaf page reader should scroll to follow recitation.
+ * Returns the new page index only when recitation actually crosses onto a different page,
+ * preventing mid-page jumps back to the top of the same page on later ayahs.
+ */
+export function nextFollowedPageIndex(params: {
+  nowAyah: number | null;
+  playing: boolean;
+  pageSegments: { startAyah: number; endAyah: number }[];
+  lastFollowedPage: number | null;
+}): number | null {
+  const { nowAyah, playing, pageSegments, lastFollowedPage } = params;
+  if (!nowAyah || !playing) return null;
+  const pageIdx = pageSegments.findIndex((p) => nowAyah >= p.startAyah && nowAyah <= p.endAyah);
+  if (pageIdx < 0 || pageIdx === lastFollowedPage) return null;
+  return pageIdx;
+}

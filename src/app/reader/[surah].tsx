@@ -5,10 +5,12 @@
  * 1) صفحات المصحف (عرض متصل بنظام صفحات مصحف المدينة 604 صفحات)
  * 2) آيات مجزأة (عرض كل آية في بطاقة مستقلة)
  */
+import * as Brightness from 'expo-brightness';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState as RNAppState, FlatList, Linking, ScrollView, TextInput, View, type ListViewToken } from 'react-native';
+import { AppState as RNAppState, FlatList, Linking, Platform, ScrollView, TextInput, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlayGlyph } from '@/components/core/PlayGlyph';
@@ -44,7 +46,7 @@ import { useContent } from '@/state/content-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 import { TAFSIRS, getTafsirInfo, useAyahTafsir } from '@/services/tafsir';
-import { nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
+import { nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
 import { normalizeArabicQuran, toLatinDigits } from '@/features/quran/search';
 
 
@@ -335,6 +337,7 @@ function AyahTafsirContent({
 }
 
 export default function Reader() {
+  useKeepAwake();
   const params = useLocalSearchParams<{ surah: string; ayah?: string }>();
   const n = Math.max(1, Math.min(114, Number(params.surah) || 1));
   const s = surah(n);
@@ -362,6 +365,48 @@ export default function Reader() {
   const flash = useUi((st) => st.flash);
   const reciter = useApp((st) => st.setting('reciter'));
   const savedQuranMode = useApp((st) => st.setting('quranMode'));
+  const quranBright = useApp((st) => st.setting('quranBright'));
+  const savedBrightnessRef = useRef<number | null>(null);
+  const lastFollowedPageRef = useRef<number | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS === 'web') return;
+      let cancelled = false;
+
+      const restore = async () => {
+        try {
+          if (Platform.OS === 'android') {
+            await Brightness.restoreSystemBrightnessAsync();
+          } else if (savedBrightnessRef.current !== null) {
+            await Brightness.setBrightnessAsync(savedBrightnessRef.current);
+          }
+        } catch {}
+        savedBrightnessRef.current = null;
+      };
+
+      if (quranBright) {
+        (async () => {
+          try {
+            if (savedBrightnessRef.current === null) {
+              savedBrightnessRef.current = await Brightness.getBrightnessAsync();
+            }
+            const perm = await Brightness.requestPermissionsAsync();
+            if (!cancelled && (perm.status === 'granted' || Platform.OS === 'ios')) {
+              await Brightness.setBrightnessAsync(0.95);
+            }
+          } catch {}
+        })();
+      } else {
+        restore();
+      }
+
+      return () => {
+        cancelled = true;
+        restore();
+      };
+    }, [quranBright]),
+  );
   const [localMode, setLocalMode] = useState<'صفحات المصحف' | 'آيات مجزأة' | null>(null);
   const quranMode = localMode ?? savedQuranMode;
   const isPageMode = quranMode === 'صفحات المصحف';
@@ -474,19 +519,33 @@ export default function Reader() {
     return matches;
   }, [surahQuery, ayahs]);
 
-  // Follow the recitation.
+  // Reset tracked recitation page when surah, mode, or active playback clears.
   useEffect(() => {
-    if (nowAyah && playing) {
-      if (isPageMode) {
-        const pageIdx = pageSegments.findIndex((p) => nowAyah >= p.startAyah && nowAyah <= p.endAyah);
-        if (pageIdx >= 0) {
-          listRef.current?.scrollToIndex({ index: pageIdx, animated: true, viewPosition: 0.15 });
-        }
-      } else {
-        listRef.current?.scrollToIndex({ index: nowAyah - 1, animated: true, viewPosition: 0.3 });
-      }
+    lastFollowedPageRef.current = null;
+  }, [n, isPageMode]);
+
+  // Follow the recitation without pulling back to top while remaining on the same Mushaf page.
+  useEffect(() => {
+    if (!nowAyah || !playing) {
+      if (!playing && !nowAyah) lastFollowedPageRef.current = null;
+      return;
     }
-  }, [nowAyah, playing, isPageMode, pageSegments]);
+    if (isPageMode) {
+      const nextPageIdx = nextFollowedPageIndex({
+        nowAyah,
+        playing,
+        pageSegments,
+        lastFollowedPage: lastFollowedPageRef.current,
+      });
+      if (nextPageIdx !== null) {
+        lastFollowedPageRef.current = nextPageIdx;
+        listRef.current?.scrollToIndex({ index: nextPageIdx, animated: true, viewPosition: 0.05 });
+      }
+    } else if (ayahs.length > 0) {
+      const clamped = Math.min(Math.max(0, nowAyah - 1), ayahs.length - 1);
+      listRef.current?.scrollToIndex({ index: clamped, animated: true, viewPosition: 0.3 });
+    }
+  }, [nowAyah, playing, isPageMode, pageSegments, ayahs.length]);
 
   const tracksForReciter = useCallback(
     (recId: string): Track[] =>
@@ -721,6 +780,20 @@ export default function Reader() {
             <Icon d={ICON.bookmark} size={13} color={isBookmarkHere ? gc : '#FFFFFF'} sw={2} />
             <Txt size={12} weight={600} color={isBookmarkHere ? gc : '#FFFFFF'}>
               {isBookmarkHere ? 'الفاصل' : 'فاصل'}
+            </Txt>
+          </Press>
+          <Press
+            onPress={() => {
+              const next = !quranBright;
+              setSetting('quranBright', next);
+              flash(next ? 'تم تفعيل الإضاءة العالية لقراءة القرآن' : 'تمت إعادة إضاءة الشاشة الافتراضية');
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: quranBright }}
+            label="إضاءة عالية أثناء القراءة"
+            style={pillStyle(quranBright)}>
+            <Txt size={12} weight={600} color={quranBright ? gc : '#FFFFFF'}>
+              {quranBright ? 'سطوع ✓' : 'سطوع'}
             </Txt>
           </Press>
           <Press

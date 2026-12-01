@@ -44,6 +44,7 @@ export const SETTINGS_DEFAULTS = {
   nContent: false,
   sync: true,
   quranMode: 'صفحات المصحف',
+  quranBright: false,
   tafsir: 'تفسير السعدي',
   quranRem: true,
   muadhin: 'makkah',

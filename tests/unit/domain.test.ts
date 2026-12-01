@@ -11,7 +11,7 @@ import { buildContent, type Row } from '@/state/content-store';
 import { addDays, dayKey, DAY, lastDays } from '@/utils/date';
 import { mix, oklch } from '@/utils/color';
 import { getPageForAyah, getPagesForSurah, juzName, toArabicDigits } from '@/data/quran/pages';
-import { nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
+import { nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
 
 // Test fixture only: 8 published AQ lessons with 8 questions each (the app ships no lessons).
 const KEY = [1, 0, 2, 1, 3, 0, 2, 1];
@@ -379,5 +379,41 @@ describe('quran reader deep-link jump helpers', () => {
       previousOffset: firstJump,
     });
     expect(retryJump).toBeGreaterThan(firstJump);
+  });
+
+  it('follows recitation only when advancing to a new Mushaf page', () => {
+    const yasinPages = getPagesForSurah(36); // Page 440 starts at ayah 1; Page 441 ends at ayah 27
+    // Entering first page scrolls once
+    const first = nextFollowedPageIndex({ nowAyah: 1, playing: true, pageSegments: yasinPages, lastFollowedPage: null });
+    expect(first).toBe(0);
+
+    // Subsequent ayahs on the SAME page (e.g. reaching last ayah on page) must NOT pull back to top
+    expect(
+      nextFollowedPageIndex({
+        nowAyah: yasinPages[0].endAyah,
+        playing: true,
+        pageSegments: yasinPages,
+        lastFollowedPage: first,
+      }),
+    ).toBeNull();
+
+    // Crossing onto page 2 triggers a single scroll to page index 1
+    const second = nextFollowedPageIndex({
+      nowAyah: yasinPages[1].startAyah,
+      playing: true,
+      pageSegments: yasinPages,
+      lastFollowedPage: first,
+    });
+    expect(second).toBe(1);
+
+    // Paused playback does not jump
+    expect(
+      nextFollowedPageIndex({
+        nowAyah: yasinPages[1].endAyah,
+        playing: false,
+        pageSegments: yasinPages,
+        lastFollowedPage: first,
+      }),
+    ).toBeNull();
   });
 });
