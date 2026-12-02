@@ -107,10 +107,13 @@ describe('Ring (adhkar counter)', () => {
 });
 
 describe('GoogleLogo & GoogleSignInButton', () => {
-  it('renders the four-color Google logo mark and branded sign-in button', async () => {
+  it('renders the four-color Google logo mark and branded sign-in button in full and icon variants', async () => {
     await wrap(<GoogleLogo size={20} />);
     await wrap(<GoogleSignInButton label="تسجيل الدخول عبر Google" />);
     expect(screen.getByRole('button', { name: 'تسجيل الدخول عبر Google' })).toBeTruthy();
     expect(screen.getByText('تسجيل الدخول عبر Google')).toBeTruthy();
+
+    await wrap(<GoogleSignInButton variant="icon" label="دخول بحساب Google" />);
+    expect(screen.getByRole('button', { name: 'دخول بحساب Google' })).toBeTruthy();
   });
 });

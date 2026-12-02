@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/theme';
 
 export interface GoogleSignInButtonProps {
   label?: string;
+  variant?: 'full' | 'icon';
   busy?: boolean;
   disabled?: boolean;
   onSuccess?: (message?: string) => void;
@@ -24,6 +25,7 @@ export interface GoogleSignInButtonProps {
  */
 export function GoogleSignInButton({
   label = 'تسجيل الدخول عبر Google',
+  variant = 'full',
   busy: externalBusy = false,
   disabled = false,
   onSuccess,
@@ -81,7 +83,7 @@ export function GoogleSignInButton({
   }, [completeWithToken, onError]);
 
   return (
-    <View style={[{ width: '100%' }, style]}>
+    <View style={[{ width: variant === 'icon' ? undefined : '100%', alignItems: 'center' }, style]}>
       {Platform.OS === 'web' && (
         <View
           ref={webHostRef as never}
@@ -101,23 +103,42 @@ export function GoogleSignInButton({
           disabled={isDisabled}
           accessibilityRole="button"
           label={label}
-          style={{
-            height: 52,
-            borderRadius: r(14),
-            backgroundColor: '#FFFFFF',
-            borderWidth: 1,
-            borderColor: '#DADCE0',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-            paddingHorizontal: 16,
-            opacity: isDisabled ? 0.55 : 1,
-          }}>
-          <GoogleLogo size={20} />
-          <Txt size={16} weight={600} color="#1F1F1F">
-            {busy ? 'جارٍ تسجيل الدخول…' : label}
-          </Txt>
+          style={
+            variant === 'icon'
+              ? {
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: '#DADCE0',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: isDisabled ? 0.55 : 1,
+                }
+              : {
+                  width: '100%',
+                  height: 52,
+                  borderRadius: r(14),
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: '#DADCE0',
+                  // Keep physical left-to-right order so the Google mark always sits on the left next to "Google".
+                  flexDirection: 'row',
+                  direction: 'ltr',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 10,
+                  paddingHorizontal: 16,
+                  opacity: isDisabled ? 0.55 : 1,
+                }
+          }>
+          <GoogleLogo size={variant === 'icon' ? 24 : 20} />
+          {variant === 'full' && (
+            <Txt size={16} weight={600} color="#1F1F1F" style={{ writingDirection: 'rtl' }}>
+              {busy ? 'جارٍ تسجيل الدخول…' : label}
+            </Txt>
+          )}
         </Press>
       )}
     </View>
