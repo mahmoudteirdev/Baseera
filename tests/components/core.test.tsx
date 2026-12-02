@@ -1,10 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
 import { EvidenceBlock } from '@/components/core/EvidenceBlock';
+import { GoogleLogo } from '@/components/core/GoogleLogo';
 import { LessonRow } from '@/components/core/LessonRow';
 import { Ring } from '@/components/core/parts';
 import { ProgressBar } from '@/components/core/ProgressBar';
@@ -101,5 +103,14 @@ describe('Ring (adhkar counter)', () => {
       </Ring>,
     );
     expect(screen.getByText('100')).toBeTruthy();
+  });
+});
+
+describe('GoogleLogo & GoogleSignInButton', () => {
+  it('renders the four-color Google logo mark and branded sign-in button', async () => {
+    await wrap(<GoogleLogo size={20} />);
+    await wrap(<GoogleSignInButton label="تسجيل الدخول عبر Google" />);
+    expect(screen.getByRole('button', { name: 'تسجيل الدخول عبر Google' })).toBeTruthy();
+    expect(screen.getByText('تسجيل الدخول عبر Google')).toBeTruthy();
   });
 });

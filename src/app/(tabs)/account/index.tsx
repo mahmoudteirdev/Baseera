@@ -284,7 +284,7 @@ export default function AccountScreen() {
             }}>
             <Icon d={ICON.user} size={17} color={pc} sw={2.1} />
             <Txt size={15} weight={700} color={pc}>
-              تسجيل الدخول · عبر Google أو البريد
+              تسجيل الدخول أو إنشاء حساب
             </Txt>
           </Press>
         ) : null}
