@@ -14,7 +14,7 @@ import { AUDIO_CATEGORIES } from '@/data/structural';
 import { AudioCover } from '@/features/library/AudioCover';
 import { isCurrent, playQueue, seekBy, setRate, setSleep, toggle, useAudio } from '@/services/audio';
 import { cachedItem, folderId, useLibraryItem } from '@/services/content';
-import { DOWNLOAD_ERRORS, downloadFile } from '@/services/downloads';
+import { downloadErrorMessage, downloadFile } from '@/services/downloads';
 import { useOnline } from '@/services/network';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
@@ -65,7 +65,7 @@ export default function Player() {
   const download = async () => {
     if (!item.audio_url) return;
     const res = await downloadFile(`a:${item.id}`, item.audio_url, item.title, 'صوت', item.size_mb ?? 20);
-    flash(res.ok ? 'نُزّل التسجيل للاستماع بلا اتصال' : DOWNLOAD_ERRORS[res.error]);
+    flash(res.ok ? 'نُزّل التسجيل للاستماع بلا اتصال' : downloadErrorMessage(res.error));
   };
 
   return (

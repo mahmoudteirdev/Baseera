@@ -3,7 +3,8 @@
  */
 import { Platform } from 'react-native';
 
-import { useApp } from '@/state/app-store';
+import { activeDownloadQuotaMb, checkDownloadPreflight, downloadErrorMessage } from '@/services/downloads';
+import { SETTINGS_DEFAULTS, useApp } from '@/state/app-store';
 import { stripBookBodies, type LibraryItem } from '@/state/content-store';
 
 // Virtual in-memory file system store for expo-file-system File & Directory mocks
@@ -417,5 +418,25 @@ describe('quran search engine', () => {
     expect(isOfflineCapableRoute('/prayer/adhkar/sabah')).toBe(true);
     expect(isOfflineCapableRoute('/library')).toBe(false);
     expect(isOfflineCapableRoute('/book/usul')).toBe(false);
+  });
+});
+
+describe('configurable download quota & unlimited default', () => {
+  it('defaults to unlimited downloads and enforces custom caps from settings', async () => {
+    expect(SETTINGS_DEFAULTS.dlQuota).toBe('بلا حد');
+    expect(SETTINGS_DEFAULTS.quranFs).toBe(2);
+
+    useApp.setState({ downloads: [{ id: 's1', name: 'سورة البقرة', kind: 'سورة', mb: 450, uri: 'u1', at: 1 }], sv: {} });
+    expect(activeDownloadQuotaMb()).toBe(Infinity);
+    expect(await checkDownloadPreflight(1500, true)).toBeNull();
+
+    useApp.getState().setSetting('dlQuota', '500 ميجا');
+    expect(activeDownloadQuotaMb()).toBe(500);
+    expect(await checkDownloadPreflight(100, true)).toBe('quota');
+    expect(downloadErrorMessage('quota')).toContain('500 MB');
+
+    useApp.getState().setSetting('dlQuota', '2 جيجا');
+    expect(activeDownloadQuotaMb()).toBe(2048);
+    expect(await checkDownloadPreflight(100, true)).toBeNull();
   });
 });

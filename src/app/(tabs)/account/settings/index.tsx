@@ -16,12 +16,13 @@ import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { RoundBackHeader, Screen } from '@/components/layout/Screen';
 import { reciterName } from '@/data/quran';
-import { ICON } from '@/data/structural';
+import { ICON, DOWNLOAD_QUOTA_LABELS } from '@/data/structural';
 import { DevicesSheet } from '@/features/account/DevicesSheet';
 import { useAcademy } from '@/features/academy/useAcademy';
 import { useStaffRole } from '@/features/admin/useIsStaff';
 import { CityPickerSheet, useLocateAction } from '@/features/prayer/LocationPicker';
 import { deleteAccount, signOut, useSession } from '@/services/auth';
+import { usedMb } from '@/services/downloads';
 import { exportData, wipeLocal } from '@/services/export';
 import { notificationsSupported } from '@/services/notifications';
 import { METHOD_OPTIONS } from '@/services/prayer';
@@ -126,6 +127,7 @@ export default function Settings() {
       tg('quranRem', 'تذكير الورد القرآني اليومي', notifSub ?? 'مساء كل يوم مع تذكير بآخر آية قرأتها'),
       tg('autoNext', 'الانتقال التلقائي إلى الآية التالية'),
       tg('wifi', 'التنزيل عبر الواي فاي فقط'),
+      { kind: 'choice', label: 'حد مساحة التنزيلات', sub: `المستخدم حالياً: ${usedMb()} MB للسور والكتب`, opts: [...DOWNLOAD_QUOTA_LABELS], value: gv('dlQuota'), pick: (v) => sv('dlQuota', v) },
       { kind: 'choice', label: 'جودة الصوت', sub: '«توفير» يستخدم ملفات أصغر حين تتوفر للقارئ', opts: ['توفير', 'عالية'], value: gv('quality'), pick: (v) => sv('quality', v) },
     ],
     [

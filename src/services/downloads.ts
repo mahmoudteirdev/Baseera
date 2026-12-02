@@ -7,7 +7,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import { ayahAudioUrl, surah } from '@/data/quran';
-import { DOWNLOAD_QUOTA_MB } from '@/data/structural';
+import { DOWNLOAD_QUOTA_MAP, DOWNLOAD_QUOTA_MB, type DownloadQuotaLabel } from '@/data/structural';
 import { useApp, type Download } from '@/state/app-store';
 import type { LibraryItem } from '@/state/content-store';
 
@@ -19,18 +19,31 @@ export type DownloadError = 'web' | 'wifi-only' | 'quota' | 'network';
 export const DOWNLOAD_ERRORS: Record<DownloadError, string> = {
   web: 'التنزيل للاستماع بلا اتصال متاح في تطبيق الجوال.',
   'wifi-only': 'التنزيل مضبوط على الواي فاي فقط. اتصل بشبكة واي فاي أو غيّر الإعداد.',
-  quota: `تجاوزت مساحة التنزيلات (${DOWNLOAD_QUOTA_MB} MB). احذف بعض التنزيلات أولًا.`,
+  quota: `تجاوزت مساحة التنزيلات (${DOWNLOAD_QUOTA_MB} MB). يمكنك زيادتها من الإعدادات أو حذف بعض التنزيلات.`,
   network: 'تعذّر التنزيل. تحقّق من الاتصال ثم أعد المحاولة.',
 };
 
-function usedMb(): number {
-  return useApp.getState().downloads.reduce((a, d) => a + d.mb, 0);
+export function usedMb(): number {
+  return Math.round(useApp.getState().downloads.reduce((a, d) => a + d.mb, 0) * 10) / 10;
+}
+
+export function activeDownloadQuotaMb(): number {
+  const label = useApp.getState().setting('dlQuota') as DownloadQuotaLabel;
+  return DOWNLOAD_QUOTA_MAP[label] ?? Number.POSITIVE_INFINITY;
+}
+
+export function downloadErrorMessage(err: DownloadError): string {
+  if (err !== 'quota') return DOWNLOAD_ERRORS[err];
+  const cap = activeDownloadQuotaMb();
+  const label = Number.isFinite(cap) ? `${cap} MB` : 'المتاحة';
+  return `تجاوزت مساحة التنزيلات المحددة (${label}). يمكنك رفعها إلى «بلا حد» من الإعدادات أو حذف بعض التنزيلات.`;
 }
 
 async function preflight(estimateMb: number): Promise<DownloadError | null> {
   if (!downloadsSupported) return 'web';
   if (useApp.getState().setting('wifi') && !(await isOnWifi())) return 'wifi-only';
-  if (usedMb() + estimateMb > DOWNLOAD_QUOTA_MB) return 'quota';
+  const quota = activeDownloadQuotaMb();
+  if (Number.isFinite(quota) && usedMb() + estimateMb > quota) return 'quota';
   return null;
 }
 
@@ -92,7 +105,8 @@ export async function downloadFile(id: string, url: string, name: string, kind: 
 export async function checkDownloadPreflight(estimateMb: number, ignoreWifi = false): Promise<DownloadError | null> {
   if (!downloadsSupported) return 'web';
   if (!ignoreWifi && useApp.getState().setting('wifi') && !(await isOnWifi())) return 'wifi-only';
-  if (usedMb() + estimateMb > DOWNLOAD_QUOTA_MB) return 'quota';
+  const quota = activeDownloadQuotaMb();
+  if (Number.isFinite(quota) && usedMb() + estimateMb > quota) return 'quota';
   return null;
 }
 

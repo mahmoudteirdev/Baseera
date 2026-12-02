@@ -13,7 +13,7 @@ import { BOOK_CATEGORIES, ICON } from '@/data/structural';
 import { BookCover } from '@/features/library/BookCover';
 import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
 import { folderId, useLibraryItem, type LibraryItem } from '@/services/content';
-import { DOWNLOAD_ERRORS, deleteDownload, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
+import { DOWNLOAD_ERRORS, deleteDownload, downloadErrorMessage, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
@@ -202,7 +202,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
       return;
     }
     const res = await saveOfflineBook(item);
-    flash(res.ok ? 'نُزّل الكتاب للقراءة بلا اتصال' : DOWNLOAD_ERRORS[res.error]);
+    flash(res.ok ? 'نُزّل الكتاب للقراءة بلا اتصال' : downloadErrorMessage(res.error));
   };
 
   const small = {

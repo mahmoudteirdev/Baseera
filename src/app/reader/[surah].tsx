@@ -39,7 +39,7 @@ import {
 } from '@/data/quran';
 import { ICON } from '@/data/structural';
 import { jump, playbackSpeedFromLabel, playQueue, setRate, setRepeat, stop, toggle, useAudio, type Track } from '@/services/audio';
-import { DOWNLOAD_ERRORS, downloadsSupported, downloadSurah, localAyahUri, surahDownloadId } from '@/services/downloads';
+import { downloadErrorMessage, downloadsSupported, downloadSurah, localAyahUri, surahDownloadId } from '@/services/downloads';
 import { useOnline } from '@/services/network';
 import { useApp } from '@/state/app-store';
 import { useContent } from '@/state/content-store';
@@ -70,6 +70,8 @@ const MushafPageItem = memo(function MushafPageItem({
   sepia,
   card,
   fontSize,
+  lineHeightRatio,
+  minHeight,
   t,
   gc,
   r,
@@ -84,6 +86,8 @@ const MushafPageItem = memo(function MushafPageItem({
   sepia: boolean;
   card: string;
   fontSize: number;
+  lineHeightRatio: number;
+  minHeight?: number;
   t: any;
   gc: string;
   r: (n: number) => number;
@@ -109,6 +113,8 @@ const MushafPageItem = memo(function MushafPageItem({
         padding: 14,
         marginHorizontal: 2,
         marginBottom: 16,
+        minHeight,
+        justifyContent: 'space-between',
       }}>
       {/* رأس الصفحة: اسم السورة | الجزء | رقم الصفحة */}
       <View
@@ -135,10 +141,12 @@ const MushafPageItem = memo(function MushafPageItem({
       {/* الإطار الداخلي لآيات المصحف */}
       <View
         style={{
+          flexGrow: 1,
           borderWidth: 1,
           borderColor: innerBorderColor,
           borderRadius: r(12),
           padding: 12,
+          justifyContent: segment.page <= 2 ? 'center' : 'flex-start',
         }}>
         {/* ترويسة السورة والبسملة إذا كانت السورة تبدأ في هذه الصفحة */}
         {segment.hasBasmala && (
@@ -173,7 +181,8 @@ const MushafPageItem = memo(function MushafPageItem({
         <Txt
           font="quran"
           size={fontSize}
-          lh={2.25}
+          lh={lineHeightRatio}
+          fixed
           align={segment.page <= 2 ? 'center' : 'justify'}
           style={{ writingDirection: 'rtl' }}>
           {pageAyahs.map((item) => {
@@ -184,6 +193,7 @@ const MushafPageItem = memo(function MushafPageItem({
                 key={item.num}
                 font="quran"
                 size={fontSize}
+                fixed
                 onPress={() => onAyahPress(item.num)}
                 color={isSel ? (sepia ? '#1C402E' : t.primary) : isNow ? (sepia ? '#8B6A2B' : t.goldInk) : t.ink}
                 style={{
@@ -194,7 +204,7 @@ const MushafPageItem = memo(function MushafPageItem({
                       : 'transparent',
                 }}>
                 {item.text}
-                <Txt font="quran" size={Math.max(18, fontSize - 2)} weight={700} color={gc}>
+                <Txt font="quran" size={Math.max(16, fontSize - 2)} fixed weight={700} color={gc}>
                   {`\u00A0﴿${toArabicDigits(item.num)}﴾ `}
                 </Txt>
               </Txt>
@@ -265,7 +275,7 @@ const AyahCardItem = memo(function AyahCardItem({
         alignItems: 'flex-start',
       }}>
       <Diamond n={ayahNum} size={34} color={gc} />
-      <Txt font="quran" size={fontSize} lh={2.1} style={{ flex: 1, paddingTop: 2 }} selectable>
+      <Txt font="quran" size={fontSize} lh={2.08} fixed style={{ flex: 1, paddingTop: 2 }} selectable>
         {displayAyahText(surahNum, ayahNum, text)}
       </Txt>
     </Press>
@@ -396,10 +406,7 @@ export default function Reader() {
   const top = useTopPad(0);
   const online = useOnline();
   const rt = useApp((st) => st.rt);
-  const bookFs = useApp((st) => st.bookFs);
   const set = useApp((st) => st.set);
-  const QURAN_FS = [21, 24, 28] as const;
-  const quranFontSize = QURAN_FS[bookFs] ?? 24;
   const fold = useApp((st) => st.fold);
   const cycleFold = useApp((st) => st.cycleFold);
   const quranBookmark = useApp((st) => st.quranBookmark);
@@ -410,6 +417,13 @@ export default function Reader() {
   const setSetting = useApp((st) => st.setSetting);
   const downloads = useApp((st) => st.downloads);
   const flash = useUi((st) => st.flash);
+  const QURAN_FS = [19, 22, 25, 28, 31] as const;
+  const QURAN_LH = [2.02, 2.08, 2.12, 2.16, 2.2] as const;
+  const rawQuranFs = setting('quranFs');
+  const quranFsIndex = Math.max(0, Math.min(QURAN_FS.length - 1, Number.isFinite(rawQuranFs) ? rawQuranFs : 2));
+  const quranFontSize = QURAN_FS[quranFsIndex];
+  const quranLineHeight = QURAN_LH[quranFsIndex];
+  const [listHeight, setListHeight] = useState(0);
   const reciter = useApp((st) => st.setting('reciter'));
   const savedQuranMode = useApp((st) => st.setting('quranMode'));
   const quranBright = useApp((st) => st.setting('quranBright'));
@@ -789,7 +803,30 @@ export default function Reader() {
     setDl({ done: 0, total: s.ayas });
     const res = await downloadSurah(reciter, n, (done, total) => setDl({ done, total }));
     setDl(null);
-    flash(res.ok ? `نُزّلت سورة ${s.name} للاستماع بلا اتصال` : DOWNLOAD_ERRORS[res.error]);
+    flash(res.ok ? `نُزّلت سورة ${s.name} للاستماع بلا اتصال` : downloadErrorMessage(res.error));
+  };
+
+  const changeQuranFontSize = (delta: -1 | 1) => {
+    const next = Math.max(0, Math.min(QURAN_FS.length - 1, quranFsIndex + delta));
+    if (next === quranFsIndex) return;
+    const anchorAyah = currentAyah;
+    setSetting('quranFs', next);
+    if (ayahs.length > 0 && anchorAyah > 1) {
+      jumpLockUntilRef.current = Date.now() + 700;
+      const fullIdx = targetListIndexForAyah({ ayah: anchorAyah, isPageMode, pageSegments, totalAyahs: ayahs.length });
+      const localIdx = fullIdx - windowStartRef.current;
+      if (localIdx >= 0) {
+        if (scrollRetryRef.current?.timer) clearTimeout(scrollRetryRef.current.timer);
+        const timer = setTimeout(() => {
+          if (localIdx === 0 && windowStartRef.current > 0) {
+            listRef.current?.scrollToOffset({ offset: 0, animated: false });
+          } else {
+            listRef.current?.scrollToIndex({ index: localIdx, animated: false, viewPosition: 0.02 });
+          }
+        }, 60);
+        scrollRetryRef.current = { index: localIdx, attempts: 0, lastOffset: 0, timer };
+      }
+    }
   };
 
   const isBookmarkHere = quranBookmark?.surah === n && (
@@ -850,21 +887,21 @@ export default function Reader() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Press
-            onPress={() => set({ bookFs: Math.max(0, bookFs - 1) as 0 | 1 | 2 })}
-            disabled={bookFs === 0}
+            onPress={() => changeQuranFontSize(-1)}
+            disabled={quranFsIndex === 0}
             accessibilityRole="button"
             label="تصغير خط المصحف"
-            style={{ ...pillStyle(false), paddingHorizontal: 9, opacity: bookFs === 0 ? 0.45 : 1 }}>
+            style={{ ...pillStyle(false), paddingHorizontal: 9, opacity: quranFsIndex === 0 ? 0.45 : 1 }}>
             <Txt size={12} weight={700} color="#FFFFFF">
               أ−
             </Txt>
           </Press>
           <Press
-            onPress={() => set({ bookFs: Math.min(2, bookFs + 1) as 0 | 1 | 2 })}
-            disabled={bookFs === 2}
+            onPress={() => changeQuranFontSize(1)}
+            disabled={quranFsIndex === QURAN_FS.length - 1}
             accessibilityRole="button"
             label="تكبير خط المصحف"
-            style={{ ...pillStyle(false), paddingHorizontal: 9, opacity: bookFs === 2 ? 0.45 : 1 }}>
+            style={{ ...pillStyle(false), paddingHorizontal: 9, opacity: quranFsIndex === QURAN_FS.length - 1 ? 0.45 : 1 }}>
             <Txt size={12} weight={700} color="#FFFFFF">
               أ+
             </Txt>
@@ -1045,6 +1082,10 @@ export default function Reader() {
         data={!ayahs.length ? [] : isPageMode ? visiblePages : visibleAyahs}
         keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${windowStart + i}`)}
         style={{ flex: 1 }}
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (h > 120 && Math.abs(h - listHeight) > 8) setListHeight(h);
+        }}
         contentContainerStyle={{
           paddingTop: focusMode ? Math.max(insets.top, 12) + 42 : 10,
           paddingHorizontal: isPageMode ? 12 : 16,
@@ -1194,6 +1235,8 @@ export default function Reader() {
                 sepia={sepia}
                 card={card}
                 fontSize={quranFontSize}
+                lineHeightRatio={quranLineHeight}
+                minHeight={listHeight > 120 ? Math.max(320, listHeight - 28) : undefined}
                 t={t}
                 gc={gc}
                 r={r}
