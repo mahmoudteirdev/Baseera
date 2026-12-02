@@ -28,9 +28,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     infoPlist: {
       CFBundleDevelopmentRegion: 'ar',
-      CFBundleLocalizations: ['ar'],
+      CFBundleLocalizations: ['ar', 'en'],
       ITSAppUsesNonExemptEncryption: false,
     },
+  },
+  locales: {
+    ar: './locales/ar.json',
+    en: './locales/en.json',
   },
   android: {
     package: `app.baseerah${ID_SUFFIX}`,
@@ -65,7 +69,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withShortCmakeObjectPaths',
     './plugins/withReleaseSigning',
     './plugins/withExtraProguardRules',
-    ['expo-localization', { supportsRTL: true, forcesRTL: true }],
+    ['expo-localization', { supportsRTL: true, forcesRTL: true, supportedLocales: ['ar', 'en'] }],
     [
       'expo-splash-screen',
       {

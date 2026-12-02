@@ -1,4 +1,5 @@
 import { lessonsFor } from '@/data/content';
+import { DEVELOPER_INFO, developerMailtoUrl } from '@/data/credits';
 import { LESSON_CODES, MAP_NODES, PLAN_TEMPLATES, storySuffix, storyTitle } from '@/data/structural';
 import { mapMastery } from '@/features/academy/useAcademy';
 import { dayComplete, planStreak } from '@/features/plan/plan';
@@ -517,5 +518,26 @@ describe('complete cloud sync snapshot & merge', () => {
     expect(merged.quizScores['gate-2-shahada-conditions']).toBe(90);
     expect(merged.hasSeenIntro).toBe(true);
     expect(merged.completedAllAt).toBe(1700000000);
+  });
+});
+
+describe('developer credits & localized launcher names', () => {
+  it('builds safe mailto links and provides Arabic and English app names', () => {
+    expect(DEVELOPER_INFO.name).toBe('Mahmoud Abu Teir');
+    expect(DEVELOPER_INFO.email).toBe('mahmoudteirdev@gmail.com');
+    expect(developerMailtoUrl(false)).toBe('mailto:mahmoudteirdev@gmail.com');
+    const supportUrl = developerMailtoUrl(true);
+    expect(supportUrl.startsWith('mailto:mahmoudteirdev@gmail.com?subject=')).toBe(true);
+    expect(supportUrl).toContain('&body=');
+
+    // Verify native locale files match required Arabic & English app names
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const arLocale = require('../../locales/ar.json');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const enLocale = require('../../locales/en.json');
+    expect(arLocale.android.app_name).toBe('بصيرة');
+    expect(arLocale.ios.CFBundleDisplayName).toBe('بصيرة');
+    expect(enLocale.android.app_name).toBe('Baseerah');
+    expect(enLocale.ios.CFBundleDisplayName).toBe('Baseerah');
   });
 });

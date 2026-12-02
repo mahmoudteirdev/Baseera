@@ -10,7 +10,8 @@ import { Icon } from '@/components/core/Icon';
 import { IconTile } from '@/components/core/parts';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
-import { Note, Screen, Title } from '@/components/layout/Screen';
+import { Screen, Title } from '@/components/layout/Screen';
+import { DEVELOPER_INFO } from '@/data/credits';
 import { ICON } from '@/data/structural';
 import { useAcademy } from '@/features/academy/useAcademy';
 import { S } from '@/features/admin/strings';
@@ -444,7 +445,33 @@ export default function AccountScreen() {
         </View>
       </View>
 
-      <Note>تطبيق «بصيرة» صدقة جارية ومتاح لوجه الله تعالى دون أي إعلانات. نسأل الله القبول والإخلاص.</Note>
+      {/* Developer signature & support card */}
+      <Card
+        variant="app"
+        radius={16}
+        pad={14}
+        onPress={() => router.navigate('/account/settings/funding')}
+        label="عن المطور ودعم المشروع"
+        style={{
+          marginTop: 6,
+          borderWidth: 1,
+          borderColor: gc,
+          backgroundColor: t.soft,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+        }}>
+        <IconTile d={ICON.heart} size={38} iconSize={19} bg={t.goldSoft} color={t.goldInk} radius={11} sw={1.9} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={13} weight={700} color={t.primary}>
+            تطبيق «بصيرة» صدقة جارية مجانية بلا إعلانات
+          </Txt>
+          <Txt size={12} color={t.muted}>
+            {`${DEVELOPER_INFO.arabicTitle}: ${DEVELOPER_INFO.name} · للمساهمة والدعم`}
+          </Txt>
+        </View>
+        <Icon d={ICON.forward} size={16} color={t.primary} sw={2.2} directional />
+      </Card>
     </Screen>
   );
 }
