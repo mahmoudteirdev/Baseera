@@ -5,6 +5,16 @@ let configured = false;
 
 type NativeGoogleModule = typeof import('@react-native-google-signin/google-signin');
 
+function currentPackageId(): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const app = require('expo-application') as typeof import('expo-application');
+    return app?.applicationId || null;
+  } catch {
+    return null;
+  }
+}
+
 function loadNativeModule(): NativeGoogleModule | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -61,9 +71,12 @@ export async function requestGoogleIdToken(): Promise<GoogleTokenResult> {
         return { ok: false, error: 'خدمات Google Play غير متوفرة أو تحتاج إلى تحديث على هذا الجهاز.' };
       }
       if (String(err.code) === '10' || /developer_error/i.test(err.message)) {
+        const pkgId = currentPackageId();
         return {
           ok: false,
-          error: 'يلزم ربط بصمة SHA-1 ومعرّف Android في Google Cloud وSupabase لهذا الإصدار من التطبيق.',
+          error: pkgId
+            ? `يلزم ربط بصمة SHA-1 في Google Cloud وSupabase لهذا المعرّف: ${pkgId}`
+            : 'يلزم ربط بصمة SHA-1 ومعرّف Android في Google Cloud وSupabase لهذا الإصدار من التطبيق.',
         };
       }
     }

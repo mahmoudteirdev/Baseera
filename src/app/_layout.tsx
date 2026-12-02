@@ -50,7 +50,7 @@ function Shell() {
       <OfflineBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default' }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
+        <Stack.Screen name="welcome" options={{ animation: 'none' }} />
         <Stack.Screen name="lesson/[code]/quiz" options={{ gestureEnabled: false }} />
         <Stack.Screen name="lesson/[code]/result" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="khushu/[code]" options={{ animation: 'fade' }} />

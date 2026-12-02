@@ -31,6 +31,7 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || 'https://yxqdquynlgfbxyultsux.supabase.co' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_GRjzLk5J0N15SBcUhr2zMQ_1SJ9JEqe' }}
       EXPO_PUBLIC_SITE_URL: ${{ secrets.EXPO_PUBLIC_SITE_URL || 'https://baseera.app' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '883818572525-9m5skev2fh537356q2cbqtsvd1taqpk6.apps.googleusercontent.com' }}
 
     steps:
       - name: Checkout repository
@@ -118,6 +119,10 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk baseera-release.apk
           ls -lh baseera-release.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | head -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs baseera-release.apk || true
+          fi
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4

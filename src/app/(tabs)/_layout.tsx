@@ -3,6 +3,7 @@
  * Phones: 84px bottom bar. Tablets/desktop (≥768px): the 150px vertical side rail on the
  * start (right) side, next to a centred content column.
  */
+import { Redirect } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
 import { forwardRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
@@ -12,6 +13,7 @@ import { Icon } from '@/components/core/Icon';
 import { Txt } from '@/components/core/Txt';
 import { Logo } from '@/components/layout/Ornament';
 import { ICON } from '@/data/structural';
+import { useApp, useHydrated } from '@/state/app-store';
 import { SIDE_RAIL_WIDTH, TAB_BAR_HEIGHT, useLayout, edge } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
@@ -99,6 +101,16 @@ function Bar({ children, wide }: { children?: ReactNode; wide: boolean }) {
 export default function TabLayout() {
   const { wide } = useLayout();
   const { t } = useTheme();
+  const hydrated = useHydrated();
+  const onboarded = useApp((s) => s.onboarded);
+
+  if (!hydrated) {
+    return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  }
+  if (!onboarded) {
+    return <Redirect href="/welcome" />;
+  }
+
   const list = (
     <TabList asChild>
       <Bar wide={wide}>
