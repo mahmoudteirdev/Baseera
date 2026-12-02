@@ -48,6 +48,12 @@ export async function requestGoogleIdToken(): Promise<GoogleTokenResult> {
     }
 
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Clear any cached Google account selection so the user can pick any Gmail account freely.
+    try {
+      if (GoogleSignin.hasPreviousSignIn?.()) {
+        await GoogleSignin.signOut();
+      }
+    } catch {}
     const response = await GoogleSignin.signIn();
 
     if (isCancelledResponse(response)) {
@@ -92,6 +98,18 @@ export async function requestGoogleIdToken(): Promise<GoogleTokenResult> {
 
     return { ok: false, error: 'تعذّر تسجيل الدخول عبر Google. حاول مرة أخرى.' };
   }
+}
+
+export async function signOutGoogle(): Promise<void> {
+  const mod = loadNativeModule();
+  if (!mod?.GoogleSignin) return;
+  try {
+    if (!configured && GOOGLE_WEB_CLIENT_ID) {
+      mod.GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+      configured = true;
+    }
+    await mod.GoogleSignin.signOut();
+  } catch {}
 }
 
 export async function renderGoogleWebButton(

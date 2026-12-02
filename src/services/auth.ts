@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
-import { requestGoogleIdToken } from './googleAuth';
+import { requestGoogleIdToken, signOutGoogle } from './googleAuth';
 import { extractOAuthCallbackParams } from './googleAuth.shared';
 import { backendConfigured, SITE_URL, supabase } from './supabase';
 
@@ -123,6 +123,7 @@ async function signInWithGoogleOAuthSession(): Promise<Result> {
       options: {
         redirectTo,
         skipBrowserRedirect: true,
+        queryParams: { prompt: 'select_account' },
       },
     });
     if (error || !data?.url) {
@@ -186,6 +187,9 @@ export async function signInWithGoogle(preAcquiredToken?: string): Promise<Resul
 export async function signOut(scope: 'local' | 'others' = 'local'): Promise<Result> {
   if (!supabase) return UNAVAILABLE;
   const { error } = await supabase.auth.signOut({ scope });
+  if (scope === 'local') {
+    await signOutGoogle();
+  }
   return error ? { ok: false, error: arabicError(error.message) } : { ok: true, message: scope === 'others' ? 'سُجّل الخروج من الأجهزة الأخرى.' : undefined };
 }
 
@@ -194,6 +198,7 @@ export async function deleteAccount(): Promise<Result> {
   const { error } = await supabase.functions.invoke('delete-account', { body: {} });
   if (error) return { ok: false, error: arabicError(error.message) };
   await supabase.auth.signOut({ scope: 'local' });
+  await signOutGoogle();
   return { ok: true, message: 'حُذف حسابك وبياناتك من الخادم.' };
 }
 

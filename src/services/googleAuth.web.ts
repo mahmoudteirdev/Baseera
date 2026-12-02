@@ -22,6 +22,7 @@ interface GoogleIdentityApi {
         use_fedcm_for_prompt?: boolean;
       }) => void;
       prompt: (listener?: (notification: GisPromptNotification) => void) => void;
+      disableAutoSelect?: () => void;
       renderButton: (
         parent: HTMLElement,
         options: {
@@ -171,4 +172,10 @@ export async function requestGoogleIdToken(): Promise<GoogleTokenResult> {
       }
     });
   });
+}
+
+export async function signOutGoogle(): Promise<void> {
+  try {
+    getGisApi()?.accounts?.id?.disableAutoSelect?.();
+  } catch {}
 }

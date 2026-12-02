@@ -55,11 +55,6 @@ import {
   targetListIndexForAyah,
 } from '@/features/quran/jump';
 import { normalizeArabicQuran, toLatinDigits } from '@/features/quran/search';
-import {
-  computeListAnchorOffset,
-  resolveListAnchor,
-  type ListAnchor,
-} from '@/features/reader/scrollAnchor';
 
 
 /** Quran log sampling interval, and how long without scrolling before the time stops counting. */
@@ -435,19 +430,10 @@ export default function Reader() {
   const setSetting = useApp((st) => st.setSetting);
   const downloads = useApp((st) => st.downloads);
   const flash = useUi((st) => st.flash);
-  const QURAN_FS = [18, 22, 26, 30, 34] as const;
-  const QURAN_LH = [2.0, 2.06, 2.12, 2.18, 2.24] as const;
-  const rawQuranFs = useApp((st) => st.setting('quranFs'));
-  const quranFsIndex = Math.max(0, Math.min(QURAN_FS.length - 1, Number.isFinite(rawQuranFs) ? rawQuranFs : 2));
-  const quranFontSize = QURAN_FS[quranFsIndex];
-  const quranLineHeight = QURAN_LH[quranFsIndex];
+  const quranFontSize = 25;
+  const quranLineHeight = 2.12;
   const [listHeight, setListHeight] = useState(0);
-  const scrollOffsetRef = useRef(0);
-  const contentHeightRef = useRef(0);
-  const pendingFontAnchorRef = useRef<{ mode: 'page' | 'card'; anchor: ListAnchor; settleUntil: number } | null>(null);
-  const pendingResizeClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pageHeightsRef = useRef<Record<number, number>>({});
-  const ayahCardHeightsRef = useRef<Record<number, number>>({});
   const pendingAyahScrollRef = useRef<{ segmentPage: number; ayah: number } | null>(null);
   const reciter = useApp((st) => st.setting('reciter'));
   const savedQuranMode = useApp((st) => st.setting('quranMode'));
@@ -557,7 +543,6 @@ export default function Reader() {
   useEffect(() => {
     return () => {
       if (scrollRetryRef.current?.timer) clearTimeout(scrollRetryRef.current.timer);
-      if (pendingResizeClearRef.current) clearTimeout(pendingResizeClearRef.current);
     };
   }, []);
 
@@ -888,105 +873,6 @@ export default function Reader() {
     flash(res.ok ? `نُزّلت سورة ${s.name} للاستماع بلا اتصال` : downloadErrorMessage(res.error));
   };
 
-  const changeQuranFontSize = (delta: -1 | 1) => {
-    const next = Math.max(0, Math.min(QURAN_FS.length - 1, quranFsIndex + delta));
-    if (next === quranFsIndex) return;
-    if (pendingResizeClearRef.current) clearTimeout(pendingResizeClearRef.current);
-
-    const topPad = (focusMode ? Math.max(insets.top, 12) + 42 : 10) + (windowStartRef.current > 0 ? 46 : 0);
-    const anchor = isPageMode
-      ? resolveListAnchor({
-          items: visiblePages,
-          windowStart: windowStartRef.current,
-          getKey: (p) => p.page,
-          heights: pageHeightsRef.current,
-          scrollY: scrollOffsetRef.current,
-          topPad,
-          itemGap: 16,
-          fallbackHeight: Math.max(480, listHeight - 28),
-        })
-      : resolveListAnchor({
-          items: visibleAyahs,
-          windowStart: windowStartRef.current,
-          getKey: (_a, fullIdx) => fullIdx + 1,
-          heights: ayahCardHeightsRef.current,
-          scrollY: scrollOffsetRef.current,
-          topPad,
-          itemGap: 10,
-          fallbackHeight: 110,
-        });
-
-    if (anchor && (scrollOffsetRef.current > 12 || anchor.subFrac > 0.02)) {
-      const localIdx = anchor.fullIndex - windowStartRef.current;
-      // Clear stale heights so computeListAnchorOffset waits for fresh post-resize layout frames.
-      if (isPageMode) pageHeightsRef.current = {};
-      else ayahCardHeightsRef.current = {};
-
-      // Re-anchor windowStart near current reading position so unmounted offscreen items above cannot shift offset.
-      if (localIdx > 2) {
-        const nextStart = Math.max(0, anchor.fullIndex - 1);
-        windowStartRef.current = nextStart;
-        setWindowStart(nextStart);
-      }
-
-      pendingFontAnchorRef.current = {
-        mode: isPageMode ? 'page' : 'card',
-        anchor,
-        settleUntil: Date.now() + 500,
-      };
-      jumpLockUntilRef.current = Date.now() + 800;
-      pendingResizeClearRef.current = setTimeout(() => {
-        pendingFontAnchorRef.current = null;
-      }, 520);
-    } else {
-      pendingFontAnchorRef.current = null;
-    }
-
-    setSetting('quranFs', next);
-  };
-
-  const flushPendingFontAnchor = useCallback(() => {
-    const pending = pendingFontAnchorRef.current;
-    if (!pending) return;
-    if (Date.now() > pending.settleUntil) {
-      pendingFontAnchorRef.current = null;
-      return;
-    }
-    const modeNow: 'page' | 'card' = isPageMode ? 'page' : 'card';
-    if (pending.mode !== modeNow) {
-      pendingFontAnchorRef.current = null;
-      return;
-    }
-    const topPad = (focusMode ? Math.max(insets.top, 12) + 42 : 10) + (windowStartRef.current > 0 ? 46 : 0);
-    const exactOffset = isPageMode
-      ? computeListAnchorOffset({
-          items: visiblePages,
-          windowStart: windowStartRef.current,
-          getKey: (p) => p.page,
-          heights: pageHeightsRef.current,
-          targetFullIndex: pending.anchor.fullIndex,
-          subFrac: pending.anchor.subFrac,
-          topPad,
-          itemGap: 16,
-        })
-      : computeListAnchorOffset({
-          items: visibleAyahs,
-          windowStart: windowStartRef.current,
-          getKey: (_a, fullIdx) => fullIdx + 1,
-          heights: ayahCardHeightsRef.current,
-          targetFullIndex: pending.anchor.fullIndex,
-          subFrac: pending.anchor.subFrac,
-          topPad,
-          itemGap: 10,
-        });
-
-    if (exactOffset !== null) {
-      jumpLockUntilRef.current = Date.now() + 600;
-      scrollOffsetRef.current = exactOffset;
-      listRef.current?.scrollToOffset({ offset: exactOffset, animated: false });
-    }
-  }, [focusMode, insets.top, isPageMode, visibleAyahs, visiblePages]);
-
   const isBookmarkHere = quranBookmark?.surah === n && (
     isPageMode ? quranBookmark?.page === currentPage : quranBookmark?.ayah === currentAyah
   );
@@ -1041,33 +927,9 @@ export default function Reader() {
         </Press>
       </View>
 
-      {/* الصف الثاني: شريط الأدوات المرن بدون تزاحم */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Press
-            onPress={() => changeQuranFontSize(-1)}
-            disabled={quranFsIndex === 0}
-            accessibilityRole="button"
-            label="تصغير خط المصحف"
-            style={{ ...pillStyle(false), paddingHorizontal: 9, opacity: quranFsIndex === 0 ? 0.45 : 1 }}>
-            <Txt size={12} weight={700} color="#FFFFFF">
-              أ−
-            </Txt>
-          </Press>
-          <Press
-            onPress={() => changeQuranFontSize(1)}
-            disabled={quranFsIndex === QURAN_FS.length - 1}
-            accessibilityRole="button"
-            label="تكبير خط المصحف"
-            style={{ ...pillStyle(false), paddingHorizontal: 9, opacity: quranFsIndex === QURAN_FS.length - 1 ? 0.45 : 1 }}>
-            <Txt size={12} weight={700} color="#FFFFFF">
-              أ+
-            </Txt>
-          </Press>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Press
+      {/* الصف الثاني: شريط الأدوات المرن في صف نظيف */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <Press
             onPress={() => {
               const next = isPageMode ? 'آيات مجزأة' : 'صفحات المصحف';
               if (currentAyah > 1) pendingModeJumpRef.current = currentAyah;
@@ -1136,7 +998,6 @@ export default function Reader() {
               تركيز
             </Txt>
           </Press>
-        </View>
       </View>
       {searchOpen && (
         <View style={{ gap: 8, marginTop: 4 }}>
@@ -1243,22 +1104,12 @@ export default function Reader() {
         key={isPageMode ? 'pages' : 'cards'}
         ref={listRef}
         data={!ayahs.length ? [] : isPageMode ? visiblePages : visibleAyahs}
-        extraData={`${quranFsIndex}:${isPageMode}:${sepia}:${sel}:${hitAyah}:${nowAyah}:${playing}`}
+        extraData={`${isPageMode}:${sepia}:${sel}:${hitAyah}:${nowAyah}:${playing}`}
         keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${windowStart + i}`)}
         style={{ flex: 1 }}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h > 120 && Math.abs(h - listHeight) > 8) setListHeight(h);
-        }}
-        onScroll={(e) => {
-          scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
-          const ch = e.nativeEvent.contentSize?.height;
-          if (ch > 0) contentHeightRef.current = ch;
-        }}
-        scrollEventThrottle={32}
-        onContentSizeChange={(_w, h) => {
-          contentHeightRef.current = h;
-          flushPendingFontAnchor();
         }}
         contentContainerStyle={{
           paddingTop: focusMode ? Math.max(insets.top, 12) + 42 : 10,
@@ -1422,11 +1273,9 @@ export default function Reader() {
                         pendingAyahScrollRef.current = null;
                         jumpLockUntilRef.current = Date.now() + 700;
                         listRef.current?.scrollToOffset({ offset: exact, animated: false });
-                        return;
                       }
                     }
                   }
-                  flushPendingFontAnchor();
                 }}
                 t={t}
                 gc={gc}
@@ -1448,10 +1297,6 @@ export default function Reader() {
               card={card}
               fontSize={quranFontSize}
               onPress={onAyahCardPress}
-              onMeasureHeight={(h) => {
-                ayahCardHeightsRef.current[a] = h;
-                flushPendingFontAnchor();
-              }}
               t={t}
               gc={gc}
               r={r}
