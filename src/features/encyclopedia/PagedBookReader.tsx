@@ -19,6 +19,7 @@ import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Screen, useTopPad } from '@/components/layout/Screen';
 import { BOOK_CATEGORIES, ICON } from '@/data/structural';
+import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { DOWNLOAD_ERRORS, deleteDownload, downloadsSupported } from '@/services/downloads';
 import {
   downloadVolumeOffline,
@@ -81,6 +82,11 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const [hl, setHl] = useState<Record<number, boolean>>({});
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const anchor = useScrollAnchor(scrollRef);
+
+  useEffect(() => {
+    anchor.resetBlocks();
+  }, [activeVol, activeChapterIdx, anchor]);
 
   // 1. Load Master Index and Last Read Position
   useEffect(() => {
@@ -278,6 +284,8 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     <Screen
       noTopPad
       scrollRef={scrollRef}
+      onScroll={anchor.handleScroll}
+      onContentSizeChange={anchor.handleContentSizeChange}
       padH={20}
       gap={14}
       bg={sepia ? '#F1E6CF' : undefined}
@@ -317,13 +325,29 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               </Press>
 
               {/* Font controls */}
-              <Press onPress={() => set({ bookFs: Math.max(0, bookFs - 1) as 0 | 1 | 2 })} label="تصغير الخط" style={smallBtn}>
+              <Press
+                onPress={() => {
+                  const next = Math.max(0, bookFs - 1) as 0 | 1 | 2;
+                  if (next === bookFs) return;
+                  anchor.captureAnchor();
+                  set({ bookFs: next });
+                }}
+                label="تصغير الخط"
+                style={smallBtn}>
                 <Txt size={15} fixed>
                   أ−
                 </Txt>
               </Press>
 
-              <Press onPress={() => set({ bookFs: Math.min(2, bookFs + 1) as 0 | 1 | 2 })} label="تكبير الخط" style={smallBtn}>
+              <Press
+                onPress={() => {
+                  const next = Math.min(2, bookFs + 1) as 0 | 1 | 2;
+                  if (next === bookFs) return;
+                  anchor.captureAnchor();
+                  set({ bookFs: next });
+                }}
+                label="تكبير الخط"
+                style={smallBtn}>
                 <Txt size={20} fixed>
                   أ+
                 </Txt>
@@ -465,7 +489,9 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           </Txt>
         </View>
       ) : (
-        <View style={{ gap: 14, paddingBottom: 24 }}>
+        <View
+          onLayout={(e) => anchor.onContainerLayout(e.nativeEvent.layout.y)}
+          style={{ gap: 14, paddingBottom: 24 }}>
           {/* Chapter Heading Banner */}
           <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: r(14), backgroundColor: t.soft, borderStartWidth: 4, borderStartColor: pc, gap: 4 }}>
             <Txt size={11} color={pc} weight={700}>
@@ -482,6 +508,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               return (
                 <View
                   key={p.key}
+                  onLayout={(e) => anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
                   style={{
                     marginTop: p.index > 0 ? 12 : 2,
                     paddingVertical: 10,
@@ -502,6 +529,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               return (
                 <View
                   key={p.key}
+                  onLayout={(e) => anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
                   style={{
                     marginTop: p.index > 0 ? 8 : 0,
                     paddingBottom: 6,
@@ -521,6 +549,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
             return (
               <Press
                 key={p.key}
+                onLayout={(e) => anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
                 onPress={() => setHl({ ...hl, [p.index]: !isSelected })}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: isSelected }}

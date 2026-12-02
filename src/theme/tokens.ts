@@ -179,4 +179,4 @@ export const THEME_CONFIG: { mood: MoodName; ornament: OrnamentLevel; cardStyle:
 export const FONT_SCALES = [1, 1.12, 1.25] as const;
 export const LH_BODY = [1.8, 2.1, 2.4] as const;
 export const LH_BOOK = [1.9, 2.2, 2.5] as const;
-export const BOOK_FS = [17, 19, 22] as const;
+export const BOOK_FS = [16, 19, 23] as const;

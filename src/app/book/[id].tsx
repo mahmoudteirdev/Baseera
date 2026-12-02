@@ -12,6 +12,7 @@ import { BackLink, Screen, Title, useTopPad } from '@/components/layout/Screen';
 import { BOOK_CATEGORIES, ICON } from '@/data/structural';
 import { BookCover } from '@/features/library/BookCover';
 import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
+import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { folderId, useLibraryItem, type LibraryItem } from '@/services/content';
 import { DOWNLOAD_ERRORS, deleteDownload, downloadErrorMessage, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
@@ -96,6 +97,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const paraOffsets = useRef<Record<string, number>>({});
+  const anchor = useScrollAnchor(scrollRef);
   const saveProgressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sepia = rt === 'sepia' && !dark;
@@ -224,6 +226,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
       gap={14}
       bg={sepia ? '#F1E6CF' : undefined}
       onScroll={(e) => {
+        anchor.handleScroll(e);
         const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
         const max = Math.max(1, contentSize.height - layoutMeasurement.height);
         const pr = Math.min(1, Math.max(0, contentOffset.y / max));
@@ -235,6 +238,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
           set({ lastBook: { id: item.id, title: item.title, page: curPage } });
         }, 400);
       }}
+      onContentSizeChange={anchor.handleContentSizeChange}
       header={
         <View style={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: t.bg }}>
           {/* Top toolbar */}
@@ -255,13 +259,29 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
                 </Txt>
               </Press>
 
-              <Press onPress={() => set({ bookFs: Math.max(0, bookFs - 1) as 0 | 1 | 2 })} label="تصغير الخط" style={small}>
+              <Press
+                onPress={() => {
+                  const next = Math.max(0, bookFs - 1) as 0 | 1 | 2;
+                  if (next === bookFs) return;
+                  anchor.captureAnchor();
+                  set({ bookFs: next });
+                }}
+                label="تصغير الخط"
+                style={small}>
                 <Txt size={15} fixed>
                   أ−
                 </Txt>
               </Press>
 
-              <Press onPress={() => set({ bookFs: Math.min(2, bookFs + 1) as 0 | 1 | 2 })} label="تكبير الخط" style={small}>
+              <Press
+                onPress={() => {
+                  const next = Math.min(2, bookFs + 1) as 0 | 1 | 2;
+                  if (next === bookFs) return;
+                  anchor.captureAnchor();
+                  set({ bookFs: next });
+                }}
+                label="تكبير الخط"
+                style={small}>
                 <Txt size={20} fixed>
                   أ+
                 </Txt>
@@ -430,6 +450,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
             key={p.key}
             onLayout={(e) => {
               paraOffsets.current[p.key] = e.nativeEvent.layout.y;
+              anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height);
             }}>
             {(i === 0 || paras[i - 1].ci !== p.ci) && (
               <View

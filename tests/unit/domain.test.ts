@@ -23,6 +23,12 @@ import {
 } from '@/features/quran/jump';
 import { requestGoogleIdToken } from '@/services/googleAuth';
 import { GOOGLE_WEB_CLIENT_ID } from '@/services/googleAuth.shared';
+import {
+  computeBlockAnchorScrollY,
+  computeListAnchorOffset,
+  findBlockAnchor,
+  resolveListAnchor,
+} from '@/features/reader/scrollAnchor';
 
 // Test fixture only: 8 published AQ lessons with 8 questions each (the app ships no lessons).
 const KEY = [1, 0, 2, 1, 3, 0, 2, 1];
@@ -465,6 +471,90 @@ describe('in-app google authentication configuration & fallback', () => {
     if (!res.ok) {
       expect(res.error.length).toBeGreaterThan(5);
     }
+  });
+});
+
+describe('comprehensive font-resize scroll anchoring', () => {
+  it('keeps the exact Mushaf page and intra-page reading fraction fixed when shrinking or enlarging font', () => {
+    const pages = [{ page: 18 }, { page: 19 }, { page: 20 }];
+    // Before resize: reading 50% down page 19 (windowStart = 17, page 18 is above)
+    const oldHeights: Record<number, number> = { 18: 900, 19: 1000, 20: 900 };
+    // page 18 ends at 10 + 900 + 16 = 926; 50% of page 19 is 926 + 500 = 1426 -> scrollY = 1426 - 28 = 1398
+    const anchor = resolveListAnchor({
+      items: pages,
+      windowStart: 17,
+      getKey: (p) => p.page,
+      heights: oldHeights,
+      scrollY: 1398,
+      topPad: 10,
+      itemGap: 16,
+      fallbackHeight: 800,
+    });
+    expect(anchor).not.toBeNull();
+    expect(anchor!.key).toBe(19);
+    expect(anchor!.fullIndex).toBe(18);
+    expect(anchor!.subFrac).toBeCloseTo(0.5, 2);
+
+    // Waiting for fresh measurements: returns null while target page is not re-measured yet
+    expect(
+      computeListAnchorOffset({
+        items: pages,
+        windowStart: 17,
+        getKey: (p) => p.page,
+        heights: { 18: 650 },
+        targetFullIndex: anchor!.fullIndex,
+        subFrac: anchor!.subFrac,
+        topPad: 10,
+        itemGap: 16,
+      }),
+    ).toBeNull();
+
+    // After shrinking font: page 18 -> 650, page 19 -> 700. Lower page 20 must NOT pull up!
+    const shrunkY = computeListAnchorOffset({
+      items: pages,
+      windowStart: 17,
+      getKey: (p) => p.page,
+      heights: { 18: 650, 19: 700, 20: 650 },
+      targetFullIndex: anchor!.fullIndex,
+      subFrac: anchor!.subFrac,
+      topPad: 10,
+      itemGap: 16,
+    });
+    // Expected: 56? Here topPad=10, page 19 top = 10 + 650 + 16 = 676; + 0.5*700 (350) - 28 = 998
+    expect(shrunkY).toBe(998);
+  });
+
+  it('preserves exact paragraph reading position in books/texts across font scale changes', () => {
+    const oldRects = {
+      p1: { y: 0, height: 180 },
+      p2: { y: 194, height: 220 },
+      p3: { y: 428, height: 260 },
+    };
+    // Scrolled halfway through p2: scrollY = 194 + 110 - 24 = 280
+    const anchor = findBlockAnchor({
+      rects: oldRects,
+      scrollY: 280,
+      contentHeight: 1200,
+      viewportHeight: 600,
+    });
+    expect(anchor).not.toBeNull();
+    expect(anchor!.key).toBe('p2');
+    expect(anchor!.withinFrac).toBeCloseTo(0.5, 2);
+
+    // Enlarge font: p1 grew to 260, p2 moved down to y=274 with height=320
+    const newRects = {
+      p1: { y: 0, height: 260 },
+      p2: { y: 274, height: 320 },
+      p3: { y: 608, height: 360 },
+    };
+    const restoredY = computeBlockAnchorScrollY({
+      anchor: anchor!,
+      rects: newRects,
+      contentHeight: 1600,
+      viewportHeight: 600,
+    });
+    // Expected: 274 + 0.5*320 - 24 = 410 (locks p2 halfway cleanly on screen)
+    expect(restoredY).toBe(410);
   });
 });
 

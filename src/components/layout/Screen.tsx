@@ -1,5 +1,5 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -69,19 +69,74 @@ export interface ScreenProps {
   overlay?: ReactNode;
   keyboard?: boolean;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onContentSizeChange?: (w: number, h: number) => void;
   scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
 }
 
-export function Screen({ children, header, footer, gap = 16, padH = 20, padBottom = 20, noTopPad, bg, scroll = true, contentStyle, overlay, keyboard, onScroll, scrollRef }: ScreenProps) {
+function assignScrollRef(
+  external: React.Ref<React.ComponentRef<typeof ScrollView>> | undefined,
+  node: React.ComponentRef<typeof ScrollView> | null,
+) {
+  if (!external) return;
+  if (typeof external === 'function') {
+    external(node);
+  } else {
+    (external as { current: React.ComponentRef<typeof ScrollView> | null }).current = node;
+  }
+}
+
+export function Screen({ children, header, footer, gap = 16, padH = 20, padBottom = 20, noTopPad, bg, scroll = true, contentStyle, overlay, keyboard, onScroll, onContentSizeChange, scrollRef }: ScreenProps) {
   const top = useTopPad();
+  const { scale, lhBody, lhBook } = useTheme();
+  const internalScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const scrollYRef = useRef(0);
+  const contentHRef = useRef(0);
+  const viewportHRef = useRef(0);
+  const pendingScaleRatioRef = useRef<number | null>(null);
+  const prevTypographyRef = useRef({ scale, lhBody, lhBook });
+
+  useEffect(() => {
+    const prev = prevTypographyRef.current;
+    if (prev.scale === scale && prev.lhBody === lhBody && prev.lhBook === lhBook) return;
+    prevTypographyRef.current = { scale, lhBody, lhBook };
+    if (scroll && !onContentSizeChange && scrollYRef.current > 24 && contentHRef.current > viewportHRef.current) {
+      const maxScroll = Math.max(1, contentHRef.current - viewportHRef.current);
+      pendingScaleRatioRef.current = Math.min(1, Math.max(0, scrollYRef.current / maxScroll));
+    }
+  }, [scale, lhBody, lhBook, scroll, onContentSizeChange]);
+
   const body = scroll ? (
     <ScrollView
-      ref={scrollRef}
+      ref={(node) => {
+        internalScrollRef.current = node;
+        assignScrollRef(scrollRef, node);
+      }}
       style={{ flex: 1 }}
       contentContainerStyle={[{ paddingTop: noTopPad ? 16 : top, paddingHorizontal: padH, paddingBottom: padBottom, gap }, contentStyle]}
       keyboardShouldPersistTaps="handled"
-      onScroll={onScroll}
-      scrollEventThrottle={onScroll ? 16 : undefined}
+      onScroll={(e) => {
+        const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+        scrollYRef.current = contentOffset.y;
+        if (contentSize?.height > 0) contentHRef.current = contentSize.height;
+        if (layoutMeasurement?.height > 0) viewportHRef.current = layoutMeasurement.height;
+        onScroll?.(e);
+      }}
+      onContentSizeChange={(w, h) => {
+        const prevH = contentHRef.current;
+        contentHRef.current = h;
+        onContentSizeChange?.(w, h);
+        const ratio = pendingScaleRatioRef.current;
+        if (ratio !== null && !onContentSizeChange && h > 0 && Math.abs(h - prevH) > 2) {
+          pendingScaleRatioRef.current = null;
+          const nextMax = Math.max(0, h - viewportHRef.current);
+          const nextY = Math.round(ratio * nextMax);
+          scrollYRef.current = nextY;
+          requestAnimationFrame(() => {
+            internalScrollRef.current?.scrollTo({ y: nextY, animated: false });
+          });
+        }
+      }}
+      scrollEventThrottle={onScroll || !onContentSizeChange ? 16 : undefined}
       showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
