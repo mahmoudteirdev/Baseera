@@ -74,6 +74,7 @@ export async function requestGoogleIdToken(): Promise<GoogleTokenResult> {
         const pkgId = currentPackageId();
         return {
           ok: false,
+          needsOAuthFallback: true,
           error: pkgId
             ? `يلزم ربط بصمة SHA-1 في Google Cloud وSupabase لهذا المعرّف: ${pkgId}`
             : 'يلزم ربط بصمة SHA-1 ومعرّف Android في Google Cloud وSupabase لهذا الإصدار من التطبيق.',

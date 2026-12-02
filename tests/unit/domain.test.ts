@@ -22,7 +22,7 @@ import {
   targetListIndexForAyah,
 } from '@/features/quran/jump';
 import { requestGoogleIdToken } from '@/services/googleAuth';
-import { GOOGLE_WEB_CLIENT_ID } from '@/services/googleAuth.shared';
+import { extractOAuthCallbackParams, GOOGLE_WEB_CLIENT_ID } from '@/services/googleAuth.shared';
 import {
   computeBlockAnchorScrollY,
   computeListAnchorOffset,
@@ -471,6 +471,19 @@ describe('in-app google authentication configuration & fallback', () => {
     if (!res.ok) {
       expect(res.error.length).toBeGreaterThan(5);
     }
+  });
+
+  it('extracts PKCE auth code and hash tokens cleanly from Supabase OAuth redirect URLs', () => {
+    const pkce = extractOAuthCallbackParams('baseerah://auth/sign-in?code=abc-123-xyz');
+    expect(pkce.code).toBe('abc-123-xyz');
+    expect(pkce.errorDescription).toBeUndefined();
+
+    const hash = extractOAuthCallbackParams('baseerah://auth/sign-in#access_token=tok1&refresh_token=ref1');
+    expect(hash.accessToken).toBe('tok1');
+    expect(hash.refreshToken).toBe('ref1');
+
+    const err = extractOAuthCallbackParams('baseerah://auth/sign-in?error_description=access_denied');
+    expect(err.errorDescription).toBe('access_denied');
   });
 });
 

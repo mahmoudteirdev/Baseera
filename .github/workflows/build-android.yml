@@ -84,7 +84,7 @@ jobs:
             } >> "$HOME/.gradle/gradle.properties"
             echo "Release upload keystore configured."
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secrets are not set; APK will use default debug signing key."
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secrets are missing; APK will use an ephemeral debug signing key whose SHA-1 changes per runner."
           fi
 
       - name: Resolve release tag & sync app version

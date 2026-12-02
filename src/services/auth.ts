@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 
 import { requestGoogleIdToken } from './googleAuth';
+import { extractOAuthCallbackParams } from './googleAuth.shared';
 import { backendConfigured, SITE_URL, supabase } from './supabase';
 
 export const EmailSchema = z.string().trim().email('البريد الإلكتروني غير صحيح');
@@ -102,12 +103,80 @@ export async function changePassword(currentPassword: string, newPassword: strin
   return updateErr ? { ok: false, error: arabicError(updateErr.message) } : { ok: true, message: 'تم تغيير كلمة المرور بنجاح.' };
 }
 
+async function signInWithGoogleOAuthSession(): Promise<Result> {
+  if (!supabase) return UNAVAILABLE;
+
+  let WebBrowser: typeof import('expo-web-browser') | null = null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    WebBrowser = require('expo-web-browser') as typeof import('expo-web-browser');
+  } catch {
+    WebBrowser = null;
+  }
+  if (!WebBrowser?.openAuthSessionAsync) {
+    return { ok: false, error: 'تعذّر فتح نافذة المصادقة المدمجة على هذا الجهاز.' };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data?.url) {
+      return { ok: false, error: arabicError(error?.message ?? '') };
+    }
+
+    const authRes = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (authRes.type !== 'success' || !('url' in authRes) || !authRes.url) {
+      return {
+        ok: false,
+        error:
+          authRes.type === 'cancel' || authRes.type === 'dismiss'
+            ? 'تم إلغاء تسجيل الدخول عبر Google.'
+            : 'تعذّر إتمام المصادقة عبر Google.',
+      };
+    }
+
+    const parsed = extractOAuthCallbackParams(authRes.url);
+    if (parsed.errorDescription) {
+      return { ok: false, error: arabicError(parsed.errorDescription) };
+    }
+    if (parsed.code) {
+      const { error: exErr } = await supabase.auth.exchangeCodeForSession(parsed.code);
+      return exErr
+        ? { ok: false, error: arabicError(exErr.message) }
+        : { ok: true, message: 'تم تسجيل الدخول بحساب Google.' };
+    }
+    if (parsed.accessToken && parsed.refreshToken) {
+      const { error: sessErr } = await supabase.auth.setSession({
+        access_token: parsed.accessToken,
+        refresh_token: parsed.refreshToken,
+      });
+      return sessErr
+        ? { ok: false, error: arabicError(sessErr.message) }
+        : { ok: true, message: 'تم تسجيل الدخول بحساب Google.' };
+    }
+
+    return { ok: false, error: 'تحقّق من إضافة رابط العودة baseerah://auth/sign-in في Supabase.' };
+  } catch {
+    return { ok: false, error: 'تعذّر فتح نافذة تسجيل الدخول عبر Google.' };
+  }
+}
+
 export async function signInWithGoogle(preAcquiredToken?: string): Promise<Result> {
   if (!supabase) return UNAVAILABLE;
   let token = preAcquiredToken;
   if (!token) {
     const res = await requestGoogleIdToken();
-    if (!res.ok) return { ok: false, error: res.error };
+    if (!res.ok) {
+      if (res.needsOAuthFallback && Platform.OS !== 'web') {
+        return signInWithGoogleOAuthSession();
+      }
+      return { ok: false, error: res.error };
+    }
     token = res.idToken;
   }
   const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token });
