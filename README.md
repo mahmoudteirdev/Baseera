@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mahmoudteirdev/Baseera/releases"><img src="https://img.shields.io/badge/Version-v1.2.5-145C4B?style=for-the-badge&logo=android&logoColor=white" alt="Version 1.2.5" /></a>
+  <a href="https://github.com/mahmoudteirdev/Baseera/releases"><img src="https://img.shields.io/badge/Version-v1.2.7-145C4B?style=for-the-badge&logo=android&logoColor=white" alt="Version 1.2.7" /></a>
   <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo SDK 58" />
   <img src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?style=for-the-badge&logo=react&logoColor=0E2A25" alt="React Native 0.88" />
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript strict" />
@@ -13,7 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platforms-Web%20%C2%B7%20iOS%20%C2%B7%20Android-145C4B?style=flat-square" alt="Platforms" />
   <img src="https://img.shields.io/badge/RTL-Arabic%20first-C4A66A?style=flat-square" alt="Arabic first" />
-  <img src="https://img.shields.io/badge/tests-Jest%2094%20%C2%B7%20PGlite%20SQL%20%C2%B7%20Playwright%20E2E-0E2A25?style=flat-square" alt="Tests" />
+  <img src="https://img.shields.io/badge/tests-Jest%20128%20%C2%B7%20PGlite%20SQL%20%C2%B7%20Playwright%20E2E-0E2A25?style=flat-square" alt="Tests" />
   <a href="https://github.com/mahmoudteirdev/Baseera"><img src="https://img.shields.io/github/last-commit/mahmoudteirdev/Baseera?style=flat-square&color=145C4B" alt="Last commit" /></a>
 </p>
 
@@ -39,7 +39,7 @@
 
 ```yaml
 name: بصيرة · Baseerah
-version: 1.2.5 (versionCode 9)
+version: 1.2.7 (versionCode 10207)
 repository: https://github.com/mahmoudteirdev/Baseera
 purpose: Free, ad-free Arabic (RTL) platform for studying the Islamic sciences
 tracks:
@@ -185,7 +185,7 @@ Staff members access the console from **المزيد ← الإعدادات ← 
 |---|---|
 | `npm run typecheck` | TypeScript strict type-checking (`tsc --noEmit`) |
 | `npm run lint` | ESLint + React Compiler rules (`expo lint`) |
-| `npm test` | Jest unit & component test suites (94 tests) |
+| `npm test` | Jest unit & component test suites (128 tests) |
 | `npm run test:backend` | PGlite PostgreSQL migrations, RLS, & workflow checks |
 | `npm run test:e2e` | Playwright cross-viewport web end-to-end suite |
 
@@ -194,12 +194,18 @@ Staff members access the console from **المزيد ← الإعدادات ← 
 ## 📈 GitHub History
 
 <p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=mahmoudteirdev&show_icons=true&theme=transparent&title_color=145C4B&icon_color=C4A66A&text_color=5B6B67&border_color=C4A66A" alt="GitHub Stats" />&nbsp;
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=mahmoudteirdev&layout=compact&theme=transparent&title_color=145C4B&text_color=5B6B67&border_color=C4A66A" alt="Top Languages" />
+  <img src="https://streak-stats.demolab.com?user=mahmoudteirdev&theme=transparent&ring=145C4B&fire=C4A66A&currStreakLabel=145C4B&sideLabels=5B6B67&dates=5B6B67&border=C4A66A&currStreakNum=145C4B&sideNums=145C4B" alt="GitHub Streak & Contributions" />
 </p>
 
 <p align="center">
-  <img src="https://github-readme-activity-graph.vercel.app/graph?username=mahmoudteirdev&bg_color=0C1714&color=C4A66A&line=145C4B&point=FAF8F2&area=true&hide_border=true" alt="Contribution Activity Graph" width="95%" />
+  <img src="https://img.shields.io/github/languages/top/mahmoudteirdev/Baseera?style=for-the-badge&color=145C4B" alt="Top Language" />
+  <img src="https://img.shields.io/github/commit-activity/m/mahmoudteirdev/Baseera?style=for-the-badge&color=C4A66A" alt="Commit Activity" />
+  <img src="https://img.shields.io/github/stars/mahmoudteirdev/Baseera?style=for-the-badge&color=0E2A25" alt="GitHub Stars" />
+  <img src="https://img.shields.io/github/repo-size/mahmoudteirdev/Baseera?style=for-the-badge&color=145C4B" alt="Repository Size" />
+</p>
+
+<p align="center">
+  <img src="https://ghchart.rshah.org/145C4B/mahmoudteirdev" alt="GitHub Contribution Chart" width="95%" />
 </p>
 
 ---
