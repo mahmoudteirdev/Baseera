@@ -12,6 +12,7 @@
     "@expo/ui": "~58.0.21",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.118.0",
     "@umalqura/core": "^0.0.7",

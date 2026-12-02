@@ -46,7 +46,14 @@ import { useContent } from '@/state/content-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 import { TAFSIRS, getTafsirInfo, useAyahTafsir } from '@/services/tafsir';
-import { computeWindowStart, expandWindowBackwards, nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
+import {
+  ayahFractionInSegment,
+  computeWindowStart,
+  expandWindowBackwards,
+  nextFollowedPageIndex,
+  nextScrollOffsetEstimate,
+  targetListIndexForAyah,
+} from '@/features/quran/jump';
 import { normalizeArabicQuran, toLatinDigits } from '@/features/quran/search';
 
 
@@ -72,6 +79,7 @@ const MushafPageItem = memo(function MushafPageItem({
   fontSize,
   lineHeightRatio,
   minHeight,
+  onMeasureHeight,
   t,
   gc,
   r,
@@ -88,6 +96,7 @@ const MushafPageItem = memo(function MushafPageItem({
   fontSize: number;
   lineHeightRatio: number;
   minHeight?: number;
+  onMeasureHeight?: (h: number) => void;
   t: any;
   gc: string;
   r: (n: number) => number;
@@ -105,6 +114,7 @@ const MushafPageItem = memo(function MushafPageItem({
 
   return (
     <View
+      onLayout={onMeasureHeight ? (e) => onMeasureHeight(e.nativeEvent.layout.height) : undefined}
       style={{
         backgroundColor: card,
         borderRadius: r(20),
@@ -419,11 +429,17 @@ export default function Reader() {
   const flash = useUi((st) => st.flash);
   const QURAN_FS = [19, 22, 25, 28, 31] as const;
   const QURAN_LH = [2.02, 2.08, 2.12, 2.16, 2.2] as const;
-  const rawQuranFs = setting('quranFs');
+  const rawQuranFs = useApp((st) => st.setting('quranFs'));
   const quranFsIndex = Math.max(0, Math.min(QURAN_FS.length - 1, Number.isFinite(rawQuranFs) ? rawQuranFs : 2));
   const quranFontSize = QURAN_FS[quranFsIndex];
   const quranLineHeight = QURAN_LH[quranFsIndex];
   const [listHeight, setListHeight] = useState(0);
+  const scrollOffsetRef = useRef(0);
+  const contentHeightRef = useRef(0);
+  const pendingResizeRatioRef = useRef<number | null>(null);
+  const pendingResizeClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pageHeightsRef = useRef<Record<number, number>>({});
+  const pendingAyahScrollRef = useRef<{ segmentPage: number; ayah: number } | null>(null);
   const reciter = useApp((st) => st.setting('reciter'));
   const savedQuranMode = useApp((st) => st.setting('quranMode'));
   const quranBright = useApp((st) => st.setting('quranBright'));
@@ -525,13 +541,14 @@ export default function Reader() {
     return pageSegments[0]?.page ?? 1;
   });
   const scrollRetryRef = useRef<{ index: number; attempts: number; lastOffset: number; timer?: ReturnType<typeof setTimeout> } | null>(null);
-  const jumpedRouteRef = useRef(`${n}:${initialTargetAyah}`);
+  const jumpedRouteRef = useRef('');
   const jumpLockUntilRef = useRef(0);
   const pendingModeJumpRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (scrollRetryRef.current?.timer) clearTimeout(scrollRetryRef.current.timer);
+      if (pendingResizeClearRef.current) clearTimeout(pendingResizeClearRef.current);
     };
   }, []);
 
@@ -544,6 +561,28 @@ export default function Reader() {
     [ayahs, windowStart],
   );
 
+  const computePageAyahOffset = useCallback(
+    (fullIdx: number, targetAyah: number): number | null => {
+      const seg = pageSegments[fullIdx];
+      if (!seg) return null;
+      const segH = pageHeightsRef.current[seg.page];
+      if (!segH || segH <= 0) return null;
+      const localIdx = fullIdx - windowStartRef.current;
+      if (localIdx < 0) return null;
+      const topPad = (focusMode ? Math.max(insets.top, 12) + 42 : 10) + (windowStartRef.current > 0 ? 46 : 0);
+      let y = topPad;
+      for (let i = 0; i < localIdx; i++) {
+        const prevSeg = pageSegments[windowStartRef.current + i];
+        const prevH = prevSeg ? pageHeightsRef.current[prevSeg.page] : undefined;
+        if (!prevH || prevH <= 0) return null;
+        y += prevH + 16;
+      }
+      const frac = ayahFractionInSegment(ayahs, seg, targetAyah);
+      return Math.max(0, Math.round(y + frac * segH - (frac > 0.04 ? 28 : 8)));
+    },
+    [ayahs, focusMode, insets.top, pageSegments],
+  );
+
   // Jump to the requested ayah cleanly (re-anchoring windowStart for instant O(1) far jumps).
   const jumpToAyah = useCallback(
     (a: number, animated = true) => {
@@ -554,39 +593,73 @@ export default function Reader() {
       if (scrollRetryRef.current?.timer) clearTimeout(scrollRetryRef.current.timer);
       jumpLockUntilRef.current = Date.now() + 700;
       setCurrentAyah(a);
-      if (isPageMode && pageSegments[fullIdx]) {
-        setCurrentPage(pageSegments[fullIdx].page);
+      const targetSeg = isPageMode ? pageSegments[fullIdx] : undefined;
+      if (targetSeg) {
+        setCurrentPage(targetSeg.page);
       }
 
       const nextStart = computeWindowStart(fullIdx);
       const localIdx = fullIdx - windowStartRef.current;
 
       if (localIdx < 0 || localIdx > 6) {
+        if (targetSeg) {
+          pendingAyahScrollRef.current = { segmentPage: targetSeg.page, ayah: a };
+        }
         windowStartRef.current = nextStart;
         setWindowStart(nextStart);
         const targetAfterSlice = fullIdx - nextStart;
         const timer = setTimeout(() => {
+          if (targetSeg) {
+            const exact = computePageAyahOffset(fullIdx, a);
+            if (exact !== null) {
+              pendingAyahScrollRef.current = null;
+              listRef.current?.scrollToOffset({ offset: exact, animated: false });
+              return;
+            }
+          }
           if (targetAfterSlice <= 0) {
-            listRef.current?.scrollToOffset({ offset: 0, animated: false });
+            if (!targetSeg || ayahFractionInSegment(ayahs, targetSeg, a) <= 0.02) {
+              listRef.current?.scrollToOffset({ offset: 0, animated: false });
+            }
           } else {
             listRef.current?.scrollToIndex({ index: targetAfterSlice, animated: false, viewPosition: 0.1 });
           }
-        }, 20);
+        }, 40);
         scrollRetryRef.current = { index: Math.max(0, targetAfterSlice), attempts: 0, lastOffset: 0, timer };
         return;
       }
 
+      if (targetSeg) {
+        const exact = computePageAyahOffset(fullIdx, a);
+        if (exact !== null) {
+          pendingAyahScrollRef.current = null;
+          listRef.current?.scrollToOffset({ offset: exact, animated });
+          return;
+        }
+        pendingAyahScrollRef.current = { segmentPage: targetSeg.page, ayah: a };
+      }
+
       if (localIdx === 0 && windowStartRef.current > 0) {
-        listRef.current?.scrollToOffset({ offset: 0, animated });
+        if (!targetSeg || ayahFractionInSegment(ayahs, targetSeg, a) <= 0.02) {
+          listRef.current?.scrollToOffset({ offset: 0, animated });
+        }
         return;
       }
 
       const timer = setTimeout(() => {
+        if (targetSeg) {
+          const exact = computePageAyahOffset(fullIdx, a);
+          if (exact !== null) {
+            pendingAyahScrollRef.current = null;
+            listRef.current?.scrollToOffset({ offset: exact, animated });
+            return;
+          }
+        }
         listRef.current?.scrollToIndex({ index: localIdx, animated, viewPosition: 0.1 });
       }, 40);
       scrollRetryRef.current = { index: localIdx, attempts: 0, lastOffset: 0, timer };
     },
-    [ayahs.length, isPageMode, pageSegments],
+    [ayahs, computePageAyahOffset, isPageMode, pageSegments],
   );
 
   useEffect(() => {
@@ -809,24 +882,17 @@ export default function Reader() {
   const changeQuranFontSize = (delta: -1 | 1) => {
     const next = Math.max(0, Math.min(QURAN_FS.length - 1, quranFsIndex + delta));
     if (next === quranFsIndex) return;
-    const anchorAyah = currentAyah;
-    setSetting('quranFs', next);
-    if (ayahs.length > 0 && anchorAyah > 1) {
+    if (pendingResizeClearRef.current) clearTimeout(pendingResizeClearRef.current);
+    if (scrollOffsetRef.current > 24 && contentHeightRef.current > 0) {
+      pendingResizeRatioRef.current = scrollOffsetRef.current / contentHeightRef.current;
       jumpLockUntilRef.current = Date.now() + 700;
-      const fullIdx = targetListIndexForAyah({ ayah: anchorAyah, isPageMode, pageSegments, totalAyahs: ayahs.length });
-      const localIdx = fullIdx - windowStartRef.current;
-      if (localIdx >= 0) {
-        if (scrollRetryRef.current?.timer) clearTimeout(scrollRetryRef.current.timer);
-        const timer = setTimeout(() => {
-          if (localIdx === 0 && windowStartRef.current > 0) {
-            listRef.current?.scrollToOffset({ offset: 0, animated: false });
-          } else {
-            listRef.current?.scrollToIndex({ index: localIdx, animated: false, viewPosition: 0.02 });
-          }
-        }, 60);
-        scrollRetryRef.current = { index: localIdx, attempts: 0, lastOffset: 0, timer };
-      }
+      pendingResizeClearRef.current = setTimeout(() => {
+        pendingResizeRatioRef.current = null;
+      }, 700);
+    } else {
+      pendingResizeRatioRef.current = null;
     }
+    setSetting('quranFs', next);
   };
 
   const isBookmarkHere = quranBookmark?.surah === n && (
@@ -936,8 +1002,13 @@ export default function Reader() {
           </Press>
           <Press
             onPress={() => {
-              setQuranBookmark(n, currentAyah, currentPage);
-              flash(`تم حفظ فاصل القراءة عند سورة ${s.name} · الآية ${currentAyah} 🔖`);
+              const segNow = pageSegments.find((p) => p.page === currentPage);
+              const bookmarkAyah =
+                sel && (!isPageMode || !segNow || (sel >= segNow.startAyah && sel <= segNow.endAyah))
+                  ? sel
+                  : currentAyah;
+              setQuranBookmark(n, bookmarkAyah, currentPage);
+              flash(`تم حفظ فاصل القراءة عند سورة ${s.name} · الآية ${bookmarkAyah} 🔖`);
             }}
             accessibilityRole="button"
             label="حفظ فاصل القراءة"
@@ -1085,6 +1156,26 @@ export default function Reader() {
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h > 120 && Math.abs(h - listHeight) > 8) setListHeight(h);
+        }}
+        onScroll={(e) => {
+          scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
+          const ch = e.nativeEvent.contentSize?.height;
+          if (ch > 0) contentHeightRef.current = ch;
+        }}
+        scrollEventThrottle={32}
+        onContentSizeChange={(_w, h) => {
+          const prevH = contentHeightRef.current;
+          contentHeightRef.current = h;
+          const ratio = pendingResizeRatioRef.current;
+          if (ratio !== null && h > 0 && Math.abs(h - prevH) > 4) {
+            pendingResizeRatioRef.current = null;
+            if (pendingResizeClearRef.current) clearTimeout(pendingResizeClearRef.current);
+            const nextY = Math.max(0, Math.round(ratio * h));
+            jumpLockUntilRef.current = Date.now() + 500;
+            requestAnimationFrame(() => {
+              listRef.current?.scrollToOffset({ offset: nextY, animated: false });
+            });
+          }
         }}
         contentContainerStyle={{
           paddingTop: focusMode ? Math.max(insets.top, 12) + 42 : 10,
@@ -1237,6 +1328,19 @@ export default function Reader() {
                 fontSize={quranFontSize}
                 lineHeightRatio={quranLineHeight}
                 minHeight={listHeight > 120 ? Math.max(320, listHeight - 28) : undefined}
+                onMeasureHeight={(h) => {
+                  pageHeightsRef.current[segment.page] = h;
+                  const pending = pendingAyahScrollRef.current;
+                  if (!pending) return;
+                  const targetFullIdx = pageSegments.findIndex((p) => p.page === pending.segmentPage);
+                  if (targetFullIdx < 0) return;
+                  const exact = computePageAyahOffset(targetFullIdx, pending.ayah);
+                  if (exact !== null) {
+                    pendingAyahScrollRef.current = null;
+                    jumpLockUntilRef.current = Date.now() + 700;
+                    listRef.current?.scrollToOffset({ offset: exact, animated: false });
+                  }
+                }}
                 t={t}
                 gc={gc}
                 r={r}

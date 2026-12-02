@@ -13,7 +13,16 @@ import { buildContent, type Row } from '@/state/content-store';
 import { addDays, dayKey, DAY, lastDays } from '@/utils/date';
 import { mix, oklch } from '@/utils/color';
 import { getPageForAyah, getPagesForSurah, juzName, toArabicDigits } from '@/data/quran/pages';
-import { computeWindowStart, expandWindowBackwards, nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
+import {
+  ayahFractionInSegment,
+  computeWindowStart,
+  expandWindowBackwards,
+  nextFollowedPageIndex,
+  nextScrollOffsetEstimate,
+  targetListIndexForAyah,
+} from '@/features/quran/jump';
+import { requestGoogleIdToken } from '@/services/googleAuth';
+import { GOOGLE_WEB_CLIENT_ID } from '@/services/googleAuth.shared';
 
 // Test fixture only: 8 published AQ lessons with 8 questions each (the app ships no lessons).
 const KEY = [1, 0, 2, 1, 3, 0, 2, 1];
@@ -433,6 +442,29 @@ describe('quran reader deep-link jump helpers', () => {
     expect(step1).toBe(akhirIdx - 8);
     expect(expandWindowBackwards(3, 8)).toBe(0);
     expect(expandWindowBackwards(0, 8)).toBe(0);
+  });
+
+  it('estimates monotonic intra-page ayah vertical fractions for direct bookmark scrolling', () => {
+    const seg = { startAyah: 120, endAyah: 126, hasBasmala: false };
+    const sampleAyahs = Array.from({ length: 130 }, (_, i) => (i >= 119 ? 'نص الآية الكريمة '.repeat((i % 3) + 2) : ''));
+
+    expect(ayahFractionInSegment(sampleAyahs, seg, 120)).toBe(0);
+    const f122 = ayahFractionInSegment(sampleAyahs, seg, 122);
+    const f125 = ayahFractionInSegment(sampleAyahs, seg, 125);
+    expect(f122).toBeGreaterThan(0);
+    expect(f125).toBeGreaterThan(f122);
+    expect(f125).toBeLessThanOrEqual(0.92);
+  });
+});
+
+describe('in-app google authentication configuration & fallback', () => {
+  it('configures public Google Web Client ID and fails safely when native module is absent in test env', async () => {
+    expect(GOOGLE_WEB_CLIENT_ID).toContain('.apps.googleusercontent.com');
+    const res = await requestGoogleIdToken();
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.length).toBeGreaterThan(5);
+    }
   });
 });
 

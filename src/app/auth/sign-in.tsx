@@ -3,15 +3,16 @@
  * Email + password (sign in / create account), email link, password reset. Accounts are optional.
  */
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/core/Button';
 import { Segmented } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Lead, Screen, Title } from '@/components/layout/Screen';
-import { backendConfigured, sendMagicLink, sendPasswordReset, signIn, signOut, signUp, useSession } from '@/services/auth';
+import { backendConfigured, sendMagicLink, sendPasswordReset, signIn, signInWithGoogle, signOut, signUp, useSession } from '@/services/auth';
+import { renderGoogleWebButton } from '@/services/googleAuth';
 import { pull } from '@/services/sync';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
@@ -30,32 +31,65 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const webGoogleHostRef = useRef<unknown>(null);
+  const [webGoogleReady, setWebGoogleReady] = useState(false);
 
-  const run = async (
-    fn: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>,
-    after?: (msg?: string) => void,
-  ) => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const res = await fn();
-      if (res.ok) {
-        if (res.message) setMsg({ ok: true, text: res.message });
-        after?.(res.message);
-      } else setMsg({ ok: false, text: res.error });
-    } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error && 'issues' in e ? (e as unknown as { issues: { message: string }[] }).issues[0].message : 'بيانات غير صحيحة' });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const run = useCallback(
+    async (
+      fn: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>,
+      after?: (msg?: string) => void,
+    ) => {
+      setBusy(true);
+      setMsg(null);
+      try {
+        const res = await fn();
+        if (res.ok) {
+          if (res.message) setMsg({ ok: true, text: res.message });
+          after?.(res.message);
+        } else setMsg({ ok: false, text: res.error });
+      } catch (e) {
+        setMsg({
+          ok: false,
+          text: e instanceof Error && 'issues' in e ? (e as unknown as { issues: { message: string }[] }).issues[0].message : 'بيانات غير صحيحة',
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [],
+  );
 
-  const done = (customMsg?: string) => {
-    set({ onboarded: true });
-    pull().catch(() => {});
-    flash(customMsg ?? 'مرحبًا بك');
-    router.replace((redirect as Href) || '/');
-  };
+  const done = useCallback(
+    (customMsg?: string) => {
+      set({ onboarded: true });
+      pull().catch(() => {});
+      flash(customMsg ?? 'مرحبًا بك');
+      router.replace((redirect as Href) || '/');
+    },
+    [flash, redirect, router, set],
+  );
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || session || !backendConfigured) return;
+    let cancelled = false;
+    const mountBtn = async () => {
+      const ok = await renderGoogleWebButton(
+        webGoogleHostRef.current,
+        (idToken) => {
+          void run(() => signInWithGoogle(idToken), () => done('مرحبًا بك! تم الدخول بحساب Google'));
+        },
+        (errorText) => setMsg({ ok: false, text: errorText }),
+      );
+      if (!cancelled && ok) setWebGoogleReady(true);
+    };
+    const timer = setTimeout(() => {
+      void mountBtn();
+    }, 60);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [done, run, session]);
 
   const input = { height: 50, borderWidth: 1, borderColor: t.line, borderRadius: r(14), backgroundColor: t.card, color: t.ink, fontFamily: font('ui'), fontSize: 17, paddingHorizontal: 14, textAlign: 'right' as const };
 
@@ -90,6 +124,32 @@ export default function SignIn() {
           </Txt>
         </View>
       )}
+      {Platform.OS === 'web' && (
+        <View
+          ref={webGoogleHostRef as never}
+          style={{
+            width: '100%',
+            alignItems: 'center',
+            minHeight: webGoogleReady ? 46 : 0,
+            justifyContent: 'center',
+          }}
+        />
+      )}
+      {(Platform.OS !== 'web' || !webGoogleReady) && (
+        <Button
+          variant="secondary"
+          disabled={busy || !backendConfigured}
+          onPress={() => run(() => signInWithGoogle(), () => done('مرحبًا بك! تم الدخول بحساب Google'))}>
+          المتابعة بحساب Google (جيميل)
+        </Button>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />
+        <Txt size={12} color={t.muted}>
+          أو بالبريد الإلكتروني
+        </Txt>
+        <View style={{ flex: 1, height: 1, backgroundColor: t.line }} />
+      </View>
       <Segmented
         options={[
           { value: 'in', label: 'لدي حساب' },

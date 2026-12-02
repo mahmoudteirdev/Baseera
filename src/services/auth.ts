@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
+import { requestGoogleIdToken } from './googleAuth';
 import { backendConfigured, SITE_URL, supabase } from './supabase';
 
 export const EmailSchema = z.string().trim().email('البريد الإلكتروني غير صحيح');
@@ -35,6 +36,8 @@ const UNAVAILABLE: Result = { ok: false, error: 'الحسابات غير مفع�
 function arabicError(msg: string): string {
   if (/invalid login/i.test(msg)) return 'البريد أو كلمة المرور غير صحيحة.';
   if (/already registered|already exists/i.test(msg)) return 'هذا البريد مسجّل مسبقًا. سجّل الدخول بدلًا من ذلك.';
+  if (/provider is not enabled|unsupported provider/i.test(msg)) return 'يلزم تفعيل مزوّد Google في لوحة Supabase Authentication.';
+  if (/audience|unacceptable.*token|bad_id_token/i.test(msg)) return 'معرّف عميل Google غير مضاف في إعدادات Supabase Authorized Client IDs.';
   if (/rate limit|too many/i.test(msg)) return 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.';
   if (/network|fetch/i.test(msg)) return 'تعذّر الاتصال بالخادم. تحقّق من الاتصال.';
   return 'تعذّر إتمام العملية. حاول مرة أخرى.';
@@ -97,6 +100,18 @@ export async function changePassword(currentPassword: string, newPassword: strin
     password: PasswordSchema.parse(newPassword),
   });
   return updateErr ? { ok: false, error: arabicError(updateErr.message) } : { ok: true, message: 'تم تغيير كلمة المرور بنجاح.' };
+}
+
+export async function signInWithGoogle(preAcquiredToken?: string): Promise<Result> {
+  if (!supabase) return UNAVAILABLE;
+  let token = preAcquiredToken;
+  if (!token) {
+    const res = await requestGoogleIdToken();
+    if (!res.ok) return { ok: false, error: res.error };
+    token = res.idToken;
+  }
+  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token });
+  return error ? { ok: false, error: arabicError(error.message) } : { ok: true, message: 'تم تسجيل الدخول بحساب Google.' };
 }
 
 export async function signOut(scope: 'local' | 'others' = 'local'): Promise<Result> {

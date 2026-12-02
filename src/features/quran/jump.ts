@@ -66,3 +66,26 @@ export function expandWindowBackwards(currentStart: number, step: number): numbe
   if (currentStart <= 0) return 0;
   return Math.max(0, currentStart - Math.max(1, step));
 }
+
+/**
+ * Estimate the vertical fraction (`0..0.92`) of `targetAyah` inside its Mushaf page segment
+ * weighted by Arabic character lengths so deep-linking jumps directly to that ayah within tall pages.
+ */
+export function ayahFractionInSegment(
+  ayahs: string[],
+  segment: { startAyah: number; endAyah: number; hasBasmala?: boolean },
+  targetAyah: number,
+): number {
+  if (targetAyah <= segment.startAyah || segment.endAyah <= segment.startAyah) return 0;
+  const headerWeight = segment.hasBasmala ? 140 : 40;
+  let before = 0;
+  let total = 0;
+  const end = Math.min(segment.endAyah, ayahs.length);
+  for (let a = segment.startAyah; a <= end; a++) {
+    const len = (ayahs[a - 1]?.length ?? 40) + 8;
+    if (a < targetAyah) before += len;
+    total += len;
+  }
+  if (total <= 0) return 0;
+  return Math.min(0.92, Math.max(0, (headerWeight + before) / (headerWeight + total)));
+}

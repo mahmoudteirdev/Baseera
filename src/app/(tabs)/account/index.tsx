@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
 import { IconTile } from '@/components/core/parts';
+import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { Screen, Title } from '@/components/layout/Screen';
@@ -246,25 +247,47 @@ export default function AccountScreen() {
       <Title>المزيد</Title>
 
       {/* User Profile Hero */}
-      <Hero radius={24} pad={18} diamond={{ size: 110, left: -30, top: -30 }} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FAF8F2', alignItems: 'center', justifyContent: 'center' }}>
-          <Txt size={24} weight={700} color={pc}>
-            {(pname || 'ط').trim().charAt(0) || 'ط'}
-          </Txt>
-        </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt size={20} weight={600} color="#FFFFFF">
-            {pname || 'طالب العلم'}
-          </Txt>
-          <Txt size={14} weight={600} color={gc}>
-            {staffRole ? S.ar.roleN[staffRole] : `المرحلة الأولى · ${ac.totalPassed ? 'متعلّم' : 'مبتدئ'}`}
-          </Txt>
-          {session?.user.email ? (
-            <Txt size={13} color="#CFE0DA" ltr numberOfLines={1} style={{ alignSelf: 'flex-start' }}>
-              {session.user.email}
+      <Hero radius={24} pad={18} diamond={{ size: 110, left: -30, top: -30 }} style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FAF8F2', alignItems: 'center', justifyContent: 'center' }}>
+            <Txt size={24} weight={700} color={pc}>
+              {(pname || 'ط').trim().charAt(0) || 'ط'}
             </Txt>
-          ) : null}
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Txt size={20} weight={600} color="#FFFFFF">
+              {pname || 'طالب العلم'}
+            </Txt>
+            <Txt size={14} weight={600} color={gc}>
+              {staffRole ? S.ar.roleN[staffRole] : `المرحلة الأولى · ${ac.totalPassed ? 'متعلّم' : 'مبتدئ'}`}
+            </Txt>
+            {session?.user.email ? (
+              <Txt size={13} color="#CFE0DA" ltr numberOfLines={1} style={{ alignSelf: 'flex-start' }}>
+                {session.user.email}
+              </Txt>
+            ) : null}
+          </View>
         </View>
+        {!session ? (
+          <Press
+            onPress={() => router.push('/auth/sign-in')}
+            accessibilityRole="button"
+            label="تسجيل الدخول"
+            style={{
+              height: 42,
+              borderRadius: 12,
+              backgroundColor: '#FAF8F2',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+            }}>
+            <Icon d={ICON.user} size={17} color={pc} sw={2.1} />
+            <Txt size={15} weight={700} color={pc}>
+              تسجيل الدخول · عبر Google أو البريد
+            </Txt>
+          </Press>
+        ) : null}
       </Hero>
 
       {/* Quick Learning Stats */}

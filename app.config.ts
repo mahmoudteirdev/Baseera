@@ -106,6 +106,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sharing',
     'expo-web-browser',
     [
+      '@react-native-google-signin/google-signin',
+      {
+        iosUrlScheme:
+          process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME ||
+          'com.googleusercontent.apps.883818572525-9m5skev2fh537356q2cbqtsvd1taqpk6',
+      },
+    ],
+    [
       'react-native-android-widget',
       {
         widgets: [
