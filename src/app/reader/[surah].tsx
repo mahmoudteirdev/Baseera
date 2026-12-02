@@ -9,7 +9,7 @@ import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState as RNAppState, FlatList, Linking, Platform, ScrollView, TextInput, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,7 +46,7 @@ import { useContent } from '@/state/content-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 import { TAFSIRS, getTafsirInfo, useAyahTafsir } from '@/services/tafsir';
-import { nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
+import { computeWindowStart, expandWindowBackwards, nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
 import { normalizeArabicQuran, toLatinDigits } from '@/features/quran/search';
 
 
@@ -58,8 +58,8 @@ export function generateStaticParams() {
   return SURAHS.map((s) => ({ surah: String(s.n) }));
 }
 
-/** بطاقة صفحة المصحف الشريف في نمط الصفحات المتصلة */
-function MushafPageItem({
+/** بطاقة صفحة المصحف الشريف في نمط الصفحات المتصلة (مغلفة بـ memo لمنع إعادة التصيير عند التمرير) */
+const MushafPageItem = memo(function MushafPageItem({
   segment,
   ayahs,
   surahMeta,
@@ -223,7 +223,54 @@ function MushafPageItem({
       </View>
     </View>
   );
-}
+});
+
+const AyahCardItem = memo(function AyahCardItem({
+  surahNum,
+  ayahNum,
+  text,
+  isSel,
+  isNow,
+  card,
+  fontSize,
+  onPress,
+  t,
+  gc,
+  r,
+}: {
+  surahNum: number;
+  ayahNum: number;
+  text: string;
+  isSel: boolean;
+  isNow: boolean;
+  card: string;
+  fontSize: number;
+  onPress: (a: number) => void;
+  t: any;
+  gc: string;
+  r: (n: number) => number;
+}) {
+  return (
+    <Press
+      onPress={() => onPress(ayahNum)}
+      label={`الآية ${ayahNum}`}
+      style={{
+        backgroundColor: isSel ? t.soft : isNow ? t.goldSoft : card,
+        borderWidth: isSel || isNow ? 2 : 1,
+        borderColor: isSel ? t.primary : isNow ? gc : t.line,
+        borderRadius: r(18),
+        padding: 14,
+        flexDirection: 'row',
+        gap: 12,
+        alignItems: 'flex-start',
+      }}>
+      <Diamond n={ayahNum} size={34} color={gc} />
+      <Txt font="quran" size={fontSize} lh={2.1} style={{ flex: 1, paddingTop: 2 }} selectable>
+        {displayAyahText(surahNum, ayahNum, text)}
+      </Txt>
+    </Press>
+  );
+});
 
 /** عرض محتوى تفسير الآية مع إمكانية التبديل السريع بين أمهات كتب التفسير الستة */
 function AyahTafsirContent({
@@ -415,8 +462,12 @@ export default function Reader() {
   const bg = sepia ? '#F1E6CF' : t.bg;
   const card = sepia ? '#F8EFDB' : t.card;
 
+  const pageSegments = useMemo(() => getPagesForSurah(n), [n]);
+  const rawAyahParam = Array.isArray(params.ayah) ? params.ayah[0] : params.ayah;
+  const initialTargetAyah = Number(rawAyahParam) || 0;
+
   const [sel, setSel] = useState<number | null>(null);
-  const [hitAyah, setHitAyah] = useState<number | null>(null);
+  const [hitAyah, setHitAyah] = useState<number | null>(() => (initialTargetAyah > 1 ? initialTargetAyah : null));
   const [searchOpen, setSearchOpen] = useState(false);
   const [surahQuery, setSurahQuery] = useState('');
   const [focusMode, setFocusMode] = useState(false);
@@ -438,12 +489,29 @@ export default function Reader() {
   const nowAyah = playingId?.startsWith(`ayah:${n}:`) ? Number(playingId.split(':')[2]) : null;
   const downloaded = downloads.some((d) => d.id === surahDownloadId(reciter, n));
 
-  // مقاطع صفحات السورة وفق مصحف المدينة
-  const pageSegments = useMemo(() => getPagesForSurah(n), [n]);
-  const [currentAyah, setCurrentAyah] = useState(1);
-  const [currentPage, setCurrentPage] = useState(pageSegments[0]?.page ?? 1);
+  // مقاطع صفحات السورة وفق مصحف المدينة والتموضع المباشر للآية المطلوبة
+  const [windowStart, setWindowStart] = useState(() => {
+    if (initialTargetAyah > 1) {
+      const idx = targetListIndexForAyah({ ayah: initialTargetAyah, isPageMode, pageSegments, totalAyahs: s.ayas });
+      return computeWindowStart(idx);
+    }
+    return 0;
+  });
+  const windowStartRef = useRef(windowStart);
+  useEffect(() => {
+    windowStartRef.current = windowStart;
+  }, [windowStart]);
+
+  const [currentAyah, setCurrentAyah] = useState(initialTargetAyah > 1 ? initialTargetAyah : 1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    if (initialTargetAyah > 1) {
+      const seg = pageSegments.find((p) => initialTargetAyah >= p.startAyah && initialTargetAyah <= p.endAyah);
+      if (seg) return seg.page;
+    }
+    return pageSegments[0]?.page ?? 1;
+  });
   const scrollRetryRef = useRef<{ index: number; attempts: number; lastOffset: number; timer?: ReturnType<typeof setTimeout> } | null>(null);
-  const jumpedRouteRef = useRef('');
+  const jumpedRouteRef = useRef(`${n}:${initialTargetAyah}`);
   const jumpLockUntilRef = useRef(0);
   const pendingModeJumpRef = useRef<number | null>(null);
 
@@ -453,47 +521,92 @@ export default function Reader() {
     };
   }, []);
 
-  // Jump to the requested ayah once Quran text is loaded (progressive scrollToOffset fallback for long surahs).
+  const visiblePages = useMemo(
+    () => (windowStart > 0 ? pageSegments.slice(windowStart) : pageSegments),
+    [pageSegments, windowStart],
+  );
+  const visibleAyahs = useMemo(
+    () => (windowStart > 0 ? ayahs.slice(windowStart) : ayahs),
+    [ayahs, windowStart],
+  );
+
+  // Jump to the requested ayah cleanly (re-anchoring windowStart for instant O(1) far jumps).
   const jumpToAyah = useCallback(
     (a: number, animated = true) => {
       if (!ayahs.length) return;
-      const targetIdx = targetListIndexForAyah({ ayah: a, isPageMode, pageSegments, totalAyahs: ayahs.length });
-      if (targetIdx < 0) return;
+      const fullIdx = targetListIndexForAyah({ ayah: a, isPageMode, pageSegments, totalAyahs: ayahs.length });
+      if (fullIdx < 0) return;
 
       if (scrollRetryRef.current?.timer) clearTimeout(scrollRetryRef.current.timer);
-      jumpLockUntilRef.current = Date.now() + 900;
+      jumpLockUntilRef.current = Date.now() + 700;
       setCurrentAyah(a);
-      if (isPageMode && pageSegments[targetIdx]) {
-        setCurrentPage(pageSegments[targetIdx].page);
+      if (isPageMode && pageSegments[fullIdx]) {
+        setCurrentPage(pageSegments[fullIdx].page);
+      }
+
+      const nextStart = computeWindowStart(fullIdx);
+      const localIdx = fullIdx - windowStartRef.current;
+
+      if (localIdx < 0 || localIdx > 6) {
+        windowStartRef.current = nextStart;
+        setWindowStart(nextStart);
+        const targetAfterSlice = fullIdx - nextStart;
+        const timer = setTimeout(() => {
+          if (targetAfterSlice <= 0) {
+            listRef.current?.scrollToOffset({ offset: 0, animated: false });
+          } else {
+            listRef.current?.scrollToIndex({ index: targetAfterSlice, animated: false, viewPosition: 0.1 });
+          }
+        }, 20);
+        scrollRetryRef.current = { index: Math.max(0, targetAfterSlice), attempts: 0, lastOffset: 0, timer };
+        return;
+      }
+
+      if (localIdx === 0 && windowStartRef.current > 0) {
+        listRef.current?.scrollToOffset({ offset: 0, animated });
+        return;
       }
 
       const timer = setTimeout(() => {
-        listRef.current?.scrollToIndex({ index: targetIdx, animated, viewPosition: 0.1 });
-      }, 80);
-      scrollRetryRef.current = { index: targetIdx, attempts: 0, lastOffset: 0, timer };
+        listRef.current?.scrollToIndex({ index: localIdx, animated, viewPosition: 0.1 });
+      }, 40);
+      scrollRetryRef.current = { index: localIdx, attempts: 0, lastOffset: 0, timer };
     },
     [ayahs.length, isPageMode, pageSegments],
   );
 
   useEffect(() => {
-    if (!ayahs.length) return;
-    const rawAyah = Array.isArray(params.ayah) ? params.ayah[0] : params.ayah;
-    const a = Number(rawAyah);
-    const routeKey = `${n}:${a}`;
-    if (a > 1 && jumpedRouteRef.current !== routeKey) {
-      jumpedRouteRef.current = routeKey;
-      setHitAyah(a);
-      set({ lastRead: { surah: n, ayah: a } });
-      jumpToAyah(a, false);
+    if (initialTargetAyah > 1) {
+      set({ lastRead: { surah: n, ayah: initialTargetAyah } });
     }
-  }, [n, params.ayah, ayahs.length, jumpToAyah, set]);
+  }, [n, initialTargetAyah, set]);
+
+  useEffect(() => {
+    if (!ayahs.length) return;
+    const routeKey = `${n}:${initialTargetAyah}`;
+    if (jumpedRouteRef.current === routeKey) return;
+    jumpedRouteRef.current = routeKey;
+    const timer = setTimeout(() => {
+      if (initialTargetAyah > 1) {
+        setHitAyah(initialTargetAyah);
+        jumpToAyah(initialTargetAyah, false);
+      } else {
+        setHitAyah(null);
+        windowStartRef.current = 0;
+        setWindowStart(0);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [n, initialTargetAyah, ayahs.length, jumpToAyah]);
 
   useEffect(() => {
     const a = pendingModeJumpRef.current;
-    if (a && a > 1 && ayahs.length > 0) {
-      pendingModeJumpRef.current = null;
+    if (!a || a <= 1 || !ayahs.length) return;
+    pendingModeJumpRef.current = null;
+    const timer = setTimeout(() => {
       jumpToAyah(a, false);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isPageMode, ayahs.length, jumpToAyah]);
 
   const surahHits = useMemo(() => {
@@ -539,11 +652,25 @@ export default function Reader() {
       });
       if (nextPageIdx !== null) {
         lastFollowedPageRef.current = nextPageIdx;
-        listRef.current?.scrollToIndex({ index: nextPageIdx, animated: true, viewPosition: 0.05 });
+        const localIdx = nextPageIdx - windowStartRef.current;
+        if (localIdx < 0) {
+          const nextStart = computeWindowStart(nextPageIdx);
+          windowStartRef.current = nextStart;
+          setWindowStart(nextStart);
+        } else {
+          listRef.current?.scrollToIndex({ index: localIdx, animated: true, viewPosition: 0.05 });
+        }
       }
     } else if (ayahs.length > 0) {
       const clamped = Math.min(Math.max(0, nowAyah - 1), ayahs.length - 1);
-      listRef.current?.scrollToIndex({ index: clamped, animated: true, viewPosition: 0.3 });
+      const localIdx = clamped - windowStartRef.current;
+      if (localIdx < 0) {
+        const nextStart = computeWindowStart(clamped);
+        windowStartRef.current = nextStart;
+        setWindowStart(nextStart);
+      } else {
+        listRef.current?.scrollToIndex({ index: localIdx, animated: true, viewPosition: 0.3 });
+      }
     }
   }, [nowAyah, playing, isPageMode, pageSegments, ayahs.length]);
 
@@ -585,7 +712,7 @@ export default function Reader() {
 
   const onMain = () => {
     if (nowAyah) toggle();
-    else playFrom(sel ?? 1);
+    else playFrom(sel ?? hitAyah ?? currentAyah ?? 1);
   };
 
   // FlatList needs a stable callback; the surah number is read from a ref inside it.
@@ -601,10 +728,11 @@ export default function Reader() {
     const first = viewableItems[0];
     if (first?.item) {
       if (typeof first.item === 'string') {
-        const a = (first.index != null ? first.index : 0) + 1;
+        const base = windowStartRef.current;
+        const a = base + (first.index != null ? first.index : 0) + 1;
         setCurrentAyah(a);
         useApp.getState().set({ lastRead: { surah: nRef.current, ayah: a } });
-        visible.current = viewableItems.flatMap((v) => (v.index != null ? [v.index + 1] : []));
+        visible.current = viewableItems.flatMap((v) => (v.index != null ? [base + v.index + 1] : []));
       } else {
         const seg = first.item as SurahPageSegment;
         setCurrentAyah(seg.startAyah);
@@ -873,11 +1001,14 @@ export default function Reader() {
     </Hero>
   );
 
-  const onAyahCardPress = (a: number) => {
-    setSel(a);
-    setTab('tafsir');
-    set({ lastRead: { surah: n, ayah: a } });
-  };
+  const onAyahCardPress = useCallback(
+    (a: number) => {
+      setSel(a);
+      setTab('tafsir');
+      set({ lastRead: { surah: n, ayah: a } });
+    },
+    [n, set],
+  );
 
   return (
     <Column bg={bg}>
@@ -911,8 +1042,8 @@ export default function Reader() {
       <FlatList
         key={isPageMode ? 'pages' : 'cards'}
         ref={listRef}
-        data={isPageMode ? pageSegments : ayahs}
-        keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${i}`)}
+        data={!ayahs.length ? [] : isPageMode ? visiblePages : visibleAyahs}
+        keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${windowStart + i}`)}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: focusMode ? Math.max(insets.top, 12) + 42 : 10,
@@ -922,6 +1053,7 @@ export default function Reader() {
         }}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
+        maintainVisibleContentPosition={windowStart > 0 ? { minIndexForVisible: 0 } : undefined}
         onScrollToIndexFailed={(e) => {
           const prev = scrollRetryRef.current;
           const sameTarget = prev && prev.index === e.index;
@@ -943,8 +1075,57 @@ export default function Reader() {
           }, 120);
           scrollRetryRef.current = { index: e.index, attempts, lastOffset: nextOffset, timer };
         }}
-        initialNumToRender={isPageMode ? 4 : 12}
-        windowSize={isPageMode ? 5 : 9}
+        initialNumToRender={isPageMode ? 3 : 10}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        ListHeaderComponent={
+          ayahs.length > 0 && windowStart > 0 ? (
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+              <Press
+                onPress={() => {
+                  const step = isPageMode ? 8 : 25;
+                  setWindowStart((prev) => expandWindowBackwards(prev, step));
+                }}
+                label={isPageMode ? 'عرض الصفحات السابقة' : 'عرض الآيات السابقة'}
+                style={{
+                  flex: 1,
+                  height: 36,
+                  borderRadius: r(12),
+                  backgroundColor: t.soft,
+                  borderWidth: 1,
+                  borderColor: t.line,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Txt size={12} weight={700} color={t.primary}>
+                  {isPageMode ? '↑ عرض الصفحات السابقة' : '↑ عرض الآيات السابقة'}
+                </Txt>
+              </Press>
+              <Press
+                onPress={() => {
+                  windowStartRef.current = 0;
+                  setWindowStart(0);
+                  setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: false }), 20);
+                }}
+                label="الانتقال لأول السورة"
+                style={{
+                  height: 36,
+                  paddingHorizontal: 14,
+                  borderRadius: r(12),
+                  backgroundColor: t.goldSoft,
+                  borderWidth: 1,
+                  borderColor: gc,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Txt size={12} weight={700} color={t.goldInk}>
+                  أول السورة
+                </Txt>
+              </Press>
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
           textError ? (
             <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
@@ -998,14 +1179,17 @@ export default function Reader() {
         renderItem={({ item, index }) => {
           if (isPageMode) {
             const segment = item as SurahPageSegment;
+            const activeSel = sel ?? hitAyah;
+            const pageSel = activeSel && activeSel >= segment.startAyah && activeSel <= segment.endAyah ? activeSel : null;
+            const pageNow = nowAyah && nowAyah >= segment.startAyah && nowAyah <= segment.endAyah ? nowAyah : null;
             return (
               <MushafPageItem
                 segment={segment}
                 ayahs={ayahs}
                 surahMeta={s}
-                sel={sel ?? hitAyah}
-                nowAyah={nowAyah}
-                playing={playing}
+                sel={pageSel}
+                nowAyah={pageNow}
+                playing={!!pageNow && playing}
                 onAyahPress={onAyahCardPress}
                 sepia={sepia}
                 card={card}
@@ -1017,28 +1201,23 @@ export default function Reader() {
             );
           }
 
-          const a = index + 1;
+          const a = windowStart + index + 1;
           const isSel = sel === a || hitAyah === a;
           const isNow = nowAyah === a && playing;
           return (
-            <Press
-              onPress={() => onAyahCardPress(a)}
-              label={`الآية ${a}`}
-              style={{
-                backgroundColor: isSel ? t.soft : isNow ? t.goldSoft : card,
-                borderWidth: isSel || isNow ? 2 : 1,
-                borderColor: isSel ? t.primary : isNow ? gc : t.line,
-                borderRadius: r(18),
-                padding: 14,
-                flexDirection: 'row',
-                gap: 12,
-                alignItems: 'flex-start',
-              }}>
-              <Diamond n={a} size={34} color={gc} />
-              <Txt font="quran" size={quranFontSize} lh={2.1} style={{ flex: 1, paddingTop: 2 }} selectable>
-                {displayAyahText(n, a, item as string)}
-              </Txt>
-            </Press>
+            <AyahCardItem
+              surahNum={n}
+              ayahNum={a}
+              text={item as string}
+              isSel={isSel}
+              isNow={isNow}
+              card={card}
+              fontSize={quranFontSize}
+              onPress={onAyahCardPress}
+              t={t}
+              gc={gc}
+              r={r}
+            />
           );
         }}
       />

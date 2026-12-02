@@ -12,7 +12,7 @@ import { buildContent, type Row } from '@/state/content-store';
 import { addDays, dayKey, DAY, lastDays } from '@/utils/date';
 import { mix, oklch } from '@/utils/color';
 import { getPageForAyah, getPagesForSurah, juzName, toArabicDigits } from '@/data/quran/pages';
-import { nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
+import { computeWindowStart, expandWindowBackwards, nextFollowedPageIndex, nextScrollOffsetEstimate, targetListIndexForAyah } from '@/features/quran/jump';
 
 // Test fixture only: 8 published AQ lessons with 8 questions each (the app ships no lessons).
 const KEY = [1, 0, 2, 1, 3, 0, 2, 1];
@@ -416,6 +416,22 @@ describe('quran reader deep-link jump helpers', () => {
         lastFollowedPage: first,
       }),
     ).toBeNull();
+  });
+
+  it('anchors deep ayah jumps directly at index 0 of a clean window and expands backwards safely', () => {
+    const baqarahPages = getPagesForSurah(2);
+    const kursiIdx = targetListIndexForAyah({ ayah: 255, isPageMode: true, pageSegments: baqarahPages, totalAyahs: 286 });
+    const akhirIdx = targetListIndexForAyah({ ayah: 285, isPageMode: true, pageSegments: baqarahPages, totalAyahs: 286 });
+
+    expect(computeWindowStart(0)).toBe(0);
+    expect(computeWindowStart(2)).toBe(0);
+    expect(computeWindowStart(kursiIdx)).toBe(kursiIdx);
+    expect(computeWindowStart(akhirIdx)).toBe(akhirIdx);
+
+    const step1 = expandWindowBackwards(akhirIdx, 8);
+    expect(step1).toBe(akhirIdx - 8);
+    expect(expandWindowBackwards(3, 8)).toBe(0);
+    expect(expandWindowBackwards(0, 8)).toBe(0);
   });
 });
 

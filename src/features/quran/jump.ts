@@ -50,3 +50,19 @@ export function nextFollowedPageIndex(params: {
   if (pageIdx < 0 || pageIdx === lastFollowedPage) return null;
   return pageIdx;
 }
+
+/**
+ * Compute the starting slice index when opening/jumping to a target item index.
+ * Deep targets (`targetIdx > 2`) anchor directly at `targetIdx` so index 0 renders immediately
+ * with zero flash of the surah beginning and zero scrollToIndex retry freeze.
+ */
+export function computeWindowStart(targetIdx: number): number {
+  if (!Number.isFinite(targetIdx) || targetIdx <= 2) return 0;
+  return Math.floor(targetIdx);
+}
+
+/** Expand an anchored slice backwards by `step` items (clamped to 0). */
+export function expandWindowBackwards(currentStart: number, step: number): number {
+  if (currentStart <= 0) return 0;
+  return Math.max(0, currentStart - Math.max(1, step));
+}
