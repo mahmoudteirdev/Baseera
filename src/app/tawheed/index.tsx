@@ -4,14 +4,14 @@
  */
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, ScrollView } from 'react-native';
+import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon, LockIcon } from '@/components/core/Icon';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
-import { RoundBackHeader, Screen } from '@/components/layout/Screen';
+import { RoundBackHeader, Screen, useTopPad } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
 import { TAWHEED_GATES, type TawheedGate } from '@/data/tawheedGatewaysData';
 import { useTawheed } from '@/state/tawheed-store';
@@ -19,6 +19,7 @@ import { useTheme } from '@/theme/theme';
 
 export default function TawheedRoadmapScreen() {
   const { t, gc, r, dark } = useTheme();
+  const top = useTopPad();
   const router = useRouter();
   const unlockedGates = useTawheed((s) => s.unlockedGates);
   const completedGates = useTawheed((s) => s.completedGates);
@@ -35,17 +36,18 @@ export default function TawheedRoadmapScreen() {
   };
 
   return (
-    <Screen bg={t.bg}>
+    <Screen
+      bg={t.bg}
+      noTopPad
+      padH={16}
+      padBottom={48}
+      gap={0}
+      header={
+        <View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10 }}>
+          <RoundBackHeader title="بوابات التوحيد واليقين" href="/" size={24} />
+        </View>
+      }>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <RoundBackHeader title="بوابات التوحيد واليقين" href="/" size={24} />
-
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 12,
-          paddingBottom: 48,
-        }}
-        showsVerticalScrollIndicator={false}>
         {/* بطاقة التقديم ونسبة الإنجاز */}
         <Card
           pad={18}
@@ -262,7 +264,6 @@ export default function TawheedRoadmapScreen() {
             );
           })}
         </View>
-      </ScrollView>
     </Screen>
   );
 }

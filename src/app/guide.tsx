@@ -4,34 +4,35 @@
  */
 import { type Href, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
-import { RoundBackHeader, Screen } from '@/components/layout/Screen';
+import { RoundBackHeader, Screen, useTopPad } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
 import { useTheme } from '@/theme/theme';
 
 export default function GuideScreen() {
   const { t, gc, r, dark } = useTheme();
+  const top = useTopPad();
   const router = useRouter();
 
   return (
-    <Screen bg={t.bg}>
+    <Screen
+      bg={t.bg}
+      noTopPad
+      padH={16}
+      padBottom={40}
+      gap={16}
+      header={
+        <View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10 }}>
+          <RoundBackHeader title="دليل بصيرة الإيماني" href="/" size={20} />
+        </View>
+      }>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <RoundBackHeader title="دليل بصيرة الإيماني" href="/" size={20} />
-
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 12,
-          paddingBottom: 40,
-          gap: 16,
-        }}
-        showsVerticalScrollIndicator={false}>
         {/* البطاقة الترحيبية الكبرى */}
         <Card
           pad={20}
@@ -228,7 +229,6 @@ export default function GuideScreen() {
             • <Txt weight={700} color={t.ink}>مقرنة العلم بالعمل:</Txt> ثمرة التوحيد والعلم الخشية والاستقامة.
           </Txt>
         </Card>
-      </ScrollView>
     </Screen>
   );
 }
