@@ -18,6 +18,7 @@ import { ICON } from '@/data/structural';
 import { HIFZ_LABELS, useHifzColors } from '@/features/quran/hifz';
 import { dayTotals } from '@/features/quran/log';
 import { normalizeArabicQuran, parseQuickJump, QURAN_QUICK_PICKS, searchQuranAyahs, toLatinDigits } from '@/features/quran/search';
+import { useAudio } from '@/services/audio';
 import { useApp, type FolderName } from '@/state/app-store';
 import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
@@ -33,7 +34,6 @@ export default function Quran() {
   const [q, setQ] = useState('');
   const [pageJump, setPageJump] = useState('');
   const [allQuranText, setAllQuranText] = useState<string[] | null>(null);
-  const [loadingText, setLoadingText] = useState(false);
   const fold = useApp((s) => s.fold);
   const cycleFold = useApp((s) => s.cycleFold);
   const lastRead = useApp((s) => s.lastRead);
@@ -43,6 +43,16 @@ export default function Quran() {
   const setting = useApp((s) => s.setting);
   const hifzColors = useHifzColors();
   const todayAyahs = useApp((s) => dayTotals(s.quranLog, dayKey()).ayahs);
+  const playingTrack = useAudio((s) => s.queue[s.index]);
+  const isPlayingAudio = useAudio((s) => s.playing);
+  const liveAudioPos = useMemo(() => {
+    if (!playingTrack?.id?.startsWith('ayah:')) return null;
+    const parts = playingTrack.id.split(':');
+    const sNum = Number(parts[1]) || 0;
+    const aNum = Number(parts[2]) || 0;
+    if (sNum < 1 || sNum > 114 || aNum < 1) return null;
+    return { surah: sNum, ayah: aNum, artist: playingTrack.artist };
+  }, [playingTrack]);
 
   const activePos = quranBookmark ?? lastRead ?? { surah: 1, ayah: 1 };
   const hasBookmark = !!quranBookmark;
@@ -60,10 +70,7 @@ export default function Quran() {
       .then((arr) => {
         if (alive) setAllQuranText(arr);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (alive) setLoadingText(false);
-      });
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -119,12 +126,7 @@ export default function Quran() {
         <Icon d={ICON.search} size={17} color={t.muted} />
         <TextInput
           value={q}
-          onChangeText={(val) => {
-            if (normalizeArabicQuran(val.trim()).length >= 2 && !allQuranText && !loadingText) {
-              setLoadingText(true);
-            }
-            setQ(val);
-          }}
+          onChangeText={setQ}
           placeholder="ابحث عن آية أو سورة، أو اكتب 2:255 / ص 50 / جزء 30"
           placeholderTextColor={t.muted}
           accessibilityLabel="ابحث في القرآن الكريم"
@@ -195,7 +197,7 @@ export default function Quran() {
             <Txt size={14} weight={700} color={pc}>
               نتائج الآيات ({ayahHits.length}{ayahHits.length >= 30 ? '+' : ''})
             </Txt>
-            {loadingText && <ActivityIndicator size="small" color={pc} />}
+            {!allQuranText && <ActivityIndicator size="small" color={pc} />}
           </View>
           {ayahHits.map((hit) => (
             <Card
@@ -224,10 +226,47 @@ export default function Quran() {
               </Txt>
             </Card>
           ))}
-          {!loadingText && allQuranText && ayahHits.length === 0 && filteredSurahs.length === 0 && (
+          {allQuranText && ayahHits.length === 0 && filteredSurahs.length === 0 && (
             <EmptyState>لم يُعثر على آية أو سورة مطابقة لـ «{trimmedQ}».</EmptyState>
           )}
         </View>
+      )}
+      {liveAudioPos && (
+        <Card
+          variant="app"
+          radius={18}
+          pad={14}
+          onPress={() =>
+            router.push({
+              pathname: '/reader/[surah]',
+              params: { surah: String(liveAudioPos.surah), ayah: String(liveAudioPos.ayah) },
+            })
+          }
+          label="الانتقال إلى الآية التي تتلى الآن"
+          style={{
+            backgroundColor: t.goldSoft,
+            borderWidth: 1.5,
+            borderColor: gc,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+            <Icon d={ICON.headphones} size={20} color={t.goldInk} sw={2} />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Txt size={12} weight={700} color={t.goldInk}>
+                {isPlayingAudio ? 'تلاوة جارية الآن' : 'تلاوة متوقفة مؤقتًا'}
+              </Txt>
+              <Txt font="display" size={18} weight={700} color={t.ink} numberOfLines={1}>
+                سورة {surah(liveAudioPos.surah).name} · الآية {toArabicDigits(liveAudioPos.ayah)}
+              </Txt>
+            </View>
+          </View>
+          <Txt size={13} weight={700} color={t.primary}>
+            لموضع التلاوة ⤢
+          </Txt>
+        </Card>
       )}
       <Hero radius={26} pad={20} gap={14} diamond={{ size: 150, left: -46, top: -46, color: 'rgba(196,166,106,.5)' }} secondDiamond={{ size: 96, left: -20, top: -20, color: 'rgba(196,166,106,.35)' }}>
         <View style={{ gap: 2 }}>

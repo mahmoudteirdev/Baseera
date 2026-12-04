@@ -489,7 +489,14 @@ export default function Reader() {
 
   const pageSegments = useMemo(() => getPagesForSurah(n), [n]);
   const rawAyahParam = Array.isArray(params.ayah) ? params.ayah[0] : params.ayah;
-  const initialTargetAyah = Number(rawAyahParam) || 0;
+  const paramAyah = Number(rawAyahParam) || 0;
+  const activeQueueAyah = (() => {
+    if (paramAyah > 0) return 0;
+    const au = useAudio.getState();
+    const id0 = au.queue[au.index]?.id;
+    return id0?.startsWith(`ayah:${n}:`) ? Number(id0.split(':')[2]) || 0 : 0;
+  })();
+  const initialTargetAyah = paramAyah || activeQueueAyah;
 
   const [sel, setSel] = useState<number | null>(null);
   const [hitAyah, setHitAyah] = useState<number | null>(() => (initialTargetAyah > 1 ? initialTargetAyah : null));
@@ -734,10 +741,8 @@ export default function Reader() {
       if (nextPageIdx !== null) {
         lastFollowedPageRef.current = nextPageIdx;
         const localIdx = nextPageIdx - windowStartRef.current;
-        if (localIdx < 0) {
-          const nextStart = computeWindowStart(nextPageIdx);
-          windowStartRef.current = nextStart;
-          setWindowStart(nextStart);
+        if (localIdx < 0 || localIdx > 6) {
+          jumpToAyah(nowAyah, true);
         } else {
           listRef.current?.scrollToIndex({ index: localIdx, animated: true, viewPosition: 0.05 });
         }
@@ -745,15 +750,13 @@ export default function Reader() {
     } else if (ayahs.length > 0) {
       const clamped = Math.min(Math.max(0, nowAyah - 1), ayahs.length - 1);
       const localIdx = clamped - windowStartRef.current;
-      if (localIdx < 0) {
-        const nextStart = computeWindowStart(clamped);
-        windowStartRef.current = nextStart;
-        setWindowStart(nextStart);
+      if (localIdx < 0 || localIdx > 8) {
+        jumpToAyah(nowAyah, true);
       } else {
         listRef.current?.scrollToIndex({ index: localIdx, animated: true, viewPosition: 0.3 });
       }
     }
-  }, [nowAyah, playing, isPageMode, pageSegments, ayahs.length]);
+  }, [nowAyah, playing, isPageMode, pageSegments, ayahs.length, jumpToAyah]);
 
   const tracksForReciter = useCallback(
     (recId: string): Track[] =>

@@ -9,6 +9,7 @@ import { forwardRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MiniAudioBar } from '@/components/audio/MiniAudioBar';
 import { Icon } from '@/components/core/Icon';
 import { Txt } from '@/components/core/Txt';
 import { Logo } from '@/components/layout/Ornament';
@@ -125,7 +126,10 @@ export default function TabLayout() {
   return (
     <Tabs style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: t.bg }}>
       {wide && list}
-      <TabSlot style={{ flex: 1 }} />
+      <View style={{ flex: 1 }}>
+        <TabSlot style={{ flex: 1 }} />
+        <MiniAudioBar />
+      </View>
       {!wide && list}
     </Tabs>
   );

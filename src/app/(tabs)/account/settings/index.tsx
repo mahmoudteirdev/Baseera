@@ -6,8 +6,8 @@ import { getMuadhinInfo } from '@/services/muadhin';
  */
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Platform, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Linking, Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
 import { ChoiceChips, IconTile, Segmented, Toggle } from '@/components/core/parts';
@@ -61,6 +61,13 @@ export default function Settings() {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [pick, setPick] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrollYRef = useRef(0);
+  const viewportHRef = useRef(0);
+  const sectionsWrapTopRef = useRef(0);
+  const sectionYRefs = useRef<Record<number, number>>({});
+  const pendingAnchorRef = useRef<{ index: number; prevScreenY: number } | null>(null);
+  const anchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ac = useAcademy();
   const activeStageLabel = !ac.stages[0].complete ? ac.stages[0].label : !ac.stages[1].complete ? ac.stages[1].label : ac.stages[2].label;
 
@@ -194,7 +201,7 @@ export default function Settings() {
       },
     ],
     [
-      { kind: 'link', label: session ? 'الحساب' : 'طرق تسجيل الدخول', sub: session ? session.user.email : 'البريد وكلمة المرور أو رابط دخول', tap: () => router.push('/auth/sign-in') },
+      { kind: 'link', label: session ? 'الحساب' : 'طرق تسجيل الدخول', sub: session ? session.user.email : 'Google أو البريد وكلمة المرور أو رابط دخول', tap: () => router.push('/auth/sign-in') },
       { kind: 'link', label: 'تغيير كلمة المرور', sub: session ? undefined : 'بعد تسجيل الدخول', tap: () => (session ? router.push('/auth/password') : router.push('/auth/sign-in')) },
       {
         kind: 'link',
@@ -313,8 +320,51 @@ export default function Settings() {
     </Press>
   );
 
+  useEffect(() => {
+    return () => {
+      if (anchorTimerRef.current) clearTimeout(anchorTimerRef.current);
+    };
+  }, []);
+
+  const adjustSectionScroll = () => {
+    const anchor = pendingAnchorRef.current;
+    if (!anchor) return;
+    const cardY = sectionYRefs.current[anchor.index];
+    if (cardY === undefined) return;
+    const cardDocY = sectionsWrapTopRef.current + cardY;
+    const desiredScreenY = Math.max(12, Math.min(anchor.prevScreenY, Math.max(80, viewportHRef.current * 0.45)));
+    const targetY = Math.max(0, Math.round(cardDocY - desiredScreenY));
+    scrollYRef.current = targetY;
+    const apply = () => scrollRef.current?.scrollTo({ y: targetY, animated: false });
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+    else apply();
+  };
+
+  const toggleSection = (i: number) => {
+    if (anchorTimerRef.current) clearTimeout(anchorTimerRef.current);
+    const next = open === i ? null : i;
+    if (next !== null) {
+      const cardY = sectionYRefs.current[i] ?? 0;
+      const prevScreenY = sectionsWrapTopRef.current + cardY - scrollYRef.current;
+      pendingAnchorRef.current = { index: i, prevScreenY };
+      anchorTimerRef.current = setTimeout(() => {
+        pendingAnchorRef.current = null;
+      }, 340);
+    } else {
+      pendingAnchorRef.current = null;
+    }
+    setOpen(next);
+  };
+
   return (
     <Screen
+      scrollRef={scrollRef}
+      onScroll={(e) => {
+        scrollYRef.current = e.nativeEvent.contentOffset.y;
+        const vh = e.nativeEvent.layoutMeasurement?.height;
+        if (vh > 0) viewportHRef.current = vh;
+      }}
+      onContentSizeChange={() => adjustSectionScroll()}
       gap={18}
       padBottom={32}
       overlay={
@@ -355,11 +405,21 @@ export default function Settings() {
         {tile('تنبيهات الصلاة', gv('prayNotif') ? 'مفعّلة' : 'متوقفة', ICON.bell, !!gv('prayNotif'), () => sv('prayNotif', !gv('prayNotif')))}
         {tile('المزامنة', gv('sync') ? 'مفعّلة' : 'متوقفة', ICON.sync, !!gv('sync'), () => sv('sync', !gv('sync')))}
       </View>
-      <View style={{ gap: 10 }}>
+      <View
+        onLayout={(e) => {
+          sectionsWrapTopRef.current = e.nativeEvent.layout.y;
+        }}
+        style={{ gap: 10 }}>
         {SECTIONS.map((sec, i) => (
-          <View key={sec.title} style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(22), overflow: 'hidden' }}>
+          <View
+            key={sec.title}
+            onLayout={(e) => {
+              sectionYRefs.current[i] = e.nativeEvent.layout.y;
+              if (pendingAnchorRef.current?.index === i) adjustSectionScroll();
+            }}
+            style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(22), overflow: 'hidden' }}>
             <Press
-              onPress={() => setOpen(open === i ? null : i)}
+              onPress={() => toggleSection(i)}
               accessibilityState={{ expanded: open === i }}
               label={`${sec.title} · ${sec.sum}`}
               style={{ paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>

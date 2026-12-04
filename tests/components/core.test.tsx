@@ -1,6 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(() => ({
+    addListener: jest.fn(),
+    replace: jest.fn(),
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(),
+    setPlaybackRate: jest.fn(),
+  })),
+  setAudioModeAsync: jest.fn(async () => {}),
+}));
+
+import { MiniAudioBar } from '@/components/audio/MiniAudioBar';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
@@ -11,6 +24,7 @@ import { LessonRow } from '@/components/core/LessonRow';
 import { Ring } from '@/components/core/parts';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
+import { useAudio } from '@/services/audio';
 import { ThemeProvider } from '@/theme/theme';
 
 const wrap = async (ui: ReactNode) => render(<ThemeProvider>{ui}</ThemeProvider>);
@@ -115,5 +129,31 @@ describe('GoogleLogo & GoogleSignInButton', () => {
 
     await wrap(<GoogleSignInButton variant="icon" label="دخول بحساب Google" />);
     expect(screen.getByRole('button', { name: 'دخول بحساب Google' })).toBeTruthy();
+  });
+});
+
+describe('MiniAudioBar', () => {
+  afterEach(() => {
+    cleanup();
+    useAudio.setState({ queue: [], index: 0, playing: false });
+  });
+
+  it('stays hidden when no audio track is loaded', async () => {
+    useAudio.setState({ queue: [], index: 0, playing: false });
+    const empty = await wrap(<MiniAudioBar />);
+    expect(empty.toJSON()).toBeNull();
+  });
+
+  it('displays live surah & ayah controls when playing recitation', async () => {
+    useAudio.setState({
+      queue: [{ id: 'ayah:2:142', title: 'سورة البقرة · الآية 142', artist: 'مشاري راشد العفاسي', uri: 'https://example.com/a.mp3' }],
+      index: 0,
+      playing: true,
+    });
+    await wrap(<MiniAudioBar />);
+    expect(screen.getByText('سورة البقرة · الآية ١٤٢')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /الانتقال إلى سورة البقرة/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'إيقاف مؤقت' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'إغلاق المشغل' })).toBeTruthy();
   });
 });
