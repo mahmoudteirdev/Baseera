@@ -27,10 +27,9 @@ export default function PrayerLog() {
   const prayed = useApp((s) => s.prayed);
   const prayedAt = useApp((s) => s.prayedAt);
   const toggle = useApp((s) => s.togglePrayed);
-  const setting = useApp((s) => s.setting);
   const hijriAdj = useConfig((s) => s.prayer.hijriAdj);
   const [range, setRange] = useState<(typeof RANGES)[number]>(7);
-  const h12 = setting('clock') === '12 ساعة';
+  const h12 = useApp((s) => s.setting('clock')) === '12 ساعة';
 
   if (!now) {
     return (

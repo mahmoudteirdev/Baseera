@@ -1,17 +1,21 @@
 /** الصلاة والأذكار — `s.prayer`: next prayer, six times with «أديتها», Qibla compass, adhkar, today's lesson. */
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
 import { IconTile } from '@/components/core/parts';
+import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { BackLink, Screen } from '@/components/layout/Screen';
 import { ADHKAR, ICON } from '@/data/structural';
 import { DEFAULT_ADHKAR } from '@/data/defaults';
+import { isAdhanAlarmAvailable, isNativeAdhanPlaying, stopNativeAdhan } from '@/services/adhanAlarm';
+import { playQueue, toggle, useAudio } from '@/services/audio';
+import { getMuadhinInfo } from '@/services/muadhin';
 import { activePrayerWindow, AUTO_METHOD, isLtrTime, resolveAfterPrayerTarget } from '@/services/prayer';
 import { useContent } from '@/state/content-store';
 import { useAcademy } from '@/features/academy/useAcademy';
@@ -31,13 +35,39 @@ export default function Prayer() {
   const ac = useAcademy();
   const togglePrayed = useApp((s) => s.togglePrayed);
   const flash = useUi((s) => s.flash);
-  const setting = useApp((s) => s.setting);
+  const calcSetting = useApp((s) => s.setting('calc'));
+  const asrSetting = useApp((s) => s.setting('asr'));
+  const adjSetting = useApp((s) => s.setting('adj'));
+  const muadhinSetting = useApp((s) => s.setting('muadhin'));
+  const activeMuadhin = getMuadhinInfo(muadhinSetting);
+  const adhanTrackId = `prayer_adhan_preview:${activeMuadhin.id}`;
+  const isAdhanPlaying = useAudio((s) => s.playing && s.queue[s.index]?.id === adhanTrackId);
+  const isAdhanCurrent = useAudio((s) => s.queue[s.index]?.id === adhanTrackId);
   const adC = useApp((s) => s.adC[dayKey()]) ?? {};
   const afterWin = activePrayerWindow(pr.now ?? new Date(), pr.times, pr.tz);
   const afterAdC = useApp((s) => s.adC[afterWin.slotKey]) ?? {};
   const adhkar = useContent((s) => s.adhkar);
   const [pick, setPick] = useState(false);
+  const [nativePlaying, setNativePlaying] = useState(false);
   const { locate, busy } = useLocateAction();
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAdhanAlarmAvailable()) return;
+      let alive = true;
+      const sync = () => {
+        isNativeAdhanPlaying().then((on) => {
+          if (alive) setNativePlaying(on);
+        });
+      };
+      sync();
+      const id = setInterval(sync, 1500);
+      return () => {
+        alive = false;
+        clearInterval(id);
+      };
+    }, []),
+  );
 
   return (
     <Screen gap={14} overlay={<CityPickerSheet visible={pick} onClose={() => setPick(false)} />}>
@@ -170,8 +200,8 @@ export default function Prayer() {
           </View>
           <Txt size={13} color={t.muted} lh={1.8}>
             طريقة الحساب: {pr.method}
-            {setting('calc') === AUTO_METHOD ? ' (تلقائي حسب البلد)' : ''} · العصر: {setting('asr')}
-            {setting('adj') !== '0' ? ` · تعديل ${setting('adj')} د` : ''}. تُحسب على جهازك.
+            {calcSetting === AUTO_METHOD ? ' (تلقائي حسب البلد)' : ''} · العصر: {asrSetting}
+            {adjSetting !== '0' ? ` · تعديل ${adjSetting} د` : ''}. تُحسب على جهازك.
           </Txt>
           <View style={{ flexDirection: 'row', gap: 16 }}>
             <Press onPress={locate} disabled={busy} label="تحديث الموقع" style={{ minHeight: 40, justifyContent: 'center' }}>
@@ -197,6 +227,69 @@ export default function Prayer() {
           </View>
         </>
       )}
+
+      <Card variant="app" radius={18} pad={14} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Press
+          onPress={() => {
+            if (isAdhanCurrent) toggle();
+            else
+              playQueue(
+                [
+                  {
+                    id: adhanTrackId,
+                    title: `أذان الصلاة · ${activeMuadhin.name}`,
+                    artist: activeMuadhin.place,
+                    uri: activeMuadhin.audioUrl,
+                    source: activeMuadhin.localAsset,
+                  },
+                ],
+                0,
+                { repeat: 1, autoNext: false },
+              );
+          }}
+          label={isAdhanPlaying ? 'إيقاف صوت الأذان' : `استماع لصوت الأذان (${activeMuadhin.name})`}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: isAdhanPlaying ? t.btn : t.soft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <PlayGlyph playing={isAdhanPlaying} size={14} color={isAdhanPlaying ? t.btnText : t.primary} />
+        </Press>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={15} weight={700} color={t.ink}>
+            المؤذن: {activeMuadhin.name}
+          </Txt>
+          <Txt size={12} color={t.muted}>
+            يعمل دون اتصال بالإنترنت · {activeMuadhin.place}
+          </Txt>
+        </View>
+        {nativePlaying ? (
+          <Press
+            onPress={() => {
+              void stopNativeAdhan();
+              setNativePlaying(false);
+              flash('تم إيقاف الأذان');
+            }}
+            label="إيقاف الأذان"
+            style={{ minHeight: 38, paddingHorizontal: 12, borderRadius: r(10), backgroundColor: t.errBg, justifyContent: 'center' }}>
+            <Txt size={13} weight={700} color={t.errInk}>
+              إيقاف الأذان
+            </Txt>
+          </Press>
+        ) : (
+          <Press
+            onPress={() => router.navigate('/account/settings/muadhin')}
+            label="تغيير المؤذن"
+            style={{ minHeight: 38, paddingHorizontal: 10, borderRadius: r(10), backgroundColor: t.goldSoft, justifyContent: 'center' }}>
+            <Txt size={13} weight={700} color={t.goldInk}>
+              تغيير
+            </Txt>
+          </Press>
+        )}
+      </Card>
 
       <QiblaCompassCard />
 

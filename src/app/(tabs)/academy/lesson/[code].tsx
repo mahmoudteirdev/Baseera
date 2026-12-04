@@ -7,6 +7,7 @@ import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { EvidenceBlock } from '@/components/core/EvidenceBlock';
 import { LockIcon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EvidenceActions, Pill, ReportLink } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
@@ -120,13 +121,19 @@ export default function LessonScreen() {
       </Card>
 
       {lesson.sections.map((sec, i) => (
-        <View key={i}>
-          <Txt size={19} weight={700} style={{ marginBottom: 6 }}>
+        <View key={i} style={{ gap: 6 }}>
+          <Txt size={19} weight={700}>
             {sec.heading}
           </Txt>
           <Txt size={17} lh={lhBody} color={t.body}>
             {sec.body}
           </Txt>
+          <NotebookSaveButton
+            compact
+            share
+            noteText={`${lesson.title} — ${sec.heading}\n${sec.body}`}
+            itemLabel="المحور"
+          />
           <EvidenceActions where={`الدرس ${lesson.code} · ${sec.heading}`} data={sec} />
         </View>
       ))}
@@ -136,8 +143,14 @@ export default function LessonScreen() {
           الأدلة الشرعية والمراجع
         </Txt>
         {lesson.evidence.map((e, i) => (
-          <View key={i}>
+          <View key={i} style={{ gap: 4 }}>
             <EvidenceBlock label={e.label} text={e.text} source={e.source} reference={e.ref} />
+            <NotebookSaveButton
+              compact
+              share
+              noteText={`${e.label}: «${e.text}»\n\n— المصدر: ${e.source}${e.ref ? ` · ${e.ref}` : ''} (${lesson.title})`}
+              itemLabel="الدليل"
+            />
             <EvidenceActions where={`الدرس ${lesson.code} · ${e.label}`} data={e} />
           </View>
         ))}
@@ -146,12 +159,18 @@ export default function LessonScreen() {
       <Txt size={19} weight={700}>
         ملخص الدرس
       </Txt>
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: 6 }}>
         {lesson.summary.map((s, i) => (
           <Txt key={i} size={16} lh={1.9} color={t.body}>
             ◆ {s}
           </Txt>
         ))}
+        <NotebookSaveButton
+          compact
+          share
+          noteText={`ملخص درس «${lesson.title}»:\n${lesson.summary.map((s) => `• ${s}`).join('\n')}`}
+          itemLabel="ملخص الدرس"
+        />
         <ReportLink where={`الدرس ${lesson.code} · الملخص`} />
       </View>
     </Screen>

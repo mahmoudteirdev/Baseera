@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
@@ -212,6 +213,13 @@ export default function SunanScreen() {
                 </Txt>
                 {item.virtue}
               </Txt>
+
+              <NotebookSaveButton
+                compact
+                share
+                noteText={`${item.title}\n${item.desc}\n\n«${item.hadith}»\n— ${item.ref}\nالفضل: ${item.virtue}`}
+                itemLabel="السنة"
+              />
             </Card>
           );
         })}

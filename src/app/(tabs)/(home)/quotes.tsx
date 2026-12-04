@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EmptyState, EvidenceActions, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
@@ -164,6 +165,12 @@ export default function Quotes() {
                 </Txt>
               </View>
             ) : null}
+            <NotebookSaveButton
+              compact
+              noteText={`«${q.text}»\n\n— ${q.scholar} · ${q.source}${q.explain ? `\nشرح المسألة: ${q.explain}` : ''}${q.wajh ? `\nوجه الاستدلال: ${q.wajh}` : ''}`}
+              itemLabel="القول"
+              style={{ alignSelf: 'flex-start' }}
+            />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Pill label={q.cat} bg={t.goldSoft} fg={t.goldInk} />
               <View style={{ flex: 1, alignItems: 'flex-end' }}>

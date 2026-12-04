@@ -5,106 +5,33 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { RoundBackHeader, Screen, useTopPad } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
 import { TAWHEED_GATES, type TawheedGate } from '@/data/tawheedGatewaysData';
-import { useApp } from '@/state/app-store';
 import { useTawheed } from '@/state/tawheed-store';
-import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 
 type TabType = 'overview' | 'sunnah' | 'shubuhat' | 'quiz';
-
-function BenefitActions({
-  noteText,
-  saved,
-  onSave,
-  itemLabel,
-}: {
-  noteText: string;
-  saved: boolean;
-  onSave: (text: string) => void;
-  itemLabel: string;
-}) {
-  const { t, gc, r } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-      <Press
-        onPress={() => onSave(noteText)}
-        label={saved ? `${itemLabel} محفوظ في دفتر الفوائد` : `حفظ ${itemLabel} في دفتر الفوائد`}
-        style={{
-          minHeight: 36,
-          paddingHorizontal: 12,
-          borderRadius: r(10),
-          backgroundColor: saved ? t.goldSoft : t.soft,
-          borderWidth: 1,
-          borderColor: saved ? gc : t.line,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-        }}>
-        <Icon d={ICON.bookmark} size={14} color={saved ? t.goldInk : t.primary} sw={2} />
-        <Txt size={12} weight={700} color={saved ? t.goldInk : t.primary}>
-          {saved ? 'في دفتر الفوائد ✓' : '+ دفتر الفوائد'}
-        </Txt>
-      </Press>
-      <Press
-        onPress={() => {
-          void Share.share({ message: noteText }).catch(() => {});
-        }}
-        label={`مشاركة ${itemLabel}`}
-        style={{
-          minHeight: 36,
-          paddingHorizontal: 12,
-          borderRadius: r(10),
-          backgroundColor: 'transparent',
-          borderWidth: 1,
-          borderColor: t.line,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-        }}>
-        <Icon d={ICON.share} size={14} color={t.muted} sw={2} />
-        <Txt size={12} weight={600} color={t.muted}>
-          مشاركة / نسخ
-        </Txt>
-      </Press>
-    </View>
-  );
-}
 
 export default function TawheedGateDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, gc, r, dark } = useTheme();
   const top = useTopPad();
   const router = useRouter();
-  const notes = useApp((s) => s.notes);
-  const addNote = useApp((s) => s.addNote);
-  const flash = useUi((s) => s.flash);
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [isQuizSubmitted, setIsQuizSubmitted] = useState(false);
 
   const completeGate = useTawheed((s) => s.completeGate);
-  const savedSet = useMemo(() => new Set(notes.map((n) => n.text.trim())), [notes]);
-  const saveToNotebook = (raw: string) => {
-    const clean = raw.trim();
-    if (!clean) return;
-    if (savedSet.has(clean)) {
-      flash('هذه الفائدة محفوظة بالفعل في دفتر الفوائد');
-      return;
-    }
-    addNote(clean);
-    flash('تم حفظ الفائدة في دفتر الفوائد ✓');
-  };
 
   const gateIndex = useMemo(() => {
     return TAWHEED_GATES.findIndex((g) => g.id === id);
@@ -262,7 +189,7 @@ export default function TawheedGateDetailScreen() {
                   <Txt size={14} color={t.ink} lh={1.8} selectable>
                     {gate.corePrinciple}
                   </Txt>
-                  <BenefitActions noteText={coreNote} saved={savedSet.has(coreNote.trim())} onSave={saveToNotebook} itemLabel="الأصل العقدي" />
+                  <NotebookSaveButton noteText={coreNote} itemLabel="الأصل العقدي" share style={{ marginTop: 10 }} />
                 </Card>
               );
             })()}
@@ -277,7 +204,7 @@ export default function TawheedGateDetailScreen() {
                   <Txt size={14} color={t.ink} lh={1.8} selectable>
                     {gate.summary}
                   </Txt>
-                  <BenefitActions noteText={summaryNote} saved={savedSet.has(summaryNote.trim())} onSave={saveToNotebook} itemLabel="البيان" />
+                  <NotebookSaveButton noteText={summaryNote} itemLabel="البيان" share style={{ marginTop: 10 }} />
                 </Card>
               );
             })()}
@@ -318,7 +245,7 @@ export default function TawheedGateDetailScreen() {
                         {v.tafsirSnippet}
                       </Txt>
                     </View>
-                    <BenefitActions noteText={verseNote} saved={savedSet.has(verseNote.trim())} onSave={saveToNotebook} itemLabel="الآية" />
+                    <NotebookSaveButton noteText={verseNote} itemLabel="الآية" share style={{ marginTop: 10 }} />
                   </Card>
                 );
               })}
@@ -379,7 +306,7 @@ export default function TawheedGateDetailScreen() {
                         {h.explanation}
                       </Txt>
                     </View>
-                    <BenefitActions noteText={hadithNote} saved={savedSet.has(hadithNote.trim())} onSave={saveToNotebook} itemLabel="الحديث" />
+                    <NotebookSaveButton noteText={hadithNote} itemLabel="الحديث" share style={{ marginTop: 10 }} />
                   </Card>
                 );
               })}
@@ -424,7 +351,7 @@ export default function TawheedGateDetailScreen() {
                         {q.context}
                       </Txt>
                     </View>
-                    <BenefitActions noteText={quoteNote} saved={savedSet.has(quoteNote.trim())} onSave={saveToNotebook} itemLabel="النقل" />
+                    <NotebookSaveButton noteText={quoteNote} itemLabel="النقل" share style={{ marginTop: 10 }} />
                   </Card>
                 );
               })}
@@ -492,7 +419,7 @@ export default function TawheedGateDetailScreen() {
                       الدليل: {s.evidence}
                     </Txt>
                   </View>
-                  <BenefitActions noteText={shubhaNote} saved={savedSet.has(shubhaNote.trim())} onSave={saveToNotebook} itemLabel="الرد" />
+                  <NotebookSaveButton noteText={shubhaNote} itemLabel="الرد" share style={{ marginTop: 10 }} />
                 </Card>
               );
             })}

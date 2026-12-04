@@ -164,3 +164,36 @@ export function getJuzList(): JuzEntry[] {
   }
   return out;
 }
+
+export interface JuzAyahRef {
+  s: number;
+  a: number;
+}
+
+/** Enumerate all `{ s, a }` verses belonging to a given Juz (1..30) from Madinah Mushaf bounds. */
+export function getJuzAyahs(juz: number): JuzAyahRef[] {
+  const j = Math.max(1, Math.min(30, juz));
+  const startPage = QURAN_PAGES.find((p) => p.j === j);
+  if (!startPage) return [];
+  const nextPage = j < 30 ? QURAN_PAGES.find((p) => p.j === j + 1) : undefined;
+
+  const endSurah = nextPage ? (nextPage.a === 1 ? nextPage.s - 1 : nextPage.s) : 114;
+  const endSurahMeta = meta.sura[Math.max(1, Math.min(114, endSurah)) - 1];
+  const endAyah = nextPage
+    ? nextPage.a === 1
+      ? endSurahMeta.ayas
+      : nextPage.a - 1
+    : endSurahMeta.ayas;
+
+  const list: JuzAyahRef[] = [];
+  for (let s = startPage.s; s <= endSurah; s++) {
+    const sMeta = meta.sura[s - 1];
+    if (!sMeta) continue;
+    const fromAyah = s === startPage.s ? startPage.a : 1;
+    const toAyah = s === endSurah ? Math.min(endAyah, sMeta.ayas) : sMeta.ayas;
+    for (let a = fromAyah; a <= toAyah; a++) {
+      list.push({ s, a });
+    }
+  }
+  return list;
+}

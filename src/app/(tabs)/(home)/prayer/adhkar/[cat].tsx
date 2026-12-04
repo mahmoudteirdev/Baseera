@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EvidenceActions, PendingSlot, Ring } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
@@ -195,6 +196,12 @@ export default function Adhkar() {
                 </Txt>
               </View>
             ) : null}
+            <NotebookSaveButton
+              compact
+              share
+              noteText={`${c.name}:\n«${x.text}»${x.source ? `\n\n— ${x.source}${x.ref ? ` · ${x.ref}` : ''}` : ''}${x.virtue ? `\nالفضل: ${x.virtue}` : ''}${x.explain ? `\nالشرح: ${x.explain}` : ''}`}
+              itemLabel="الذكر"
+            />
             <EvidenceActions
               where={`${c.name} · الذكر ${i + 1}`}
               data={{

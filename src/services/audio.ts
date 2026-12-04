@@ -4,7 +4,7 @@
  * Built on expo-audio; works on web (HTML audio), iOS and Android (background playback +
  * lock-screen controls).
  */
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource, type AudioStatus } from 'expo-audio';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
@@ -12,6 +12,8 @@ export interface Track {
   id: string;
   title: string;
   uri: string;
+  /** Optional bundled local asset (require('...')) for 100% offline playback. */
+  source?: AudioSource;
   artist?: string;
   album?: string;
   artworkUrl?: string;
@@ -107,12 +109,21 @@ function loadIndex(i: number, autoplay: boolean) {
   if (!p || !tr) return;
   useAudio.setState({ index: i, repeatLeft: st.repeat, position: 0, duration: 0, loading: true, error: null });
   try {
-    p.replace({ uri: tr.uri });
+    p.replace(tr.source ?? { uri: tr.uri });
     p.setPlaybackRate(st.rate);
     if (Platform.OS !== 'web') {
       try {
-        const artwork = tr.artworkUrl || 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=600&q=80';
-        p.setActiveForLockScreen(true, { title: tr.title, artist: tr.artist ?? 'بصيرة', albumTitle: tr.album ?? 'تطبيق بصيرة — تلاوة القرآن الكريم', artworkUrl: artwork }, { showSeekBackward: true, showSeekForward: true, showNextTrack: true, showPreviousTrack: true });
+        const artwork = tr.artworkUrl ?? (tr.source ? undefined : 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=600&q=80');
+        p.setActiveForLockScreen(
+          true,
+          {
+            title: tr.title,
+            artist: tr.artist ?? 'بصيرة',
+            albumTitle: tr.album ?? 'تطبيق بصيرة — تلاوة القرآن الكريم',
+            ...(artwork ? { artworkUrl: artwork } : {}),
+          },
+          { showSeekBackward: true, showSeekForward: true, showNextTrack: true, showPreviousTrack: true },
+        );
       } catch {
         // lock screen controls are best-effort
       }

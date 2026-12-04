@@ -7,6 +7,7 @@ import { ScrollView, Share, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
@@ -198,6 +199,13 @@ export default function DuasScreen() {
                   </Txt>
                 </View>
               ) : null}
+
+              <NotebookSaveButton
+                compact
+                noteText={`${dua.title}:\n«${dua.text}»\n\n— ${dua.source} · ${dua.ref}${dua.virtue ? `\n\nالفضل: ${dua.virtue}` : ''}`}
+                itemLabel="الدعاء"
+                style={{ alignSelf: 'flex-start' }}
+              />
             </Card>
           );
         })}

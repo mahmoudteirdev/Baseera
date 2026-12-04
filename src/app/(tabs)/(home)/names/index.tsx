@@ -8,6 +8,7 @@ import { Modal, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
@@ -260,6 +261,12 @@ export default function NamesOfAllahScreen() {
                     {selectedName.reflection}
                   </Txt>
                 </View>
+
+                <NotebookSaveButton
+                  share
+                  noteText={`من أسماء الله الحسنى: ${selectedName.name}\n\nالمعنى: ${selectedName.meaning}\nالدليل: ${selectedName.proof}\nالأثر الإيماني: ${selectedName.reflection}`}
+                  itemLabel={`اسم الله ${selectedName.name}`}
+                />
 
                 {/* Bottom Actions */}
                 <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>

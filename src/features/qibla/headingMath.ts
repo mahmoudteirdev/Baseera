@@ -47,6 +47,69 @@ export function magneticFromRotationAlpha(alphaRad: number): number {
 }
 
 /**
+ * Tilt-compensated magnetic azimuth (degrees clockwise from Magnetic North, [0, 360))
+ * computed via right-handed East-North-Up cross products (identical to AOSP SensorManager.getRotationMatrix).
+ * Returns null if gravity or magnetic vectors are degenerate, or phone is nearly vertical (> 75° tilt).
+ */
+export function tiltCompensatedHeading(
+  ax: number,
+  ay: number,
+  az: number,
+  mx: number,
+  my: number,
+  mz: number,
+): number | null {
+  const aNorm = Math.hypot(ax, ay, az);
+  if (aNorm < 0.1) return null;
+  const gx = ax / aNorm;
+  const gy = ay / aNorm;
+  const gz = az / aNorm;
+
+  // Reject near-vertical orientation (> ~75° tilt from horizontal) where azimuth loses meaning
+  if (Math.abs(gz) < 0.25) return null;
+
+  // East = M × G (pointing magnetic East in device coordinates)
+  const hx = my * gz - mz * gy;
+  const hy = mz * gx - mx * gz;
+  const hz = mx * gy - my * gx;
+  const hNorm = Math.hypot(hx, hy, hz);
+  if (hNorm < 0.1) return null;
+
+  const ex = hx / hNorm;
+  const ey = hy / hNorm;
+  const ez = hz / hNorm;
+
+  // North = G × E (pointing magnetic North in device coordinates)
+  const ny = gz * ex - gx * ez;
+
+  // Azimuth of device +Y axis clockwise from magnetic North = atan2(E.y, N.y)
+  return norm360((Math.atan2(ey, ny) * 180) / Math.PI);
+}
+
+/**
+ * Circular median of a small window of angles (in [0, 360)).
+ * Picks the sample whose total shortest angular distance to all other samples is minimal,
+ * rejecting single-sample magnetic spikes cleanly even across the 359°/0° wrap.
+ */
+export function circularMedian(angles: readonly number[]): number | null {
+  if (!angles.length) return null;
+  if (angles.length === 1) return norm360(angles[0]);
+  let bestIdx = 0;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < angles.length; i++) {
+    let cost = 0;
+    for (let j = 0; j < angles.length; j++) {
+      if (i !== j) cost += Math.abs(shortestDelta(angles[i], angles[j]));
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      bestIdx = i;
+    }
+  }
+  return norm360(angles[bestIdx]);
+}
+
+/**
  * Approximate geomagnetic declination (degrees, east positive) for a given latitude and longitude.
  * Based on the geomagnetic dipole approximation using the current North Magnetic Pole (~86.5°N, 164.0°E).
  */

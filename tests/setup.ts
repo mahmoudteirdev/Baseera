@@ -30,11 +30,15 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chain,
     Easing: { out: (f: unknown) => f, in: (f: unknown) => f, inOut: (f: unknown) => f, ease: (t: number) => t, linear: (t: number) => t },
     useReducedMotion: () => false,
-    useSharedValue: (v: unknown) => ({ value: v }),
+    useSharedValue: (v: unknown) => {
+      const box = { value: v, get: () => box.value, set: (nv: unknown) => { box.value = nv; } };
+      return box;
+    },
     useAnimatedStyle: () => ({}),
     useAnimatedReaction: () => {},
     useFrameCallback: () => {},
     withTiming: (v: unknown) => v,
+    withSpring: (v: unknown) => v,
     withRepeat: (v: unknown) => v,
     runOnJS: (f: unknown) => f,
   };

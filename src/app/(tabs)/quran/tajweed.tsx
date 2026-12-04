@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { DiamondBullet, EvidenceActions, PendingSlot } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
@@ -65,6 +66,12 @@ export default function Tajweed() {
                   <Txt size={13} color={t.muted}>
                     {d.source}
                   </Txt>
+                  <NotebookSaveButton
+                    compact
+                    share
+                    noteText={`التجويد · ${x}:\n${d.text}${d.examples.length ? `\n\nأمثلة: ${d.examples.join(' · ')}` : ''}\n— ${d.source}`}
+                    itemLabel={x}
+                  />
                   <EvidenceActions where={`التجويد · ${x}`} data={{ text: d.text, source: d.source }} />
                 </View>
               ) : (

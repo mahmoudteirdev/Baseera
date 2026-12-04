@@ -7,6 +7,7 @@ import { ScrollView, TextInput, View } from 'react-native';
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EmptyState, EvidenceActions, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
@@ -259,7 +260,12 @@ function VocabCard({
 
       {/* Action Buttons (outside cardRef so not captured in image) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderColor: t.line, paddingTop: 10, flexWrap: 'wrap', gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <NotebookSaveButton
+            compact
+            noteText={`مفردة قرآنية: «${item.word}»\nالمعنى: ${item.meaning}${item.ayahs[0] ? `\n\nالشاهد: ﴿${item.ayahs[0].text}﴾ (سورة ${item.ayahs[0].surahName} · ${item.ayahs[0].ayah})\nالتفسير: ${item.ayahs[0].tafsir}\n— ${item.ayahs[0].source}` : ''}`}
+            itemLabel={`مفردة ${item.word}`}
+          />
           <EvidenceActions
             where={`مفردة قرآنية · ${item.word}`}
             data={{

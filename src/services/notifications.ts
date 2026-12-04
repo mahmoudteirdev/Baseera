@@ -15,9 +15,15 @@ import { HIJRI_EVENTS, HIJRI_MONTHS } from '@/data/structural';
 import { useApp } from '@/state/app-store';
 import { useConfig } from '@/state/config-store';
 
+import {
+  cancelNativeAdhanAlarms,
+  isAdhanAlarmAvailable,
+  scheduleNativeAdhanAlarms,
+  type ScheduledAdhanAlarm,
+} from './adhanAlarm';
 import { toHijri } from './hijri';
 import { placeOf } from './location';
-import { DEFAULT_MUADHIN, getMuadhinInfo, type MuadhinInfo } from './muadhin';
+import { DEFAULT_MUADHIN, getMuadhinInfo, MUADHINS, type MuadhinInfo } from './muadhin';
 import { prayerTimesFor } from './prayer';
 import { supabase } from './supabase';
 
@@ -42,10 +48,9 @@ function prayerAlarmChannelId(m: MuadhinInfo): string {
   return `prayer_alarm_${m.id}`;
 }
 
-async function ensureChannels(muadhin: MuadhinInfo = DEFAULT_MUADHIN) {
+async function ensureChannels(_muadhin: MuadhinInfo = DEFAULT_MUADHIN) {
   if (Platform.OS !== 'android') return;
-  const targets = muadhin.id === DEFAULT_MUADHIN.id ? [DEFAULT_MUADHIN] : [muadhin, DEFAULT_MUADHIN];
-  for (const m of targets) {
+  for (const m of MUADHINS) {
     await Notifications.setNotificationChannelAsync(prayerAlarmChannelId(m), {
       name: `أذان الصلاة · ${m.name}`,
       importance: AndroidImportance.MAX,
@@ -78,6 +83,7 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
   const st = useApp.getState();
   const get = st.setting;
   await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelNativeAdhanAlarms();
   const wantPrayer = get('prayNotif');
   const wantAdhkar = get('adhkarRem');
   const wantQuran = get('quranRem');
@@ -90,6 +96,8 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
 
   const now = Date.now();
   let count = 0;
+  const useNativeAdhan = isAdhanAlarmAvailable();
+  const nativePrayerAlarms: ScheduledAdhanAlarm[] = [];
   const at = async (date: Date, title: string, body: string, channelId: string, url?: string, sound?: string) => {
     if (date.getTime() <= now) return;
     await Notifications.scheduleNotificationAsync({
@@ -116,14 +124,26 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
         if (p.name === 'الشروق') continue;
         if (wantPrayer) {
           const soundMuadhin = muadhin.isFajrOnly && p.name !== 'الفجر' ? DEFAULT_MUADHIN : muadhin;
-          await at(
-            p.at,
-            `حان وقت صلاة ${p.name} 🕌`,
-            loc.label ? `الله أكبر، الله أكبر · حسب موقعك: ${loc.label}` : 'الله أكبر، الله أكبر · الصلاة خير من النوم',
-            prayerAlarmChannelId(soundMuadhin),
-            '/prayer',
-            `${soundMuadhin.soundName}.mp3`
-          );
+          const title = `حان وقت صلاة ${p.name} 🕌`;
+          const body = loc.label ? `الله أكبر، الله أكبر · حسب موقعك: ${loc.label}` : 'الله أكبر، الله أكبر · الصلاة خير من النوم';
+          if (useNativeAdhan && p.at.getTime() > now) {
+            nativePrayerAlarms.push({
+              triggerAtMs: p.at.getTime(),
+              soundName: soundMuadhin.soundName,
+              title,
+              body,
+            });
+            count++;
+          } else {
+            await at(
+              p.at,
+              title,
+              body,
+              prayerAlarmChannelId(soundMuadhin),
+              '/prayer',
+              `${soundMuadhin.soundName}.mp3`,
+            );
+          }
         }
       }
       if (wantAdhkar) {
@@ -196,6 +216,9 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
       if (ev) await at(day, 'من المواسم', ev.label, 'reminders');
       else if (h.hd === 1 && [1, 7, 11, 12].includes(h.hm)) await at(day, 'من الأشهر الحرم', `دخل شهر ${HIJRI_MONTHS[h.hm - 1]}`, 'reminders');
     }
+  }
+  if (useNativeAdhan && nativePrayerAlarms.length) {
+    await scheduleNativeAdhanAlarms(nativePrayerAlarms);
   }
   return { scheduled: count };
 }

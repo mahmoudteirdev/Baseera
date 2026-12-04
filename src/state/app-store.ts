@@ -85,7 +85,7 @@ export interface SrsCard {
 export interface Download {
   id: string;
   name: string;
-  kind: 'كتاب' | 'صوت' | 'سورة';
+  kind: 'كتاب' | 'صوت' | 'سورة' | 'جزء';
   mb: number;
   uri?: string;
   at: number;

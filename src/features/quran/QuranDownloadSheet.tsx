@@ -1,0 +1,278 @@
+/** BottomSheet to download a full Surah or full Juz at High Quality by any chosen reciter. */
+import { useMemo, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { Button } from '@/components/core/Button';
+import { Icon } from '@/components/core/Icon';
+import { Press } from '@/components/core/Press';
+import { ProgressBar } from '@/components/core/ProgressBar';
+import { Txt } from '@/components/core/Txt';
+import { Segmented } from '@/components/core/parts';
+import { BottomSheet } from '@/components/overlays/BottomSheet';
+import { getJuzAyahs, juzName, RECITERS, reciterName, surah, toArabicDigits } from '@/data/quran';
+import { ICON } from '@/data/structural';
+import {
+  deleteDownload,
+  DOWNLOAD_ERRORS,
+  downloadErrorMessage,
+  downloadJuz,
+  downloadsSupported,
+  downloadSurah,
+  juzDownloadId,
+  surahDownloadId,
+  type DownloadSignal,
+} from '@/services/downloads';
+import { useApp } from '@/state/app-store';
+import { useUi } from '@/state/ui-store';
+import { useTheme } from '@/theme/theme';
+
+export type QuranDownloadTarget =
+  | { kind: 'surah'; surah: number }
+  | { kind: 'juz'; juz: number };
+
+export interface QuranDownloadSheetProps {
+  visible: boolean;
+  target: QuranDownloadTarget | null;
+  onClose: () => void;
+  /** Optional alternate target (e.g. switch between current Surah and current Juz from Reader). */
+  altTarget?: QuranDownloadTarget | null;
+  onChangeTarget?: (next: QuranDownloadTarget) => void;
+  /** Called if the user selects an already-downloaded reciter to listen with them. */
+  onUseReciter?: (reciterId: string) => void;
+}
+
+export function QuranDownloadSheet({
+  visible,
+  target,
+  onClose,
+  altTarget,
+  onChangeTarget,
+  onUseReciter,
+}: QuranDownloadSheetProps) {
+  const { t, gc, r } = useTheme();
+  const flash = useUi((s) => s.flash);
+  const downloads = useApp((s) => s.downloads);
+  const defaultReciter = useApp((s) => s.setting('reciter'));
+  const setSetting = useApp((s) => s.setSetting);
+
+  const [customReciter, setCustomReciter] = useState<string | null>(null);
+  const pickedReciter = customReciter ?? defaultReciter;
+  const [dlProgress, setDlProgress] = useState<{ done: number; total: number } | null>(null);
+  const signalRef = useRef<DownloadSignal | null>(null);
+
+  const meta = useMemo(() => {
+    if (!target) return null;
+    if (target.kind === 'surah') {
+      const s = surah(target.surah);
+      return {
+        title: `سورة ${s.name}`,
+        ayahCount: s.ayas,
+        estMb: Math.max(0.2, Math.round(s.ayas * 0.08 * 10) / 10),
+        dlIdFor: (recId: string) => surahDownloadId(recId, target.surah),
+      };
+    }
+    const ayahs = getJuzAyahs(target.juz);
+    return {
+      title: juzName(target.juz),
+      ayahCount: ayahs.length,
+      estMb: Math.max(0.5, Math.round(ayahs.length * 0.08 * 10) / 10),
+      dlIdFor: (recId: string) => juzDownloadId(recId, target.juz),
+    };
+  }, [target]);
+
+  const isDownloaded = (recId: string) =>
+    meta ? downloads.some((d) => d.id === meta.dlIdFor(recId)) : false;
+
+  const pickedDownloaded = isDownloaded(pickedReciter);
+  const busy = dlProgress !== null;
+
+  const handleClose = () => {
+    if (busy && signalRef.current) {
+      signalRef.current.cancelled = true;
+    }
+    setCustomReciter(null);
+    onClose();
+  };
+
+  const startDownload = async () => {
+    if (!target || !meta || busy) return;
+    if (!downloadsSupported) {
+      flash(DOWNLOAD_ERRORS.web);
+      return;
+    }
+    const sig: DownloadSignal = { cancelled: false };
+    signalRef.current = sig;
+    setDlProgress({ done: 0, total: meta.ayahCount });
+    const res =
+      target.kind === 'surah'
+        ? await downloadSurah(pickedReciter, target.surah, (done, total) => setDlProgress({ done, total }), sig)
+        : await downloadJuz(pickedReciter, target.juz, (done, total) => setDlProgress({ done, total }), sig);
+    signalRef.current = null;
+    setDlProgress(null);
+    if (res.ok) {
+      flash(`تم تنزيل ${meta.title} بصوت ${reciterName(pickedReciter)} (جودة عالية ✓)`);
+    } else {
+      flash(downloadErrorMessage(res.error));
+    }
+  };
+
+  const cancelDownload = () => {
+    if (signalRef.current) signalRef.current.cancelled = true;
+  };
+
+  const handleDelete = (recId: string) => {
+    if (!meta) return;
+    deleteDownload(meta.dlIdFor(recId));
+    flash(`أُزيل تنزيل ${meta.title} بصوت ${reciterName(recId)}`);
+  };
+
+  return (
+    <BottomSheet visible={visible && !!target} onClose={handleClose} maxHeight={0.82} label="تنزيل للاستماع بلا اتصال" scrim="rgba(10,24,21,0.45)">
+      {target && meta && (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt font="display" size={24} weight={700} accessibilityRole="header">
+                تنزيل {meta.title}
+              </Txt>
+              <Txt size={13} color={t.muted}>
+                {toArabicDigits(meta.ayahCount)} آية · جودة عالية · نحو {meta.estMb} MB
+              </Txt>
+            </View>
+            <View style={{ backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 }}>
+              <Txt size={12} weight={700} color={t.goldInk}>
+                جودة عالية
+              </Txt>
+            </View>
+          </View>
+
+          {altTarget && onChangeTarget && !busy && (
+            <Segmented
+              options={[
+                { value: 'surah', label: target.kind === 'surah' ? `السورة (${meta.title})` : `السورة (${surah(altTarget.kind === 'surah' ? altTarget.surah : 1).name})` },
+                { value: 'juz', label: target.kind === 'juz' ? meta.title : juzName(altTarget.kind === 'juz' ? altTarget.juz : 1) },
+              ]}
+              value={target.kind}
+              onChange={(k) => onChangeTarget(k === target.kind ? target : altTarget)}
+              height={38}
+              label="نطاق التنزيل"
+            />
+          )}
+
+          <Txt size={14} weight={700} color={t.ink}>
+            اختر صوت الشيخ للتنزيل:
+          </Txt>
+
+          <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
+            {RECITERS.map((rec) => {
+              const selected = rec.id === pickedReciter;
+              const done = isDownloaded(rec.id);
+              return (
+                <Press
+                  key={rec.id}
+                  disabled={busy}
+                  onPress={() => setCustomReciter(rec.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  label={rec.name}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 11,
+                    paddingHorizontal: 12,
+                    borderRadius: r(14),
+                    backgroundColor: selected ? t.soft : t.card,
+                    borderWidth: selected ? 1.5 : 1,
+                    borderColor: selected ? t.primary : t.line,
+                  }}>
+                  <View
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 10,
+                      borderWidth: 2,
+                      borderColor: selected ? t.primary : t.muted,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    {selected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.primary }} />}
+                  </View>
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Txt size={15} weight={selected ? 700 : 500} color={selected ? t.primary : t.ink}>
+                      {rec.name}
+                    </Txt>
+                    {done && (
+                      <Txt size={12} weight={600} color={t.goldInk}>
+                        منزّل للاستماع أوفلاين ✓
+                      </Txt>
+                    )}
+                  </View>
+                  {done && !busy && (
+                    <Press
+                      onPress={() => handleDelete(rec.id)}
+                      label={`حذف تنزيل ${rec.name}`}
+                      style={{
+                        paddingHorizontal: 10,
+                        height: 32,
+                        borderRadius: r(10),
+                        backgroundColor: t.errBg,
+                        justifyContent: 'center',
+                      }}>
+                      <Txt size={12} weight={700} color={t.errInk}>
+                        حذف
+                      </Txt>
+                    </Press>
+                  )}
+                </Press>
+              );
+            })}
+          </ScrollView>
+
+          {busy ? (
+            <View style={{ gap: 10, backgroundColor: t.soft, borderRadius: r(16), padding: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Txt size={14} weight={700} color={t.primary}>
+                  جارٍ تنزيل {meta.title}...
+                </Txt>
+                <Txt size={13} weight={600} color={t.muted}>
+                  {toArabicDigits(dlProgress.done)} / {toArabicDigits(dlProgress.total)} آية
+                </Txt>
+              </View>
+              <ProgressBar value={dlProgress.total ? (dlProgress.done / dlProgress.total) * 100 : 0} height={7} />
+              <Button variant="secondary" onPress={cancelDownload} style={{ borderColor: gc }}>
+                <Txt size={14} weight={700} color={t.ink}>
+                  إلغاء التنزيل
+                </Txt>
+              </Button>
+            </View>
+          ) : pickedDownloaded ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button
+                onPress={() => {
+                  setSetting('reciter', pickedReciter);
+                  onUseReciter?.(pickedReciter);
+                  flash(`تم تفعيل القارئ ${reciterName(pickedReciter)}`);
+                  onClose();
+                }}
+                style={{ flex: 1 }}>
+                <Txt size={15} weight={700} color={t.btnText}>
+                  تشغيل بصوت {reciterName(pickedReciter)}
+                </Txt>
+              </Button>
+            </View>
+          ) : (
+            <Button onPress={startDownload}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icon d={ICON.download} size={18} color={t.btnText} sw={2.2} />
+                <Txt size={15} weight={700} color={t.btnText}>
+                  تنزيل بصوت {reciterName(pickedReciter)}
+                </Txt>
+              </View>
+            </Button>
+          )}
+        </View>
+      )}
+    </BottomSheet>
+  );
+}

@@ -9,10 +9,12 @@ import { BackLink, Lead, Screen, Title } from '@/components/layout/Screen';
 import { ayahAudioUrl, RECITERS } from '@/data/quran';
 import { isCurrent, playQueue, stop, useAudio } from '@/services/audio';
 import { useApp } from '@/state/app-store';
+import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 
 export default function Reciter() {
   const { t } = useTheme();
+  const flash = useUi((s) => s.flash);
   const reciter = useApp((s) => s.setting('reciter'));
   const setSetting = useApp((s) => s.setSetting);
   const playingId = useAudio((s) => (s.playing ? s.queue[s.index]?.id : undefined));
@@ -27,7 +29,15 @@ export default function Reciter() {
         const previewing = playingId === pid;
         return (
           <Card key={rc.id} variant="app" radius={18} pad={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 60, ...(on ? { borderColor: t.primary, borderWidth: 1.5 } : null) }}>
-            <Press onPress={() => setSetting('reciter', rc.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} label={rc.name} style={{ flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Press
+              onPress={() => {
+                setSetting('reciter', rc.id);
+                flash(`تم اختيار القارئ ${rc.name}`);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              label={rc.name}
+              style={{ flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
                 {on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.primary }} />}
               </View>

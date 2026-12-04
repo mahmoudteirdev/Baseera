@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { ChoiceChips, Diamond, EvidenceActions, PendingSlot, Segmented, Skeleton } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
@@ -39,7 +40,8 @@ import {
 } from '@/data/quran';
 import { ICON } from '@/data/structural';
 import { jump, playbackSpeedFromLabel, playQueue, setRate, setRepeat, stop, toggle, useAudio, type Track } from '@/services/audio';
-import { downloadErrorMessage, downloadsSupported, downloadSurah, localAyahUri, surahDownloadId } from '@/services/downloads';
+import { downloadsSupported, localAyahUri, surahDownloadId } from '@/services/downloads';
+import { QuranDownloadSheet, type QuranDownloadTarget } from '@/features/quran/QuranDownloadSheet';
 import { useOnline } from '@/services/network';
 import { useApp } from '@/state/app-store';
 import { useContent } from '@/state/content-store';
@@ -398,6 +400,11 @@ function AyahTafsirContent({
             where={`تفسير سورة ${surahName} · الآية ${ayah} (${tafsirInfo.name})`}
             data={{ text: displayText, source: `${tafsirInfo.name} · ${tafsirInfo.source}` }}
           />
+          <NotebookSaveButton
+            noteText={`تفسير سورة ${surahName} (الآية ${ayah}) — ${tafsirInfo.name}:\n${displayText}\n\n— المصدر: ${tafsirInfo.source}`}
+            itemLabel="التفسير"
+            share
+          />
         </View>
       ) : (
         <PendingSlot>تفسير هذه الآية غير متوفر حالياً في هذا الكتاب.</PendingSlot>
@@ -436,6 +443,7 @@ export default function Reader() {
   const pageHeightsRef = useRef<Record<number, number>>({});
   const pendingAyahScrollRef = useRef<{ segmentPage: number; ayah: number } | null>(null);
   const reciter = useApp((st) => st.setting('reciter'));
+  const defaultTafsir = useApp((st) => st.setting('tafsir'));
   const savedQuranMode = useApp((st) => st.setting('quranMode'));
   const quranBright = useApp((st) => st.setting('quranBright'));
   const savedBrightnessRef = useRef<number | null>(null);
@@ -511,7 +519,7 @@ export default function Reader() {
     if (sel !== null && tafsir === undefined) loadTafsir(n).catch(() => {});
   }, [sel, tafsir, n, loadTafsir]);
   const [tab, setTab] = useState<'tafsir' | 'listen' | 'tajweed'>('tafsir');
-  const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
+  const [dlSheetTarget, setDlSheetTarget] = useState<QuranDownloadTarget | null>(null);
   const listRef = useRef<FlatList<any>>(null);
 
   const playingId = useAudio((st) => st.queue[st.index]?.id);
@@ -519,7 +527,9 @@ export default function Reader() {
   const repeat = useAudio((st) => st.repeat);
   const rate = useAudio((st) => st.rate);
   const nowAyah = playingId?.startsWith(`ayah:${n}:`) ? Number(playingId.split(':')[2]) : null;
-  const downloaded = downloads.some((d) => d.id === surahDownloadId(reciter, n));
+  const downloaded =
+    downloads.some((d) => d.id === surahDownloadId(reciter, n)) ||
+    Boolean(localAyahUri(reciter, n, 1) && localAyahUri(reciter, n, s.ayas));
 
   // مقاطع صفحات السورة وفق مصحف المدينة والتموضع المباشر للآية المطلوبة
   const [windowStart, setWindowStart] = useState(() => {
@@ -869,11 +879,8 @@ export default function Reader() {
     }, [n]),
   );
 
-  const doDownload = async () => {
-    setDl({ done: 0, total: s.ayas });
-    const res = await downloadSurah(reciter, n, (done, total) => setDl({ done, total }));
-    setDl(null);
-    flash(res.ok ? `نُزّلت سورة ${s.name} للاستماع بلا اتصال` : downloadErrorMessage(res.error));
+  const openDownloadSheet = () => {
+    setDlSheetTarget({ kind: 'surah', surah: n });
   };
 
   const isBookmarkHere = quranBookmark?.surah === n && (
@@ -970,7 +977,7 @@ export default function Reader() {
             accessibilityRole="button"
             label="حفظ فاصل القراءة"
             style={pillStyle(isBookmarkHere)}>
-            <Icon d={ICON.bookmark} size={13} color={isBookmarkHere ? gc : '#FFFFFF'} sw={2} />
+            <Icon d={ICON.bookmark} size={13} color={isBookmarkHere ? gc : '#FFFFFF'} filled={isBookmarkHere} sw={2} />
             <Txt size={12} weight={600} color={isBookmarkHere ? gc : '#FFFFFF'}>
               {isBookmarkHere ? 'الفاصل' : 'فاصل'}
             </Txt>
@@ -1071,7 +1078,7 @@ export default function Reader() {
       setTab('tafsir');
       set({ lastRead: { surah: n, ayah: a } });
     },
-    [n, set],
+    [n, set, setSel, setTab],
   );
 
   return (
@@ -1341,7 +1348,7 @@ export default function Reader() {
                 ▾
               </Txt>
             </View>
-            <ProgressBar value={dl ? (dl.done / dl.total) * 100 : nowAyah ? (nowAyah / s.ayas) * 100 : 0} height={4} />
+            <ProgressBar value={nowAyah ? (nowAyah / s.ayas) * 100 : 0} height={4} />
           </Press>
           {/* تكرار الآية ١× / ٣× / ٥× / ∞ */}
           <Press
@@ -1399,16 +1406,15 @@ export default function Reader() {
           )}
           {downloadsSupported && (
             <Press
-              onPress={downloaded || dl ? undefined : doDownload}
-              disabled={downloaded || !!dl}
-              label={downloaded ? 'السورة منزّلة' : 'تنزيل السورة للاستماع بلا اتصال'}
+              onPress={openDownloadSheet}
+              label={downloaded ? 'إدارة تنزيل السورة أو الجزء' : 'تنزيل السورة أو الجزء باختيار الشيخ'}
               style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}>
               {downloaded ? (
                 <Txt size={17} color={t.primary}>
                   ✓
                 </Txt>
               ) : (
-                <Icon d={ICON.download} size={20} color={dl ? t.muted : t.primary} sw={2} />
+                <Icon d={ICON.download} size={20} color={t.primary} sw={2} />
               )}
             </Press>
           )}
@@ -1443,7 +1449,13 @@ export default function Reader() {
                     borderWidth: 1,
                     borderColor: quranBookmark?.surah === n && quranBookmark?.ayah === sel ? gc : t.line,
                   }}>
-                  <Icon d={ICON.bookmark} size={15} color={quranBookmark?.surah === n && quranBookmark?.ayah === sel ? t.goldInk : t.primary} sw={2} />
+                  <Icon
+                    d={ICON.bookmark}
+                    size={15}
+                    color={quranBookmark?.surah === n && quranBookmark?.ayah === sel ? (dark ? t.goldInk : '#4A3610') : t.primary}
+                    filled={quranBookmark?.surah === n && quranBookmark?.ayah === sel}
+                    sw={2}
+                  />
                   <Txt size={12} weight={700} color={quranBookmark?.surah === n && quranBookmark?.ayah === sel ? t.goldInk : t.primary}>
                     {quranBookmark?.surah === n && quranBookmark?.ayah === sel ? 'الفاصل هنا ✓' : 'حفظ كفاصل 🔖'}
                   </Txt>
@@ -1505,6 +1517,12 @@ export default function Reader() {
             <Txt font="quran" size={22} lh={2.1} color={t.ink}>
               {ayahs[sel - 1]}
             </Txt>
+            <NotebookSaveButton
+              compact
+              share
+              noteText={`﴿${ayahs[sel - 1]}﴾\n\n— سورة ${s.name} · الآية ${sel}`}
+              itemLabel="الآية"
+            />
             <Segmented
               options={[
                 { value: 'tafsir', label: 'تفسير' },
@@ -1532,7 +1550,7 @@ export default function Reader() {
                 surah={n}
                 ayah={sel}
                 surahName={s.name}
-                defaultTafsir={setting('tafsir')}
+                defaultTafsir={defaultTafsir}
                 onSelectTafsir={(name) => setSetting('tafsir', name as any)}
                 publishedTafsir={tafsir}
                 t={t}
@@ -1644,6 +1662,15 @@ export default function Reader() {
           </ScrollView>
         </View>
       </BottomSheet>
+
+      <QuranDownloadSheet
+        visible={dlSheetTarget !== null}
+        target={dlSheetTarget}
+        altTarget={dlSheetTarget?.kind === 'surah' ? { kind: 'juz', juz: currentJuz } : { kind: 'surah', surah: n }}
+        onChangeTarget={setDlSheetTarget}
+        onUseReciter={selectReciter}
+        onClose={() => setDlSheetTarget(null)}
+      />
     </Column>
   );
 }

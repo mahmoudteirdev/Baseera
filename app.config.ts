@@ -50,7 +50,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.ACCESS_COARSE_LOCATION',
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.POST_NOTIFICATIONS',
+      'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.WAKE_LOCK',
       'android.permission.REQUEST_INSTALL_PACKAGES',
     ],
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
@@ -69,6 +71,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withShortCmakeObjectPaths',
     './plugins/withReleaseSigning',
     './plugins/withExtraProguardRules',
+    './plugins/withAdhanAlarmService',
     ['expo-localization', { supportsRTL: true, forcesRTL: true, supportedLocales: ['ar', 'en'] }],
     [
       'expo-splash-screen',

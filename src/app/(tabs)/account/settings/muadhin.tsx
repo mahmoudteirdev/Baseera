@@ -14,6 +14,7 @@ import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { BackLink, Screen } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
+import { isAdhanAlarmAvailable, stopNativeAdhan, testNativeAdhan } from '@/services/adhanAlarm';
 import { playQueue, stop, toggle, useAudio } from '@/services/audio';
 import { DEFAULT_MUADHIN, getMuadhinInfo, MUADHINS, type MuadhinInfo } from '@/services/muadhin';
 import { rescheduleAll } from '@/services/notifications';
@@ -24,10 +25,9 @@ import { useTheme } from '@/theme/theme';
 export default function MuadhinSettings() {
   const { t, gc } = useTheme();
   const flash = useUi((s) => s.flash);
-  const setting = useApp((s) => s.setting);
   const setSetting = useApp((s) => s.setSetting);
 
-  const activeMuadhinId = setting('muadhin') || DEFAULT_MUADHIN.id;
+  const activeMuadhinId = useApp((s) => s.setting('muadhin')) || DEFAULT_MUADHIN.id;
   const currentMuadhin = getMuadhinInfo(activeMuadhinId);
 
   const playingId = useAudio((s) => s.queue[s.index]?.id);
@@ -59,6 +59,7 @@ export default function MuadhinSettings() {
           title: `أذان الصلاة · ${m.name}`,
           artist: m.place,
           uri: m.audioUrl,
+          source: m.localAsset,
         },
       ]);
     }
@@ -73,7 +74,7 @@ export default function MuadhinSettings() {
           المؤذن وصوت الأذان
         </Txt>
         <Txt size={14} color="#CFE0DA" lh={1.7}>
-          اختر مؤذنك المفضل لصدوح الأذان عند دخول وقت كل صلاة.
+          اختر مؤذنك المفضل لصدوح الأذان عند دخول وقت كل صلاة — جميع الأذانات مدمجة وتعمل بدون إنترنت.
         </Txt>
       </Hero>
 
@@ -86,8 +87,39 @@ export default function MuadhinSettings() {
           </Txt>
         </View>
         <Txt size={13} color={t.goldInk} lh={1.8}>
-          تم ضبط قناة الأذان لتتبع نظام المنبه ومستواه الصوتي (Alarm Stream)، بحيث يصدح الأذان في وقت الصلاة بدقة حتى لو كان الهاتف في وضع الصامت أو الاهتزاز.
+          يعمل الأذان عبر خدمة خلفية مستقلة بمستوى صوت المنبه (Alarm Stream)، بحيث يستمر بالصدوح كاملاً حتى عند سحب ستارة الإشعارات أو إطفاء الشاشة، ولا يتوقف إلا بانتهاء الأذان أو الضغط على زر «إيقاف الأذان».
         </Txt>
+        {isAdhanAlarmAvailable() && (
+          <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
+            <Press
+              onPress={() => {
+                stop();
+                void testNativeAdhan(
+                  currentMuadhin.soundName,
+                  `تجربة أذان الصلاة · ${currentMuadhin.name}`,
+                  'اسحب الستارة للتحقق من استمرار الصدوح، واضغط «إيقاف الأذان» للإيقاف.',
+                );
+                flash('بدأ الأذان بالخلفية — اسحب الستارة للتجربة');
+              }}
+              label="تجربة الأذان بالخلفية"
+              style={{ flex: 1, minHeight: 40, borderRadius: 12, backgroundColor: t.btn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>
+              <Txt size={13} weight={700} color={t.btnText}>
+                تجربة إشعار الأذان الآن
+              </Txt>
+            </Press>
+            <Press
+              onPress={() => {
+                void stopNativeAdhan();
+                flash('تم إيقاف خدمة الأذان');
+              }}
+              label="إيقاف الأذان"
+              style={{ minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: gc, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}>
+              <Txt size={13} weight={700} color={t.goldInk}>
+                إيقاف
+              </Txt>
+            </Press>
+          </View>
+        )}
       </Card>
 
       {/* Muadhins List */}

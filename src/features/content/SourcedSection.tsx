@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EvidenceActions, PendingSlot } from '@/components/core/parts';
 import { Txt } from '@/components/core/Txt';
 import type { SectionsData } from '@/data/content';
@@ -46,6 +47,12 @@ export function SourcedSection({ heading, data, where, pending, actions }: { hea
               </Txt>
             </View>
           ) : null}
+          <NotebookSaveButton
+            compact
+            share
+            noteText={`${where}:\n${data.text}${data.source ? `\n\n— ${data.source}${data.ref ? ` · ${data.ref}` : ''}` : ''}${data.explain ? `\nشرح المسألة: ${data.explain}` : ''}${data.wajh ? `\nوجه الاستدلال: ${data.wajh}` : ''}`}
+            itemLabel={heading}
+          />
         </>
       ) : (
         <PendingSlot>{pending}</PendingSlot>

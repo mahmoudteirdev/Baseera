@@ -6,7 +6,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
-import { ayahAudioUrl, surah } from '@/data/quran';
+import { ayahAudioUrl, getJuzAyahs, juzName, reciterName, surah } from '@/data/quran';
 import { DOWNLOAD_QUOTA_MAP, DOWNLOAD_QUOTA_MB, type DownloadQuotaLabel } from '@/data/structural';
 import { useApp, type Download } from '@/state/app-store';
 import type { LibraryItem } from '@/state/content-store';
@@ -15,13 +15,18 @@ import { isOnWifi } from './network';
 
 export const downloadsSupported = Platform.OS !== 'web';
 
-export type DownloadError = 'web' | 'wifi-only' | 'quota' | 'network';
+export type DownloadError = 'web' | 'wifi-only' | 'quota' | 'network' | 'cancelled';
 export const DOWNLOAD_ERRORS: Record<DownloadError, string> = {
   web: 'التنزيل للاستماع بلا اتصال متاح في تطبيق الجوال.',
   'wifi-only': 'التنزيل مضبوط على الواي فاي فقط. اتصل بشبكة واي فاي أو غيّر الإعداد.',
   quota: `تجاوزت مساحة التنزيلات (${DOWNLOAD_QUOTA_MB} MB). يمكنك زيادتها من الإعدادات أو حذف بعض التنزيلات.`,
   network: 'تعذّر التنزيل. تحقّق من الاتصال ثم أعد المحاولة.',
+  cancelled: 'تم إلغاء التنزيل.',
 };
+
+export interface DownloadSignal {
+  cancelled: boolean;
+}
 
 export function usedMb(): number {
   return Math.round(useApp.getState().downloads.reduce((a, d) => a + d.mb, 0) * 10) / 10;
@@ -51,43 +56,110 @@ function surahDir(reciter: string, n: number): Directory {
   return new Directory(Paths.document, 'audio', reciter, String(n));
 }
 
+function ayahFileName(s: number, a: number): string {
+  return `${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
+}
+
 export function surahDownloadId(reciter: string, n: number) {
   return `q:${reciter}:${n}`;
 }
 
+export function juzDownloadId(reciter: string, juz: number) {
+  return `j:${reciter}:${juz}`;
+}
+
+/** Check if a downloaded Surah OR downloaded Juz covers `(reciter, s, a)` offline. */
 export function localAyahUri(reciter: string, s: number, a: number): string | null {
   if (!downloadsSupported) return null;
-  if (!useApp.getState().downloads.some((d) => d.id === surahDownloadId(reciter, s))) return null;
-  const f = new File(surahDir(reciter, s), `${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`);
+  const f = new File(surahDir(reciter, s), ayahFileName(s, a));
   return f.exists ? f.uri : null;
 }
 
-export async function downloadSurah(reciter: string, n: number, onProgress?: (done: number, total: number) => void): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
-  const s = surah(n);
-  const pre = await preflight(s.ayas * 0.06);
+/** Download any list of `{ s, a }` verses cleanly at High Quality (`عالية`) with cancellation. */
+async function downloadAyahBatch(
+  reciter: string,
+  ayahs: { s: number; a: number }[],
+  onProgress?: (done: number, total: number) => void,
+  signal?: DownloadSignal,
+): Promise<{ ok: true; mb: number } | { ok: false; error: DownloadError }> {
+  const pre = await preflight(ayahs.length * 0.08);
   if (pre) return { ok: false, error: pre };
-  const dir = surahDir(reciter, n);
   try {
-    dir.create({ intermediates: true, idempotent: true });
     let bytes = 0;
-    for (let a = 1; a <= s.ayas; a++) {
-      const name = `${String(n).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
-      let f = new File(dir, name);
-      if (!f.exists) f = await File.downloadFileAsync(ayahAudioUrl(reciter, n, a), f);
+    const dirsCreated = new Set<number>();
+    for (let i = 0; i < ayahs.length; i++) {
+      if (signal?.cancelled) return { ok: false, error: 'cancelled' };
+      const { s, a } = ayahs[i];
+      const dir = surahDir(reciter, s);
+      if (!dirsCreated.has(s)) {
+        dir.create({ intermediates: true, idempotent: true });
+        dirsCreated.add(s);
+      }
+      let f = new File(dir, ayahFileName(s, a));
+      if (!f.exists || f.size === 0) {
+        f = await File.downloadFileAsync(ayahAudioUrl(reciter, s, a, 'عالية'), f);
+      }
       bytes += f.size;
-      onProgress?.(a, s.ayas);
+      onProgress?.(i + 1, ayahs.length);
     }
-    const d: Omit<Download, 'at'> = { id: surahDownloadId(reciter, n), name: `سورة ${s.name}`, kind: 'سورة', mb: Math.round((bytes / 1e6) * 10) / 10, uri: dir.uri };
-    const st = useApp.getState();
-    if (!st.downloads.some((x) => x.id === d.id)) st.toggleDownload(d);
-    return { ok: true };
+    return { ok: true, mb: Math.max(0.1, Math.round((bytes / 1e6) * 10) / 10) };
   } catch {
     return { ok: false, error: 'network' };
   }
 }
 
+export async function downloadSurah(
+  reciter: string,
+  n: number,
+  onProgress?: (done: number, total: number) => void,
+  signal?: DownloadSignal,
+): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
+  const s = surah(n);
+  const ayahs = Array.from({ length: s.ayas }, (_, i) => ({ s: n, a: i + 1 }));
+  const res = await downloadAyahBatch(reciter, ayahs, onProgress, signal);
+  if (!res.ok) return res;
+  const d: Omit<Download, 'at'> = {
+    id: surahDownloadId(reciter, n),
+    name: `سورة ${s.name} · ${reciterName(reciter)}`,
+    kind: 'سورة',
+    mb: res.mb,
+    uri: surahDir(reciter, n).uri,
+  };
+  const st = useApp.getState();
+  if (!st.downloads.some((x) => x.id === d.id)) st.toggleDownload(d);
+  return { ok: true };
+}
+
+export async function downloadJuz(
+  reciter: string,
+  juz: number,
+  onProgress?: (done: number, total: number) => void,
+  signal?: DownloadSignal,
+): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
+  const ayahs = getJuzAyahs(juz);
+  if (!ayahs.length) return { ok: false, error: 'network' };
+  const res = await downloadAyahBatch(reciter, ayahs, onProgress, signal);
+  if (!res.ok) return res;
+  const d: Omit<Download, 'at'> = {
+    id: juzDownloadId(reciter, juz),
+    name: `${juzName(juz)} · ${reciterName(reciter)}`,
+    kind: 'جزء',
+    mb: res.mb,
+    uri: new Directory(Paths.document, 'audio', reciter).uri,
+  };
+  const st = useApp.getState();
+  if (!st.downloads.some((x) => x.id === d.id)) st.toggleDownload(d);
+  return { ok: true };
+}
+
 /** Generic single-file download (library books / recordings). */
-export async function downloadFile(id: string, url: string, name: string, kind: Download['kind'], estimateMb: number): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
+export async function downloadFile(
+  id: string,
+  url: string,
+  name: string,
+  kind: Download['kind'],
+  estimateMb: number,
+): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
   const pre = await preflight(estimateMb);
   if (pre) return { ok: false, error: pre };
   try {
@@ -148,12 +220,59 @@ export async function readOfflineBook(id: string): Promise<LibraryItem | null> {
   }
 }
 
+/** Collect all `(s, a)` keys still protected by remaining Quran downloads for a reciter. */
+function protectedAyahKeys(reciter: string, excludeId: string): Set<string> {
+  const keep = new Set<string>();
+  const remaining = useApp.getState().downloads.filter((x) => x.id !== excludeId);
+  for (const x of remaining) {
+    if (x.id.startsWith(`q:${reciter}:`)) {
+      const sNum = Number(x.id.split(':')[2]);
+      const meta = surah(sNum);
+      for (let a = 1; a <= meta.ayas; a++) keep.add(`${sNum}:${a}`);
+    } else if (x.id.startsWith(`j:${reciter}:`)) {
+      const jNum = Number(x.id.split(':')[2]);
+      for (const ref of getJuzAyahs(jNum)) keep.add(`${ref.s}:${ref.a}`);
+    }
+  }
+  return keep;
+}
+
 export function deleteDownload(id: string) {
   const d = useApp.getState().downloads.find((x) => x.id === id);
-  if (d?.uri && downloadsSupported) {
+  if (downloadsSupported && d) {
     try {
-      if (d.kind === 'سورة') new Directory(d.uri).delete();
-      else new File(d.uri).delete();
+      if (d.kind === 'سورة') {
+        const parts = id.split(':');
+        const reciter = parts[1];
+        const sNum = Number(parts[2]);
+        const keep = protectedAyahKeys(reciter, id);
+        const sMeta = surah(sNum);
+        let keptAny = false;
+        for (let a = 1; a <= sMeta.ayas; a++) {
+          if (keep.has(`${sNum}:${a}`)) {
+            keptAny = true;
+          } else {
+            const f = new File(surahDir(reciter, sNum), ayahFileName(sNum, a));
+            if (f.exists) f.delete();
+          }
+        }
+        if (!keptAny && d.uri) {
+          new Directory(d.uri).delete();
+        }
+      } else if (d.kind === 'جزء') {
+        const parts = id.split(':');
+        const reciter = parts[1];
+        const jNum = Number(parts[2]);
+        const keep = protectedAyahKeys(reciter, id);
+        for (const ref of getJuzAyahs(jNum)) {
+          if (!keep.has(`${ref.s}:${ref.a}`)) {
+            const f = new File(surahDir(reciter, ref.s), ayahFileName(ref.s, ref.a));
+            if (f.exists) f.delete();
+          }
+        }
+      } else if (d.uri) {
+        new File(d.uri).delete();
+      }
     } catch {
       // already gone
     }

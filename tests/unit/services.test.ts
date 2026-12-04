@@ -1,4 +1,15 @@
-import { declinationFrom, estimateDeclination, magneticFromRotationAlpha, norm360, shortestDelta, smoothAngle, unwrap } from '@/features/qibla/headingMath';
+import {
+  circularMedian,
+  declinationFrom,
+  estimateDeclination,
+  magneticFromRotationAlpha,
+  norm360,
+  shortestDelta,
+  smoothAngle,
+  tiltCompensatedHeading,
+  unwrap,
+} from '@/features/qibla/headingMath';
+import { getJuzAyahs } from '@/data/quran/pages';
 import { distanceToKaaba, needleAngle, qiblaBearing } from '@/services/qibla';
 import { AUTO_METHOD, dstMinutes, formatPrayerTime, isLtrTime, nextPrayer, paramsFor, parseAdjust, prayerTimesFor, resolveMethod } from '@/services/prayer';
 import { hijriLabel, hijriMonth, shiftMonth, toHijri } from '@/services/hijri';
@@ -142,6 +153,23 @@ describe('compass heading math', () => {
     expect(makkah).toBeGreaterThan(1);
     expect(makkah).toBeLessThan(7);
   });
+  it('computes tilt-compensated azimuth cleanly for all 4 cardinal headings', () => {
+    expect(tiltCompensatedHeading(0, 0, 9.81, 0, 30, -35)).toBeCloseTo(0, 1);
+    expect(tiltCompensatedHeading(0, 0, 9.81, -30, 0, -35)).toBeCloseTo(90, 1);
+    expect(tiltCompensatedHeading(0, 0, 9.81, 0, -30, -35)).toBeCloseTo(180, 1);
+    expect(tiltCompensatedHeading(0, 0, 9.81, 30, 0, -35)).toBeCloseTo(270, 1);
+    const sin30 = Math.sin(Math.PI / 6);
+    const cos30 = Math.cos(Math.PI / 6);
+    const mY = 30 * cos30 - -35 * sin30;
+    const mZ = 30 * sin30 + -35 * cos30;
+    expect(tiltCompensatedHeading(0, 9.81 * sin30, 9.81 * cos30, 0, mY, mZ)).toBeCloseTo(0, 1);
+    expect(tiltCompensatedHeading(0, 9.81, 0.5, 0, 30, -35)).toBeNull();
+  });
+  it('computes circular median ignoring magnetic outliers across 0° wrap', () => {
+    expect(circularMedian([358, 359, 45, 0, 1])).toBe(0);
+    expect(circularMedian([152, 153, 210, 153, 154])).toBe(153);
+    expect(circularMedian([])).toBeNull();
+  });
 });
 
 describe('prayer time accuracy rules', () => {
@@ -260,5 +288,21 @@ describe('auth & device info', () => {
     expect(info.title).toBeTruthy();
     expect(info.os).toBeTruthy();
     expect(info.type).toBeTruthy();
+  });
+});
+
+describe('Quran Juz ayah enumeration', () => {
+  it('covers all 6236 ayahs across 30 Juz without gaps or duplicates', () => {
+    const seen = new Set<string>();
+    for (let j = 1; j <= 30; j++) {
+      const refs = getJuzAyahs(j);
+      expect(refs.length).toBeGreaterThan(0);
+      for (const ref of refs) {
+        const key = `${ref.s}:${ref.a}`;
+        expect(seen.has(key)).toBe(false);
+        seen.add(key);
+      }
+    }
+    expect(seen.size).toBe(6236);
   });
 });

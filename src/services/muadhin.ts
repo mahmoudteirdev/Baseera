@@ -7,6 +7,8 @@ export interface MuadhinInfo {
   name: string;
   place: string;
   audioUrl: string;
+  /** Bundled local MP3 module so Adhan playback works completely offline. */
+  localAsset: number;
   soundName: string;
   isFajrOnly?: boolean;
 }
@@ -17,6 +19,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ علي أحمد ملا',
     place: 'المسجد الحرام بمكة المكرمة (شيخ مؤذني الحرم)',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Makkah.mp3',
+    localAsset: require('../../assets/sounds/adhan_makkah.mp3') as number,
     soundName: 'adhan_makkah',
   },
   {
@@ -24,6 +27,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ عبد الباسط عبد الصمد رحمه الله',
     place: 'الأذان المصري الخاشع',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Abed%20Albase6.mp3',
+    localAsset: require('../../assets/sounds/adhan_abdulbasit.mp3') as number,
     soundName: 'adhan_abdulbasit',
   },
   {
@@ -31,6 +35,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ مشاري راشد العفاسي',
     place: 'أذان الكويت',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Mishary%20Alafasi.mp3',
+    localAsset: require('../../assets/sounds/adhan_alafasy.mp3') as number,
     soundName: 'adhan_alafasy',
   },
   {
@@ -38,13 +43,15 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ ناصر القطامي',
     place: 'أذان الرياض',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Nasser%20Alqatami.mp3',
+    localAsset: require('../../assets/sounds/adhan_qatami.mp3') as number,
     soundName: 'adhan_qatami',
   },
   {
     id: 'fajr',
     name: 'أذان الفجر (الصلاة خير من النوم)',
-    place: 'الأذان الندي مع عبارة التثويب',
-    audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Al-fajer%20-%20Malek%20chebae.mp3',
+    place: 'أذان الفجر بمقام الحجاز · الشيخ مشاري العفاسي',
+    audioUrl: 'https://archive.org/download/adhan-call-to-prayer-mishary-rashid-alafasy-fajr-maqam-hijaz-hd-320-kbps-1/Adhan%20(Call%20to%20prayer)%20_%20Mishary%20Rashid%20Alafasy%20_%20Fajr%20_%20Maqam%20Hijaz%20%E1%B4%B4%E1%B4%B0%20(320%20kbps)%20(1).mp3',
+    localAsset: require('../../assets/sounds/adhan_fajr.mp3') as number,
     soundName: 'adhan_fajr',
     isFajrOnly: true,
   },
@@ -53,6 +60,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ منصور الزهراني',
     place: 'الأذان المكي والنجدي',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Mansoor%20Az-Zahrani.mp3',
+    localAsset: require('../../assets/sounds/adhan_zahrani.mp3') as number,
     soundName: 'adhan_zahrani',
   },
 ];

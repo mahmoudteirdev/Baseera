@@ -8,6 +8,8 @@ export interface IconProps {
   size?: number;
   color: string;
   sw?: number;
+  /** Fills the path interior with `color` (used e.g. for saved bookmarks). */
+  filled?: boolean;
   /** Directional icons (back/forward chevrons) are drawn for RTL and mirrored if the layout is LTR. */
   directional?: boolean;
 }
@@ -16,7 +18,7 @@ export interface IconProps {
 const hidden = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
 /** Stroke icon on a 24×24 viewBox with round caps/joins (readme: Iconography). */
-export function Icon({ d, size = 24, color, sw = 2, directional }: IconProps) {
+export function Icon({ d, size = 24, color, sw = 2, filled = false, directional }: IconProps) {
   const flip = directional && !isRTL();
   return (
     <Svg
@@ -26,7 +28,7 @@ export function Icon({ d, size = 24, color, sw = 2, directional }: IconProps) {
       fill="none"
       style={flip ? { transform: [{ scaleX: -1 }] } : undefined}
       {...hidden}>
-      <Path d={d} stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d={d} stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" fill={filled ? color : 'none'} />
     </Svg>
   );
 }

@@ -17,8 +17,10 @@ import { getJuzList, loadText, QURAN_PAGES, reciterName, surah, SURAHS, toArabic
 import { ICON } from '@/data/structural';
 import { HIFZ_LABELS, useHifzColors } from '@/features/quran/hifz';
 import { dayTotals } from '@/features/quran/log';
+import { QuranDownloadSheet, type QuranDownloadTarget } from '@/features/quran/QuranDownloadSheet';
 import { normalizeArabicQuran, parseQuickJump, QURAN_QUICK_PICKS, searchQuranAyahs, toLatinDigits } from '@/features/quran/search';
 import { useAudio } from '@/services/audio';
+import { downloadsSupported, juzDownloadId, localAyahUri, surahDownloadId } from '@/services/downloads';
 import { useApp, type FolderName } from '@/state/app-store';
 import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
@@ -40,7 +42,9 @@ export default function Quran() {
   const quranBookmark = useApp((s) => s.quranBookmark);
   const starAyahs = useApp((s) => s.starAyahs);
   const hifz = useApp((s) => s.hifz);
-  const setting = useApp((s) => s.setting);
+  const downloads = useApp((s) => s.downloads);
+  const activeReciter = useApp((s) => s.setting('reciter'));
+  const [dlTarget, setDlTarget] = useState<QuranDownloadTarget | null>(null);
   const hifzColors = useHifzColors();
   const todayAyahs = useApp((s) => dayTotals(s.quranLog, dayKey()).ayahs);
   const playingTrack = useAudio((s) => s.queue[s.index]);
@@ -296,7 +300,7 @@ export default function Quran() {
             </Txt>
           </Press>
           <Txt size={14} color="#CFE0DA" style={{ flexShrink: 1 }}>
-            القارئ: {reciterName(setting('reciter'))}
+            القارئ: {reciterName(activeReciter)}
           </Txt>
         </View>
       </Hero>
@@ -360,6 +364,50 @@ export default function Quran() {
         </View>
         <Icon d={ICON.forward} size={18} color={t.primary} sw={2.2} directional />
       </Press>
+      {downloadsSupported && (
+        <Press
+          onPress={() => setDlTarget({ kind: 'surah', surah: activePos.surah })}
+          label="تنزيل تلاوات القرآن الكريم بدون إنترنت"
+          style={{
+            backgroundColor: t.card,
+            borderWidth: 1,
+            borderColor: gc,
+            borderRadius: r(16),
+            paddingVertical: 11,
+            paddingHorizontal: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+          }}>
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 11,
+              backgroundColor: t.goldSoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Icon d={ICON.download} size={18} color={t.goldInk} sw={2} />
+          </View>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Txt size={14} weight={700} color={t.ink}>
+              تنزيل السور والأجزاء للاستماع بدون إنترنت
+            </Txt>
+            <Txt size={12} color={t.muted}>
+              {(() => {
+                const dlCount = downloads.filter((d) => d.id.startsWith('q:') || d.id.startsWith('j:')).length;
+                return dlCount > 0
+                  ? `${dlCount} ${dlCount === 1 ? 'ملف منزّل' : 'ملفات منزّلة'} · اضغط «تنزيل» بجانب أي سورة أو جزء`
+                  : `القارئ الحالي: ${reciterName(activeReciter)} · جودة عالية 128kbps`;
+              })()}
+            </Txt>
+          </View>
+          <Txt size={12.5} weight={700} color={t.goldInk}>
+            سورة {ls.name} ⤢
+          </Txt>
+        </Press>
+      )}
       <Segmented
         options={[
           { value: 'surah', label: 'السور' },
@@ -453,7 +501,7 @@ export default function Quran() {
             }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Icon d={ICON.bookmark} size={18} color={hasBookmark ? t.goldInk : t.primary} sw={2.2} />
+                <Icon d={ICON.bookmark} size={18} color={hasBookmark ? (pc === t.primary ? t.goldInk : '#4A3610') : t.primary} filled={hasBookmark} sw={2.2} />
                 <Txt size={14} weight={700} color={hasBookmark ? t.goldInk : t.primary}>
                   {hasBookmark ? 'فاصل القراءة الحالي (العلامة المرجعية)' : 'آخر موضع قراءة'}
                 </Txt>
@@ -545,32 +593,71 @@ export default function Quran() {
         windowSize={7}
         renderItem={({ item }) => {
           if ('juz' in item) {
+            const juzDl = downloads.some((d) => d.id.startsWith('j:') && d.id.endsWith(`:${item.juz}`));
+            const juzActiveDl = downloads.some((d) => d.id === juzDownloadId(activeReciter, item.juz));
             return (
               <Card
                 variant="app"
                 radius={18}
                 pad={0}
-                onPress={() => router.push({ pathname: '/reader/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } })}
-                label={`${item.name} · صفحة ${item.page}`}
-                style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <Diamond n={item.juz} color={gc} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Txt font="display" size={21} weight={700} lh={1.3}>
-                    {item.name}
-                  </Txt>
-                  <Txt size={13} color={t.muted}>
-                    يبدأ من سورة {item.surahName} (الآية {toArabicDigits(item.ayah)}) · ص {toArabicDigits(item.page)}
-                  </Txt>
-                </View>
-                <Icon d={ICON.forward} size={18} color={pc} sw={2.2} directional />
+                style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <Press
+                  onPress={() => router.push({ pathname: '/reader/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } })}
+                  label={`${item.name} · صفحة ${item.page}`}
+                  style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                  <Diamond n={item.juz} color={gc} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt font="display" size={21} weight={700} lh={1.3}>
+                      {item.name}
+                    </Txt>
+                    <Txt size={13} color={t.muted}>
+                      يبدأ من سورة {item.surahName} (الآية {toArabicDigits(item.ayah)}) · ص {toArabicDigits(item.page)}
+                    </Txt>
+                  </View>
+                </Press>
+                {downloadsSupported && (
+                  <Press
+                    onPress={() => setDlTarget({ kind: 'juz', juz: item.juz })}
+                    label={`تنزيل ${item.name} باختيار الشيخ`}
+                    style={{
+                      height: 34,
+                      paddingHorizontal: 10,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: juzActiveDl ? gc : juzDl ? t.primary : t.line,
+                      backgroundColor: juzActiveDl ? t.goldSoft : t.soft,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}>
+                    {juzActiveDl || juzDl ? (
+                      <Txt size={12} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
+                        ✓ منزّل
+                      </Txt>
+                    ) : (
+                      <>
+                        <Icon d={ICON.download} size={14} color={pc} sw={2.2} />
+                        <Txt size={12} weight={700} color={pc}>
+                          تنزيل
+                        </Txt>
+                      </>
+                    )}
+                  </Press>
+                )}
               </Card>
             );
           }
           const s = item;
           const marked = !!fold[s.n];
           const hv = hifz[s.n] ?? 0;
+          const surahDlAny =
+            downloads.some((d) => d.id.startsWith('q:') && d.id.endsWith(`:${s.n}`)) ||
+            Boolean(localAyahUri(activeReciter, s.n, 1) && localAyahUri(activeReciter, s.n, s.ayas));
+          const surahActiveDl =
+            downloads.some((d) => d.id === surahDownloadId(activeReciter, s.n)) ||
+            Boolean(localAyahUri(activeReciter, s.n, 1) && localAyahUri(activeReciter, s.n, s.ayas));
           return (
-            <Card variant="app" radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Card variant="app" radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Diamond n={s.n} color={gc} />
               <Press
                 onPress={() =>
@@ -590,19 +677,55 @@ export default function Quran() {
               {tab === 'hifz' ? (
                 <Pill label={HIFZ_LABELS[hv]} bg={hifzColors[hv].bg} fg={hifzColors[hv].fg} size={13} />
               ) : (
-                <Press
-                  onPress={() => cycleFold(s.n)}
-                  accessibilityRole="button"
-                  label={marked ? `علامة مرجعية: ${fold[s.n]} — اضغط للتغيير` : 'إضافة علامة مرجعية'}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt size={22} color={marked ? gc : t.muted}>
-                    {marked ? '★' : '☆'}
-                  </Txt>
-                </Press>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {downloadsSupported && (
+                    <Press
+                      onPress={() => setDlTarget({ kind: 'surah', surah: s.n })}
+                      label={`تنزيل سورة ${s.name} باختيار الشيخ`}
+                      style={{
+                        height: 34,
+                        paddingHorizontal: 10,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: surahActiveDl ? gc : surahDlAny ? t.primary : t.line,
+                        backgroundColor: surahActiveDl ? t.goldSoft : t.soft,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}>
+                      {surahActiveDl || surahDlAny ? (
+                        <Txt size={12} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
+                          ✓ منزّل
+                        </Txt>
+                      ) : (
+                        <>
+                          <Icon d={ICON.download} size={14} color={pc} sw={2.2} />
+                          <Txt size={12} weight={700} color={pc}>
+                            تنزيل
+                          </Txt>
+                        </>
+                      )}
+                    </Press>
+                  )}
+                  <Press
+                    onPress={() => cycleFold(s.n)}
+                    accessibilityRole="button"
+                    label={marked ? `علامة مرجعية: ${fold[s.n]} — اضغط للتغيير` : 'إضافة علامة مرجعية'}
+                    style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                    <Txt size={22} color={marked ? gc : t.muted}>
+                      {marked ? '★' : '☆'}
+                    </Txt>
+                  </Press>
+                </View>
               )}
             </Card>
           );
         }}
+      />
+      <QuranDownloadSheet
+        visible={dlTarget !== null}
+        target={dlTarget}
+        onClose={() => setDlTarget(null)}
       />
     </Column>
   );
