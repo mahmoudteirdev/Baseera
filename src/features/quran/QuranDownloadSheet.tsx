@@ -15,9 +15,11 @@ import {
   deleteDownload,
   DOWNLOAD_ERRORS,
   downloadErrorMessage,
+  downloadedRecitersForSurah,
   downloadJuz,
   downloadsSupported,
   downloadSurah,
+  formatAyahRanges,
   juzDownloadId,
   surahDownloadId,
   type DownloadSignal,
@@ -80,10 +82,27 @@ export function QuranDownloadSheet({
     };
   }, [target]);
 
-  const isDownloaded = (recId: string) =>
+  const surahCovByReciter = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof downloadedRecitersForSurah>[number]>();
+    if (target?.kind === 'surah') {
+      for (const cov of downloadedRecitersForSurah(downloads, target.surah)) {
+        map.set(cov.reciterId, cov);
+      }
+    }
+    return map;
+  }, [downloads, target]);
+
+  const isExactDownloaded = (recId: string) =>
     meta ? downloads.some((d) => d.id === meta.dlIdFor(recId)) : false;
 
-  const pickedDownloaded = isDownloaded(pickedReciter);
+  const isFullyAvailable = (recId: string) => {
+    if (isExactDownloaded(recId)) return true;
+    const cov = surahCovByReciter.get(recId);
+    return Boolean(cov?.complete);
+  };
+
+  const pickedFullyAvailable = isFullyAvailable(pickedReciter);
+  const pickedPartialCov = !pickedFullyAvailable ? surahCovByReciter.get(pickedReciter) : undefined;
   const busy = dlProgress !== null;
 
   const handleClose = () => {
@@ -166,7 +185,10 @@ export function QuranDownloadSheet({
           <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
             {RECITERS.map((rec) => {
               const selected = rec.id === pickedReciter;
-              const done = isDownloaded(rec.id);
+              const exactDone = isExactDownloaded(rec.id);
+              const surahCov = surahCovByReciter.get(rec.id);
+              const fullyDone = exactDone || Boolean(surahCov?.complete);
+              const partialDone = !fullyDone && Boolean(surahCov);
               return (
                 <Press
                   key={rec.id}
@@ -202,13 +224,20 @@ export function QuranDownloadSheet({
                     <Txt size={15} weight={selected ? 700 : 500} color={selected ? t.primary : t.ink}>
                       {rec.name}
                     </Txt>
-                    {done && (
+                    {fullyDone && (
                       <Txt size={12} weight={600} color={t.goldInk}>
-                        منزّل للاستماع أوفلاين ✓
+                        {!exactDone && surahCov?.juzList.length
+                          ? `منزّل بالكامل ضمن ${juzName(surahCov.juzList[0])} ✓`
+                          : 'منزّل للاستماع بدون نت ✓'}
+                      </Txt>
+                    )}
+                    {partialDone && surahCov && (
+                      <Txt size={12} weight={600} color={t.primary}>
+                        {`منزّل الآيات ${formatAyahRanges(surahCov.ranges)} (ضمن ${surahCov.juzList.map(juzName).join('، ')})`}
                       </Txt>
                     )}
                   </View>
-                  {done && !busy && (
+                  {exactDone && !busy && (
                     <Press
                       onPress={() => handleDelete(rec.id)}
                       label={`حذف تنزيل ${rec.name}`}
@@ -246,13 +275,13 @@ export function QuranDownloadSheet({
                 </Txt>
               </Button>
             </View>
-          ) : pickedDownloaded ? (
+          ) : pickedFullyAvailable ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button
                 onPress={() => {
                   setSetting('reciter', pickedReciter);
                   onUseReciter?.(pickedReciter);
-                  flash(`تم تفعيل القارئ ${reciterName(pickedReciter)}`);
+                  flash(`تم اختيار وتشغيل ${reciterName(pickedReciter)}`);
                   onClose();
                 }}
                 style={{ flex: 1 }}>
@@ -262,14 +291,30 @@ export function QuranDownloadSheet({
               </Button>
             </View>
           ) : (
-            <Button onPress={startDownload}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Icon d={ICON.download} size={18} color={t.btnText} sw={2.2} />
-                <Txt size={15} weight={700} color={t.btnText}>
-                  تنزيل بصوت {reciterName(pickedReciter)}
-                </Txt>
-              </View>
-            </Button>
+            <View style={{ gap: 8 }}>
+              {pickedPartialCov && (
+                <Button
+                  variant="secondary"
+                  onPress={() => {
+                    setSetting('reciter', pickedReciter);
+                    onUseReciter?.(pickedReciter);
+                    flash(`تشغيل الجزء المنزّل بصوت ${reciterName(pickedReciter)}`);
+                    onClose();
+                  }}>
+                  <Txt size={14} weight={700} color={t.primary}>
+                    تشغيل المتاح أوفلاين ({formatAyahRanges(pickedPartialCov.ranges)})
+                  </Txt>
+                </Button>
+              )}
+              <Button onPress={startDownload}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Icon d={ICON.download} size={18} color={t.btnText} sw={2.2} />
+                  <Txt size={15} weight={700} color={t.btnText}>
+                    {pickedPartialCov ? `تنزيل باقي السورة بصوت ${reciterName(pickedReciter)}` : `تنزيل بصوت ${reciterName(pickedReciter)}`}
+                  </Txt>
+                </View>
+              </Button>
+            </View>
           )}
         </View>
       )}

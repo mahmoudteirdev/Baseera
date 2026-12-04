@@ -31,6 +31,7 @@ import {
   juzName,
   RECITERS,
   reciterName,
+  reciterShortName,
   surah,
   SURAHS,
   toArabicDigits,
@@ -40,7 +41,16 @@ import {
 } from '@/data/quran';
 import { ICON } from '@/data/structural';
 import { jump, playbackSpeedFromLabel, playQueue, setRate, setRepeat, stop, toggle, useAudio, type Track } from '@/services/audio';
-import { downloadsSupported, localAyahUri, surahDownloadId } from '@/services/downloads';
+import {
+  buildJuzTracks,
+  downloadedRecitersForSurah,
+  downloadsSupported,
+  formatAyahRanges,
+  juzDownloadId,
+  localAyahUri,
+  surahDownloadId,
+  type SurahOfflineCoverage,
+} from '@/services/downloads';
 import { QuranDownloadSheet, type QuranDownloadTarget } from '@/features/quran/QuranDownloadSheet';
 import { useOnline } from '@/services/network';
 import { useApp } from '@/state/app-store';
@@ -383,7 +393,7 @@ function AyahTafsirContent({
       ) : error && !displayText ? (
         <View style={{ backgroundColor: t.errBg, borderRadius: r(14), padding: 14, gap: 8 }}>
           <Txt size={14} color={t.errInk} lh={1.8}>
-            تعذّر تحميل تفسير هذه الآية بدون اتصال، ولم يُحفظ هذا الجزء محلياً بعد.
+            تعذّر تحميل تفسير هذه الآية بدون اتصال، وتفسير هذه الآية غير محفوظ محلياً بعد.
           </Txt>
           <Button variant="secondary" onPress={retry} style={{ alignSelf: 'flex-start', borderColor: t.errInk, minHeight: 36 }}>
             <Txt size={14} weight={600} color={t.errInk}>
@@ -415,8 +425,10 @@ function AyahTafsirContent({
 
 export default function Reader() {
   useKeepAwake();
-  const params = useLocalSearchParams<{ surah: string; ayah?: string }>();
+  const params = useLocalSearchParams<{ surah: string; ayah?: string; juz?: string; autoplay?: string }>();
   const n = Math.max(1, Math.min(114, Number(params.surah) || 1));
+  const initialJuzParam = Number(params.juz) || 0;
+  const wantsAutoplay = params.autoplay === '1';
   const s = surah(n);
   const { ayahs: loaded, error: textError, retry } = useAyahs(n);
   const ayahs = useMemo(() => loaded ?? [], [loaded]);
@@ -521,15 +533,41 @@ export default function Reader() {
   const [tab, setTab] = useState<'tafsir' | 'listen' | 'tajweed'>('tafsir');
   const [dlSheetTarget, setDlSheetTarget] = useState<QuranDownloadTarget | null>(null);
   const listRef = useRef<FlatList<any>>(null);
+  const pendingPlayAyahRef = useRef<number | null>(null);
+  const autoplayedRef = useRef(false);
+  const isFocusedRef = useRef(false);
 
-  const playingId = useAudio((st) => st.queue[st.index]?.id);
+  const playingTrack = useAudio((st) => st.queue[st.index]);
+  const playingId = playingTrack?.id;
   const playing = useAudio((st) => st.playing);
   const repeat = useAudio((st) => st.repeat);
   const rate = useAudio((st) => st.rate);
   const nowAyah = playingId?.startsWith(`ayah:${n}:`) ? Number(playingId.split(':')[2]) : null;
-  const downloaded =
-    downloads.some((d) => d.id === surahDownloadId(reciter, n)) ||
-    Boolean(localAyahUri(reciter, n, 1) && localAyahUri(reciter, n, s.ayas));
+  const playingMetaSurah = typeof playingTrack?.meta?.surah === 'number' ? playingTrack.meta.surah : null;
+  const playingMetaAyah = typeof playingTrack?.meta?.ayah === 'number' ? playingTrack.meta.ayah : 1;
+  const playingMetaJuz = typeof playingTrack?.meta?.juz === 'number' ? playingTrack.meta.juz : null;
+
+  const surahDlCovs = useMemo(() => downloadedRecitersForSurah(downloads, n), [downloads, n]);
+  const covByReciter = useMemo(() => {
+    const m = new Map<string, SurahOfflineCoverage>();
+    for (const c of surahDlCovs) m.set(c.reciterId, c);
+    return m;
+  }, [surahDlCovs]);
+
+  const isAyahDownloadedForReciter = useCallback(
+    (recId: string, ayahNum: number): boolean => {
+      const cov = covByReciter.get(recId);
+      if (cov && (cov.complete || cov.ranges.some((rng) => ayahNum >= rng.from && ayahNum <= rng.to))) {
+        return true;
+      }
+      return Boolean(localAyahUri(recId, n, ayahNum));
+    },
+    [covByReciter, n],
+  );
+
+  const activeCov = covByReciter.get(reciter);
+  const downloaded = Boolean(activeCov) || Boolean(localAyahUri(reciter, n, 1));
+  const hasAnyOfflineForSurah = surahDlCovs.length > 0 || downloaded;
 
   // مقاطع صفحات السورة وفق مصحف المدينة والتموضع المباشر للآية المطلوبة
   const [windowStart, setWindowStart] = useState(() => {
@@ -769,8 +807,19 @@ export default function Reader() {
   }, [nowAyah, playing, isPageMode, pageSegments, ayahs.length, jumpToAyah]);
 
   const tracksForReciter = useCallback(
-    (recId: string): Track[] =>
-      ayahs.map((_, i) => ({
+    (recId: string, juzOverride?: number): Track[] => {
+      const targetJuz = juzOverride ?? (initialJuzParam > 0 ? initialJuzParam : 0);
+      if (targetJuz > 0) {
+        return buildJuzTracks(recId, targetJuz, setting('quality'));
+      }
+      // If full surah isn't downloaded individually for this reciter, check if a downloaded Juz covers it
+      // so continuous Juz playback (e.g. Juz 1: Al-Fatiha 1-7 -> Al-Baqarah 1-141) continues cleanly.
+      const hasExactSurah = downloads.some((d) => d.id === surahDownloadId(recId, n));
+      const recCov = covByReciter.get(recId);
+      if (!hasExactSurah && recCov && recCov.juzList.length > 0 && n === 1) {
+        return buildJuzTracks(recId, recCov.juzList[0], setting('quality'));
+      }
+      return ayahs.map((_, i) => ({
         id: `ayah:${n}:${i + 1}`,
         title: `سورة ${s.name} · الآية ${i + 1}`,
         artist: reciterName(recId),
@@ -778,36 +827,95 @@ export default function Reader() {
         artworkUrl: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=600&q=80',
         uri: localAyahUri(recId, n, i + 1) ?? ayahAudioUrl(recId, n, i + 1, setting('quality')),
         meta: { surah: n, ayah: i + 1 },
-      })),
-    [ayahs, n, s.name, setting],
+      }));
+    },
+    [ayahs, covByReciter, downloads, initialJuzParam, n, s.name, setting],
   );
 
-  const tracks = useCallback((): Track[] => tracksForReciter(reciter), [tracksForReciter, reciter]);
+  const playWithReciter = useCallback(
+    (recId: string, a: number, juzOverride?: number) => {
+      const q = tracksForReciter(recId, juzOverride);
+      const idx = Math.max(0, q.findIndex((tr) => tr.id === `ayah:${n}:${a}`));
+      setRate(playbackSpeedFromLabel(setting('speed')));
+      playQueue(q, idx, { autoNext: setting('autoNext'), repeat });
+      set({ lastRead: { surah: n, ayah: a } });
+    },
+    [n, repeat, set, setting, tracksForReciter],
+  );
 
   const selectReciter = (recId: string) => {
     setSetting('reciter', recId);
     setReciterOpen(false);
+    const pendingAyah = pendingPlayAyahRef.current;
+    pendingPlayAyahRef.current = null;
+    if (pendingAyah !== null) {
+      if (!online && !isAyahDownloadedForReciter(recId, pendingAyah)) {
+        flash(`القارئ ${reciterName(recId)} غير منزّل بدون اتصال لهذه الآية.`);
+        return;
+      }
+      flash(`تشغيل بصوت: ${reciterName(recId)}`);
+      playWithReciter(recId, pendingAyah);
+      return;
+    }
     flash(`تم اختيار القارئ: ${reciterName(recId)}`);
     if (nowAyah && playing) {
-      setRate(playbackSpeedFromLabel(setting('speed')));
-      playQueue(tracksForReciter(recId), nowAyah - 1, { autoNext: setting('autoNext'), repeat });
+      playWithReciter(recId, nowAyah, playingMetaJuz ?? undefined);
     }
   };
 
-  const playFrom = (a: number) => {
-    if (!online && !downloaded) {
-      flash('لا يوجد اتصال، وهذه السورة غير منزّلة.');
-      return;
-    }
-    setRate(playbackSpeedFromLabel(setting('speed')));
-    playQueue(tracks(), a - 1, { autoNext: setting('autoNext'), repeat });
-    set({ lastRead: { surah: n, ayah: a } });
-  };
+  const playFrom = useCallback(
+    (a: number, juzOverride?: number) => {
+      if (!online && !isAyahDownloadedForReciter(reciter, a)) {
+        const offlineReady = RECITERS.filter((rItem) => isAyahDownloadedForReciter(rItem.id, a));
+        if (offlineReady.length > 0) {
+          pendingPlayAyahRef.current = a;
+          setReciterOpen(true);
+          flash('اختر القارئ المنزّل للتشغيل بدون نت.');
+          return;
+        }
+        if (activeCov && activeCov.ranges.length > 0) {
+          flash(`الآية ${toArabicDigits(a)} خارج الجزء المنزّل (المتاح: ${formatAyahRanges(activeCov.ranges)}).`);
+          return;
+        }
+        flash('لا يوجد اتصال، وهذه السورة غير منزّلة لأي قارئ.');
+        return;
+      }
+      playWithReciter(reciter, a, juzOverride);
+    },
+    [activeCov, flash, isAyahDownloadedForReciter, online, playWithReciter, reciter],
+  );
 
   const onMain = () => {
     if (nowAyah) toggle();
     else playFrom(sel ?? hitAyah ?? currentAyah ?? 1);
   };
+
+  // Auto-follow when continuous Juz playback crosses from one Surah to the next (e.g. Al-Fatiha 7 -> Al-Baqarah 1)
+  useEffect(() => {
+    if (
+      !isFocusedRef.current ||
+      !playing ||
+      !playingMetaJuz ||
+      playingMetaSurah === null ||
+      playingMetaSurah === n
+    ) {
+      return;
+    }
+    router.replace({
+      pathname: '/reader/[surah]',
+      params: { surah: String(playingMetaSurah), ayah: String(playingMetaAyah), juz: String(playingMetaJuz) },
+    });
+  }, [n, playing, playingMetaAyah, playingMetaJuz, playingMetaSurah, router]);
+
+  useEffect(() => {
+    if (!wantsAutoplay || autoplayedRef.current || !ayahs.length) return;
+    autoplayedRef.current = true;
+    const startA = initialTargetAyah > 0 ? initialTargetAyah : 1;
+    const timer = setTimeout(() => {
+      playFrom(startA);
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [ayahs.length, initialTargetAyah, playFrom, wantsAutoplay]);
 
   // FlatList needs a stable callback; the surah number is read from a ref inside it.
   const nRef = useRef(n);
@@ -850,6 +958,7 @@ export default function Reader() {
   // (not while the phone is left open on the page). Saved once a minute and on leaving.
   useFocusEffect(
     useCallback(() => {
+      isFocusedRef.current = true;
       let pending = { read: new Set<number>(), heard: new Set<number>(), seconds: 0 };
       const flush = () => {
         if (!pending.read.size && !pending.heard.size && !pending.seconds) return;
@@ -872,6 +981,7 @@ export default function Reader() {
       }, TICK_S * 1000);
       const sub = RNAppState.addEventListener('change', (st) => st !== 'active' && flush());
       return () => {
+        isFocusedRef.current = false;
         clearInterval(id);
         sub.remove();
         flush();
@@ -1339,14 +1449,23 @@ export default function Reader() {
             onPress={() => setReciterOpen(true)}
             accessibilityRole="button"
             label={`تغيير القارئ: ${reciterName(reciter)}`}
-            style={{ flex: 1, minWidth: 0, gap: 5 }}>
+            style={{ flex: 1, minWidth: 0, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Txt size={13} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
-                {nowAyah ? `الآية ${toArabicDigits(nowAyah)}` : sel ? `الآية ${toArabicDigits(sel)}` : 'تشغيل السورة'} · {reciterName(reciter)}
+                {nowAyah ? `الآية ${toArabicDigits(nowAyah)}` : sel ? `الآية ${toArabicDigits(sel)}` : 'تشغيل'} · {reciterShortName(reciter)}
               </Txt>
               <Txt size={12} weight={700} color={t.primary}>
                 ▾
               </Txt>
+              {activeCov ? (
+                <Txt size={10} weight={700} color={t.goldInk}>
+                  {activeCov.complete ? '✓ أوفلاين' : `✓ ${formatAyahRanges(activeCov.ranges)}`}
+                </Txt>
+              ) : !online && surahDlCovs.length > 0 ? (
+                <Txt size={10} weight={700} color={t.goldInk} numberOfLines={1}>
+                  منزّل: {reciterShortName(surahDlCovs[0].reciterId)}
+                </Txt>
+              ) : null}
             </View>
             <ProgressBar value={nowAyah ? (nowAyah / s.ayas) * 100 : 0} height={4} />
           </Press>
@@ -1534,7 +1653,7 @@ export default function Reader() {
               height={40}
               label="أقسام الآية"
             />
-            {!online && tab !== 'tajweed' && !(tab === 'listen' && downloaded) ? (
+            {!online && tab !== 'tajweed' && !(tab === 'listen' && (hasAnyOfflineForSurah || isAyahDownloadedForReciter(reciter, sel))) ? (
               <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
                 <Txt size={15} color={t.errInk} lh={1.8}>
                   تعذّر تحميل هذا القسم بدون اتصال.
@@ -1580,15 +1699,46 @@ export default function Reader() {
                     <ChoiceChips options={[1, 3, 5].map((x) => ({ value: x, label: `×${x}` }))} value={repeat} onChange={setRepeat} radius={r(10)} height={38} borderWidth={1} flex />
                   </View>
                 </View>
+                {downloads.some((d) => d.id === juzDownloadId(reciter, currentJuz)) && (
+                  <Press
+                    onPress={() => {
+                      const targetStart = sel ?? 1;
+                      setSel(null);
+                      playFrom(targetStart, currentJuz);
+                    }}
+                    label={`تشغيل ${juzName(currentJuz)} كاملاً`}
+                    style={{
+                      backgroundColor: t.goldSoft,
+                      borderWidth: 1,
+                      borderColor: gc,
+                      borderRadius: r(12),
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}>
+                    <PlayGlyph size={11} color={t.goldInk} />
+                    <Txt size={13} weight={700} color={t.goldInk}>
+                      تشغيل {juzName(currentJuz)} كاملاً متصلاً
+                    </Txt>
+                  </Press>
+                )}
                 <Press
                   onPress={() => {
+                    pendingPlayAyahRef.current = sel;
                     setSel(null);
                     setReciterOpen(true);
                   }}
                   label="تغيير القارئ"
                   style={{ minHeight: 32 }}>
                   <Txt size={14} color={t.muted}>
-                    القارئ: {reciterName(reciter)} · <Txt size={14} color={t.primary} weight={600}>تغيير القارئ</Txt>
+                    القارئ: {reciterName(reciter)}
+                    {isAyahDownloadedForReciter(reciter, sel) ? ' (منزّل ✓)' : ''} ·{' '}
+                    <Txt size={14} color={t.primary} weight={600}>
+                      تغيير القارئ
+                    </Txt>
                   </Txt>
                 </Press>
               </View>
@@ -1614,51 +1764,93 @@ export default function Reader() {
         )}
       </BottomSheet>
 
-      <BottomSheet visible={reciterOpen} onClose={() => setReciterOpen(false)} maxHeight={0.72} label="اختيار القارئ" scrim="rgba(10,24,21,0.45)">
+      <BottomSheet
+        visible={reciterOpen}
+        onClose={() => {
+          pendingPlayAyahRef.current = null;
+          setReciterOpen(false);
+        }}
+        maxHeight={0.76}
+        label="اختيار القارئ"
+        scrim="rgba(10,24,21,0.45)">
         <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <Txt font="display" size={24} weight={700} accessibilityRole="header">
               اختر القارئ
             </Txt>
-            <Txt size={12} color={t.muted}>
-              تلاوات متصلة لكل السور
+            <Txt size={12} color={surahDlCovs.length > 0 ? t.goldInk : t.muted} weight={surahDlCovs.length > 0 ? 700 : 400}>
+              {surahDlCovs.length > 0 ? `${surahDlCovs.length} منزّل للسورة` : 'تلاوات متصلة لكل السور'}
             </Txt>
           </View>
-          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
-            {RECITERS.map((rec) => {
-              const active = rec.id === reciter;
-              return (
-                <Press
-                  key={rec.id}
-                  onPress={() => selectReciter(rec.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
-                  label={rec.name}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingVertical: 12,
-                    paddingHorizontal: 14,
-                    borderRadius: r(14),
-                    backgroundColor: active ? t.soft : t.card,
-                    borderWidth: active ? 1.5 : 1,
-                    borderColor: active ? t.primary : t.line,
-                  }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Icon d={ICON.speaker} size={18} color={active ? t.primary : t.muted} sw={2} />
-                    <Txt size={15} weight={active ? 700 : 500} color={active ? t.primary : t.ink}>
-                      {rec.name}
-                    </Txt>
-                  </View>
-                  {active && (
-                    <Txt size={15} weight={700} color={t.primary}>
-                      ✓
-                    </Txt>
-                  )}
-                </Press>
-              );
-            })}
+          {!online && (
+            <View style={{ backgroundColor: t.goldSoft, borderRadius: r(12), paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Txt size={12.5} weight={700} color={t.goldInk}>
+                {surahDlCovs.length > 0
+                  ? 'لا يوجد اتصال — اختر أحد القراء المنزّلين بالأسفل للتشغيل بدون نت.'
+                  : 'لا يوجد اتصال بالإنترنت، ولا يوجد تنزيل محلي لهذه السورة بعد.'}
+              </Txt>
+            </View>
+          )}
+          <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+            {[...RECITERS]
+              .sort((a, b) => {
+                const aDl = covByReciter.has(a.id) ? 0 : 1;
+                const bDl = covByReciter.has(b.id) ? 0 : 1;
+                return aDl - bDl;
+              })
+              .map((rec) => {
+                const active = rec.id === reciter;
+                const cov = covByReciter.get(rec.id);
+                const covText = cov
+                  ? cov.complete
+                    ? cov.juzList.length
+                      ? `✓ منزّل بدون نت (${cov.juzList.map(juzName).join('، ')})`
+                      : '✓ منزّل بدون نت (السورة كاملة)'
+                    : `✓ منزّل بدون نت · الآيات ${formatAyahRanges(cov.ranges)} (${cov.juzList.map(juzName).join('، ')})`
+                  : !online
+                    ? 'غير منزّل — يحتاج اتصالاً'
+                    : null;
+                return (
+                  <Press
+                    key={rec.id}
+                    onPress={() => selectReciter(rec.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    label={rec.name}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      paddingVertical: 12,
+                      paddingHorizontal: 14,
+                      borderRadius: r(14),
+                      backgroundColor: active ? t.soft : cov ? t.card : t.card,
+                      borderWidth: active || cov ? 1.5 : 1,
+                      borderColor: active ? t.primary : cov ? gc : t.line,
+                      opacity: !online && !cov ? 0.6 : 1,
+                    }}>
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Icon d={ICON.speaker} size={18} color={active ? t.primary : cov ? t.goldInk : t.muted} sw={2} />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Txt size={15} weight={active || cov ? 700 : 500} color={active ? t.primary : t.ink}>
+                          {rec.name}
+                        </Txt>
+                        {covText && (
+                          <Txt size={11.5} weight={cov ? 700 : 400} color={cov ? t.goldInk : t.muted}>
+                            {covText}
+                          </Txt>
+                        )}
+                      </View>
+                    </View>
+                    {active && (
+                      <Txt size={15} weight={700} color={t.primary}>
+                        ✓
+                      </Txt>
+                    )}
+                  </Press>
+                );
+              })}
           </ScrollView>
         </View>
       </BottomSheet>
@@ -1668,7 +1860,12 @@ export default function Reader() {
         target={dlSheetTarget}
         altTarget={dlSheetTarget?.kind === 'surah' ? { kind: 'juz', juz: currentJuz } : { kind: 'surah', surah: n }}
         onChangeTarget={setDlSheetTarget}
-        onUseReciter={selectReciter}
+        onUseReciter={(recId) => {
+          setSetting('reciter', recId);
+          const targetJuz = dlSheetTarget?.kind === 'juz' ? dlSheetTarget.juz : undefined;
+          const startA = sel ?? currentAyah ?? 1;
+          playWithReciter(recId, startA, targetJuz);
+        }}
         onClose={() => setDlSheetTarget(null)}
       />
     </Column>

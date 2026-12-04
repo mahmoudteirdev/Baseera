@@ -197,3 +197,39 @@ export function getJuzAyahs(juz: number): JuzAyahRef[] {
   }
   return list;
 }
+
+export interface SurahJuzCoverage {
+  juz: number;
+  fromAyah: number;
+  toAyah: number;
+}
+
+let surahJuzCache: Map<number, SurahJuzCoverage[]> | null = null;
+
+function buildSurahJuzCache(): Map<number, SurahJuzCoverage[]> {
+  if (surahJuzCache) return surahJuzCache;
+  const map = new Map<number, SurahJuzCoverage[]>();
+  for (let j = 1; j <= 30; j++) {
+    const bounds = new Map<number, { fromAyah: number; toAyah: number }>();
+    for (const { s, a } of getJuzAyahs(j)) {
+      const cur = bounds.get(s);
+      if (!cur) bounds.set(s, { fromAyah: a, toAyah: a });
+      else {
+        if (a < cur.fromAyah) cur.fromAyah = a;
+        if (a > cur.toAyah) cur.toAyah = a;
+      }
+    }
+    for (const [s, range] of bounds) {
+      const arr = map.get(s) ?? [];
+      arr.push({ juz: j, fromAyah: range.fromAyah, toAyah: range.toAyah });
+      map.set(s, arr);
+    }
+  }
+  surahJuzCache = map;
+  return map;
+}
+
+/** Return every Juz (with its ayah range) covering any part of `surahNum`. */
+export function getJuzCoverageForSurah(surahNum: number): SurahJuzCoverage[] {
+  return buildSurahJuzCache().get(surahNum) ?? [];
+}

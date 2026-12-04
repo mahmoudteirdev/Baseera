@@ -19,13 +19,21 @@ import { HIFZ_LABELS, useHifzColors } from '@/features/quran/hifz';
 import { dayTotals } from '@/features/quran/log';
 import { QuranDownloadSheet, type QuranDownloadTarget } from '@/features/quran/QuranDownloadSheet';
 import { normalizeArabicQuran, parseQuickJump, QURAN_QUICK_PICKS, searchQuranAyahs, toLatinDigits } from '@/features/quran/search';
-import { useAudio } from '@/services/audio';
-import { downloadsSupported, juzDownloadId, localAyahUri, surahDownloadId } from '@/services/downloads';
+import { playbackSpeedFromLabel, playQueue, setRate, useAudio } from '@/services/audio';
+import {
+  buildJuzTracks,
+  downloadedRecitersForJuz,
+  downloadedRecitersForSurah,
+  downloadsSupported,
+  formatAyahRanges,
+  formatDownloadedReciters,
+} from '@/services/downloads';
 import { useApp, type FolderName } from '@/state/app-store';
 import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
 
 type Tab = 'surah' | 'juz' | 'marks' | 'hifz';
+const JUZ_LIST = getJuzList();
 
 export default function Quran() {
   const { t, gc, pc, r, cs, font } = useTheme();
@@ -44,7 +52,25 @@ export default function Quran() {
   const hifz = useApp((s) => s.hifz);
   const downloads = useApp((s) => s.downloads);
   const activeReciter = useApp((s) => s.setting('reciter'));
+  const setting = useApp((s) => s.setting);
+  const setSetting = useApp((s) => s.setSetting);
   const [dlTarget, setDlTarget] = useState<QuranDownloadTarget | null>(null);
+
+  const playJuzWithReciter = (juzNum: number, recId: string) => {
+    const jEntry = JUZ_LIST.find((j) => j.juz === juzNum);
+    setSetting('reciter', recId);
+    setRate(playbackSpeedFromLabel(setting('speed')));
+    playQueue(buildJuzTracks(recId, juzNum, setting('quality')), 0, {
+      autoNext: setting('autoNext'),
+      repeat: 1,
+    });
+    if (jEntry) {
+      router.push({
+        pathname: '/reader/[surah]',
+        params: { surah: String(jEntry.surah), ayah: String(jEntry.ayah), juz: String(juzNum) },
+      });
+    }
+  };
   const hifzColors = useHifzColors();
   const todayAyahs = useApp((s) => dayTotals(s.quranLog, dayKey()).ayahs);
   const playingTrack = useAudio((s) => s.queue[s.index]);
@@ -91,13 +117,11 @@ export default function Quran() {
     return SURAHS.filter((s) => normalizeArabicQuran(s.name).includes(normQ) || String(s.n) === trimmedQ);
   }, [trimmedQ, normQ]);
 
-  const juzList = useMemo(() => getJuzList(), []);
-
   const data: (SurahMeta | JuzEntry)[] =
     tab === 'surah'
       ? filteredSurahs
       : tab === 'juz'
-        ? juzList
+        ? JUZ_LIST
         : tab === 'marks'
           ? SURAHS.filter((s) => fold[s.n] && (folder === 'الكل' || fold[s.n] === folder))
           : SURAHS;
@@ -593,8 +617,10 @@ export default function Quran() {
         windowSize={7}
         renderItem={({ item }) => {
           if ('juz' in item) {
-            const juzDl = downloads.some((d) => d.id.startsWith('j:') && d.id.endsWith(`:${item.juz}`));
-            const juzActiveDl = downloads.some((d) => d.id === juzDownloadId(activeReciter, item.juz));
+            const juzReciters = downloadedRecitersForJuz(downloads, item.juz);
+            const juzDl = juzReciters.length > 0;
+            const juzActiveDl = juzReciters.includes(activeReciter);
+            const juzReciterLabel = formatDownloadedReciters(juzReciters);
             return (
               <Card
                 variant="app"
@@ -602,7 +628,7 @@ export default function Quran() {
                 pad={0}
                 style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                 <Press
-                  onPress={() => router.push({ pathname: '/reader/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } })}
+                  onPress={() => router.push({ pathname: '/reader/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah), juz: String(item.juz) } })}
                   label={`${item.name} · صفحة ${item.page}`}
                   style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                   <Diamond n={item.juz} color={gc} />
@@ -613,49 +639,79 @@ export default function Quran() {
                     <Txt size={13} color={t.muted}>
                       يبدأ من سورة {item.surahName} (الآية {toArabicDigits(item.ayah)}) · ص {toArabicDigits(item.page)}
                     </Txt>
+                    {juzDl && (
+                      <Txt size={12} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
+                        ✓ منزّل بصوت: {juzReciterLabel}
+                      </Txt>
+                    )}
                   </View>
                 </Press>
-                {downloadsSupported && (
-                  <Press
-                    onPress={() => setDlTarget({ kind: 'juz', juz: item.juz })}
-                    label={`تنزيل ${item.name} باختيار الشيخ`}
-                    style={{
-                      height: 34,
-                      paddingHorizontal: 10,
-                      borderRadius: 12,
-                      borderWidth: 1,
-                      borderColor: juzActiveDl ? gc : juzDl ? t.primary : t.line,
-                      backgroundColor: juzActiveDl ? t.goldSoft : t.soft,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 5,
-                    }}>
-                    {juzActiveDl || juzDl ? (
-                      <Txt size={12} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
-                        ✓ منزّل
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {juzDl && (
+                    <Press
+                      onPress={() => {
+                        if (juzReciters.length === 1) playJuzWithReciter(item.juz, juzReciters[0]);
+                        else setDlTarget({ kind: 'juz', juz: item.juz });
+                      }}
+                      label={`تشغيل ${item.name} بدون نت`}
+                      style={{
+                        height: 34,
+                        paddingHorizontal: 10,
+                        borderRadius: 12,
+                        backgroundColor: pc,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}>
+                      <PlayGlyph size={11} color="#FFFFFF" />
+                      <Txt size={12} weight={700} color="#FFFFFF">
+                        تشغيل
                       </Txt>
-                    ) : (
-                      <>
-                        <Icon d={ICON.download} size={14} color={pc} sw={2.2} />
-                        <Txt size={12} weight={700} color={pc}>
-                          تنزيل
+                    </Press>
+                  )}
+                  {downloadsSupported && (
+                    <Press
+                      onPress={() => setDlTarget({ kind: 'juz', juz: item.juz })}
+                      label={`تنزيل ${item.name} باختيار الشيخ`}
+                      style={{
+                        height: 34,
+                        paddingHorizontal: 10,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: juzActiveDl ? gc : juzDl ? t.primary : t.line,
+                        backgroundColor: juzActiveDl ? t.goldSoft : t.soft,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}>
+                      {juzDl ? (
+                        <Txt size={12} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
+                          ✓ قراء
                         </Txt>
-                      </>
-                    )}
-                  </Press>
-                )}
+                      ) : (
+                        <>
+                          <Icon d={ICON.download} size={14} color={pc} sw={2.2} />
+                          <Txt size={12} weight={700} color={pc}>
+                            تنزيل
+                          </Txt>
+                        </>
+                      )}
+                    </Press>
+                  )}
+                </View>
               </Card>
             );
           }
           const s = item;
           const marked = !!fold[s.n];
           const hv = hifz[s.n] ?? 0;
-          const surahDlAny =
-            downloads.some((d) => d.id.startsWith('q:') && d.id.endsWith(`:${s.n}`)) ||
-            Boolean(localAyahUri(activeReciter, s.n, 1) && localAyahUri(activeReciter, s.n, s.ayas));
-          const surahActiveDl =
-            downloads.some((d) => d.id === surahDownloadId(activeReciter, s.n)) ||
-            Boolean(localAyahUri(activeReciter, s.n, 1) && localAyahUri(activeReciter, s.n, s.ayas));
+          const surahCovs = downloadedRecitersForSurah(downloads, s.n);
+          const surahDlAny = surahCovs.length > 0;
+          const activeCov = surahCovs.find((c) => c.reciterId === activeReciter);
+          const surahActiveDl = Boolean(activeCov);
+          const anyComplete = surahCovs.some((c) => c.complete);
+          const firstCov = activeCov ?? surahCovs[0];
+          const reciterLabel = formatDownloadedReciters(surahCovs.map((c) => c.reciterId));
           return (
             <Card variant="app" radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Diamond n={s.n} color={gc} />
@@ -673,6 +729,11 @@ export default function Quran() {
                 <Txt size={14} color={t.muted}>
                   {s.type} · {s.ayas} آية{fold[s.n] ? ` · ${fold[s.n]}` : ''}
                 </Txt>
+                {surahDlAny && (
+                  <Txt size={12} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
+                    {`✓ منزّل${!anyComplete && firstCov ? ` (${formatAyahRanges(firstCov.ranges)})` : ''} · بصوت: ${reciterLabel}`}
+                  </Txt>
+                )}
               </Press>
               {tab === 'hifz' ? (
                 <Pill label={HIFZ_LABELS[hv]} bg={hifzColors[hv].bg} fg={hifzColors[hv].fg} size={13} />
@@ -693,9 +754,9 @@ export default function Quran() {
                         alignItems: 'center',
                         gap: 5,
                       }}>
-                      {surahActiveDl || surahDlAny ? (
+                      {surahDlAny ? (
                         <Txt size={12} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
-                          ✓ منزّل
+                          {anyComplete ? '✓ منزّل' : '✓ جزئي'}
                         </Txt>
                       ) : (
                         <>
@@ -725,6 +786,17 @@ export default function Quran() {
       <QuranDownloadSheet
         visible={dlTarget !== null}
         target={dlTarget}
+        onUseReciter={(recId) => {
+          if (!dlTarget) return;
+          if (dlTarget.kind === 'juz') {
+            playJuzWithReciter(dlTarget.juz, recId);
+          } else {
+            router.push({
+              pathname: '/reader/[surah]',
+              params: { surah: String(dlTarget.surah), autoplay: '1' },
+            });
+          }
+        }}
         onClose={() => setDlTarget(null)}
       />
     </Column>

@@ -9,7 +9,15 @@ import {
   tiltCompensatedHeading,
   unwrap,
 } from '@/features/qibla/headingMath';
-import { getJuzAyahs } from '@/data/quran/pages';
+import { getJuzAyahs, getJuzCoverageForSurah } from '@/data/quran/pages';
+import {
+  buildJuzTracks,
+  downloadedRecitersForJuz,
+  downloadedRecitersForSurah,
+  formatAyahRanges,
+  formatDownloadedReciters,
+} from '@/services/downloads';
+import { type Download } from '@/state/app-store';
 import { distanceToKaaba, needleAngle, qiblaBearing } from '@/services/qibla';
 import { AUTO_METHOD, dstMinutes, formatPrayerTime, isLtrTime, nextPrayer, paramsFor, parseAdjust, prayerTimesFor, resolveMethod } from '@/services/prayer';
 import { hijriLabel, hijriMonth, shiftMonth, toHijri } from '@/services/hijri';
@@ -291,7 +299,7 @@ describe('auth & device info', () => {
   });
 });
 
-describe('Quran Juz ayah enumeration', () => {
+describe('Quran Juz ayah enumeration & offline reciter coverage', () => {
   it('covers all 6236 ayahs across 30 Juz without gaps or duplicates', () => {
     const seen = new Set<string>();
     for (let j = 1; j <= 30; j++) {
@@ -304,5 +312,58 @@ describe('Quran Juz ayah enumeration', () => {
       }
     }
     expect(seen.size).toBe(6236);
+  });
+
+  it('computes partial Surah coverage for Al-Baqarah across Juz 1-3', () => {
+    expect(getJuzCoverageForSurah(1)).toEqual([{ juz: 1, fromAyah: 1, toAyah: 7 }]);
+    expect(getJuzCoverageForSurah(2)).toEqual([
+      { juz: 1, fromAyah: 1, toAyah: 141 },
+      { juz: 2, fromAyah: 142, toAyah: 252 },
+      { juz: 3, fromAyah: 253, toAyah: 286 },
+    ]);
+  });
+
+  it('tracks downloaded reciter names and ayah ranges from Juz downloads', () => {
+    const juz1Dl: Download = {
+      id: 'j:MaherAlMuaiqly128kbps:1',
+      name: 'الجزء الأول · ماهر المعيقلي',
+      kind: 'جزء',
+      mb: 11.8,
+      uri: 'file:///audio/MaherAlMuaiqly128kbps',
+      at: 1000,
+    };
+    expect(downloadedRecitersForJuz([juz1Dl], 1)).toEqual(['MaherAlMuaiqly128kbps']);
+    expect(formatDownloadedReciters(['MaherAlMuaiqly128kbps'])).toBe('ماهر المعيقلي');
+
+    const baqarahCov = downloadedRecitersForSurah([juz1Dl], 2);
+    expect(baqarahCov).toEqual([
+      {
+        reciterId: 'MaherAlMuaiqly128kbps',
+        complete: false,
+        juzList: [1],
+        ranges: [{ from: 1, to: 141 }],
+      },
+    ]);
+    expect(formatAyahRanges(baqarahCov[0].ranges)).toBe('١–١٤١');
+
+    const fullViaJuzs: Download[] = [
+      juz1Dl,
+      { ...juz1Dl, id: 'j:MaherAlMuaiqly128kbps:2', name: 'الجزء الثاني · ماهر المعيقلي' },
+      { ...juz1Dl, id: 'j:MaherAlMuaiqly128kbps:3', name: 'الجزء الثالث · ماهر المعيقلي' },
+    ];
+    const baqarahComplete = downloadedRecitersForSurah(fullViaJuzs, 2);
+    expect(baqarahComplete[0].complete).toBe(true);
+    expect(baqarahComplete[0].ranges).toEqual([{ from: 1, to: 286 }]);
+  });
+
+  it('builds a continuous multi-Surah queue for Juz 1 (Al-Fatiha 1-7 -> Al-Baqarah 1-141)', () => {
+    const q = buildJuzTracks('MaherAlMuaiqly128kbps', 1);
+    expect(q).toHaveLength(148);
+    expect(q[0].id).toBe('ayah:1:1');
+    expect(q[6].id).toBe('ayah:1:7');
+    expect(q[7].id).toBe('ayah:2:1');
+    expect(q[147].id).toBe('ayah:2:141');
+    expect(q[7].artist).toBe('ماهر المعيقلي');
+    expect(q[7].meta).toEqual({ surah: 2, ayah: 1, juz: 1 });
   });
 });

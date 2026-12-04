@@ -6,8 +6,21 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
-import { ayahAudioUrl, getJuzAyahs, juzName, reciterName, surah } from '@/data/quran';
+import {
+  ayahAudioUrl,
+  RECITERS,
+  reciterName,
+  reciterShortName,
+  surah,
+} from '@/data/quran/catalog';
+import {
+  getJuzAyahs,
+  getJuzCoverageForSurah,
+  juzName,
+  toArabicDigits,
+} from '@/data/quran/pages';
 import { DOWNLOAD_QUOTA_MAP, DOWNLOAD_QUOTA_MB, type DownloadQuotaLabel } from '@/data/structural';
+import type { Track } from '@/services/audio';
 import { useApp, type Download } from '@/state/app-store';
 import type { LibraryItem } from '@/state/content-store';
 
@@ -73,6 +86,145 @@ export function localAyahUri(reciter: string, s: number, a: number): string | nu
   if (!downloadsSupported) return null;
   const f = new File(surahDir(reciter, s), ayahFileName(s, a));
   return f.exists ? f.uri : null;
+}
+
+export interface AyahRange {
+  from: number;
+  to: number;
+}
+
+export interface SurahOfflineCoverage {
+  reciterId: string;
+  complete: boolean;
+  juzList: number[];
+  ranges: AyahRange[];
+}
+
+function mergeRanges(ranges: AyahRange[]): AyahRange[] {
+  if (ranges.length <= 1) return ranges;
+  const sorted = [...ranges].sort((a, b) => a.from - b.from || a.to - b.to);
+  const out: AyahRange[] = [{ ...sorted[0] }];
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = out[out.length - 1];
+    const cur = sorted[i];
+    if (cur.from <= prev.to + 1) {
+      prev.to = Math.max(prev.to, cur.to);
+    } else {
+      out.push({ ...cur });
+    }
+  }
+  return out;
+}
+
+function sortByReciterOrder(ids: Iterable<string>): string[] {
+  const rank = new Map<string, number>(RECITERS.map((r, i) => [r.id, i]));
+  return [...ids].sort((a, b) => (rank.get(a) ?? 999) - (rank.get(b) ?? 999));
+}
+
+/** List all reciter IDs downloaded for a given Juz (`1..30`). */
+export function downloadedRecitersForJuz(downloads: Download[], juz: number): string[] {
+  const found = new Set<string>();
+  const suffix = `:${juz}`;
+  for (const d of downloads) {
+    if (d.id.startsWith('j:') && d.id.endsWith(suffix)) {
+      const recId = d.id.slice(2, d.id.length - suffix.length);
+      if (recId) found.add(recId);
+    }
+  }
+  return sortByReciterOrder(found);
+}
+
+/**
+ * List all reciters having offline coverage for `surahNum` (either complete Surah download
+ * or partial/full coverage through one or more downloaded Juzs).
+ */
+export function downloadedRecitersForSurah(downloads: Download[], surahNum: number): SurahOfflineCoverage[] {
+  const sMeta = surah(surahNum);
+  const juzCovMap = new Map<number, { fromAyah: number; toAyah: number }>();
+  for (const cov of getJuzCoverageForSurah(surahNum)) {
+    juzCovMap.set(cov.juz, { fromAyah: cov.fromAyah, toAyah: cov.toAyah });
+  }
+
+  const byReciter = new Map<string, { complete: boolean; juzSet: Set<number>; ranges: AyahRange[] }>();
+  const ensure = (recId: string) => {
+    let entry = byReciter.get(recId);
+    if (!entry) {
+      entry = { complete: false, juzSet: new Set<number>(), ranges: [] };
+      byReciter.set(recId, entry);
+    }
+    return entry;
+  };
+
+  const qSuffix = `:${surahNum}`;
+  for (const d of downloads) {
+    if (d.id.startsWith('q:') && d.id.endsWith(qSuffix)) {
+      const recId = d.id.slice(2, d.id.length - qSuffix.length);
+      if (!recId) continue;
+      const entry = ensure(recId);
+      entry.complete = true;
+      entry.ranges.push({ from: 1, to: sMeta.ayas });
+    } else if (d.id.startsWith('j:')) {
+      const parts = d.id.split(':');
+      if (parts.length !== 3) continue;
+      const recId = parts[1];
+      const juzNum = Number(parts[2]);
+      const cov = juzCovMap.get(juzNum);
+      if (!cov || !recId) continue;
+      const entry = ensure(recId);
+      entry.juzSet.add(juzNum);
+      entry.ranges.push({ from: cov.fromAyah, to: cov.toAyah });
+    }
+  }
+
+  return sortByReciterOrder(byReciter.keys()).map((reciterId) => {
+    const entry = byReciter.get(reciterId)!;
+    const ranges = mergeRanges(entry.ranges);
+    const complete =
+      entry.complete || (ranges.length === 1 && ranges[0].from === 1 && ranges[0].to >= sMeta.ayas);
+    return {
+      reciterId,
+      complete,
+      juzList: [...entry.juzSet].sort((a, b) => a - b),
+      ranges,
+    };
+  });
+}
+
+/** Human-readable Arabic label of downloaded reciter(s) for Surah/Juz cards. */
+export function formatDownloadedReciters(reciterIds: string[], shortWhenMultiple = true): string {
+  if (!reciterIds.length) return '';
+  if (reciterIds.length === 1) return reciterName(reciterIds[0]);
+  return reciterIds.map((id) => (shortWhenMultiple ? reciterShortName(id) : reciterName(id))).join('، ');
+}
+
+/** Format offline ayah coverage ranges, e.g. `١–١٤١`. */
+export function formatAyahRanges(ranges: AyahRange[]): string {
+  return ranges
+    .map((rng) => `${toArabicDigits(rng.from)}–${toArabicDigits(rng.to)}`)
+    .join('، ');
+}
+
+/** Build a continuous multi-Surah Track queue for all ayahs of Juz `1..30`. */
+export function buildJuzTracks(reciterId: string, juz: number, quality = 'عالية'): Track[] {
+  const recName = reciterName(reciterId);
+  const album = juzName(juz);
+  const surahNames = new Map<number, string>();
+  return getJuzAyahs(juz).map((ref) => {
+    let sName = surahNames.get(ref.s);
+    if (!sName) {
+      sName = surah(ref.s).name;
+      surahNames.set(ref.s, sName);
+    }
+    return {
+      id: `ayah:${ref.s}:${ref.a}`,
+      title: `سورة ${sName} · الآية ${ref.a}`,
+      artist: recName,
+      album,
+      artworkUrl: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=600&q=80',
+      uri: localAyahUri(reciterId, ref.s, ref.a) ?? ayahAudioUrl(reciterId, ref.s, ref.a, quality),
+      meta: { surah: ref.s, ayah: ref.a, juz },
+    };
+  });
 }
 
 /** Download any list of `{ s, a }` verses cleanly at High Quality (`عالية`) with cancellation. */
