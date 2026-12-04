@@ -3,7 +3,7 @@
  * Includes search, categorized filtering, favorites, sharing, and virtues.
  */
 import { useMemo, useState } from 'react';
-import { ScrollView, Share, TextInput, View } from 'react-native';
+import { FlatList, Platform, ScrollView, Share, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -11,7 +11,7 @@ import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
-import { RoundBackHeader, Screen } from '@/components/layout/Screen';
+import { Column, RoundBackHeader, useTopPad } from '@/components/layout/Screen';
 import { DUA_CATEGORIES, DUAS_LIST, type DuaItem } from '@/data/duasData';
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
@@ -20,6 +20,7 @@ import { useTheme } from '@/theme/theme';
 
 export default function DuasScreen() {
   const { t, pc, gc, r } = useTheme();
+  const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const favDuas = useApp((s) => s.favDuas);
   const toggleFavDua = useApp((s) => s.toggleFavDua);
@@ -53,8 +54,8 @@ export default function DuasScreen() {
     }
   };
 
-  return (
-    <Screen gap={14}>
+  const listHeader = (
+    <View style={{ gap: 14, paddingBottom: 12 }}>
       <RoundBackHeader
         title="الأدعية وأنواعها"
         href="/more"
@@ -140,13 +141,26 @@ export default function DuasScreen() {
           عرض {filteredDuas.length} دعاء
         </Txt>
       </View>
+    </View>
+  );
 
-      {/* Duas List */}
-      <View style={{ gap: 12 }}>
-        {filteredDuas.map((dua) => {
+  return (
+    <Column>
+      <FlatList
+        data={filteredDuas}
+        keyExtractor={(dua) => dua.id}
+        ListHeaderComponent={listHeader}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        initialNumToRender={6}
+        maxToRenderPerBatch={5}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item: dua }) => {
           const isFav = !!favDuas?.includes(dua.id);
           return (
-            <Card key={dua.id} variant="app" radius={20} pad={16} style={{ gap: 12 }}>
+            <Card variant="app" flat radius={20} pad={16} style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ backgroundColor: t.soft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: r(8) }}>
                   <Txt size={13} weight={700} color={t.primary}>
@@ -208,8 +222,8 @@ export default function DuasScreen() {
               />
             </Card>
           );
-        })}
-      </View>
-    </Screen>
+        }}
+      />
+    </Column>
   );
 }

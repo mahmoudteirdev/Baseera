@@ -16,7 +16,7 @@ import { BackLink, Screen } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
 import { isAdhanAlarmAvailable, stopNativeAdhan, testNativeAdhan } from '@/services/adhanAlarm';
 import { playQueue, stop, toggle, useAudio } from '@/services/audio';
-import { DEFAULT_MUADHIN, getMuadhinInfo, MUADHINS, type MuadhinInfo } from '@/services/muadhin';
+import { DEFAULT_MUADHIN, getMuadhinInfo, MUADHINS, muadhinTrackSource, type MuadhinInfo } from '@/services/muadhin';
 import { rescheduleAll } from '@/services/notifications';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
@@ -58,8 +58,7 @@ export default function MuadhinSettings() {
           id: trackId,
           title: `أذان الصلاة · ${m.name}`,
           artist: m.place,
-          uri: m.audioUrl,
-          source: m.localAsset,
+          ...muadhinTrackSource(m),
         },
       ]);
     }

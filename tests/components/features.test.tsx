@@ -12,11 +12,6 @@ jest.mock('expo-router', () => ({
   usePathname: () => '/',
 }));
 
-jest.mock('expo-image', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Image: (props: Record<string, unknown>) => <View testID="expo-image" {...props} /> };
-});
-
 jest.mock('@/services/encyclopedia', () => ({
   getEncyclopediaIndex: jest.fn(async () => ({
     id: 'bidayah',
@@ -133,7 +128,7 @@ describe('BookCover & AudioCover', () => {
 
   it('renders image cover when coverUrl is given', async () => {
     await wrap(<BookCover title="كتاب مصور" coverUrl="https://example.com/cover.jpg" />);
-    expect(screen.getByTestId('expo-image')).toBeTruthy();
+    expect(screen.getByTestId('book-cover-image')).toBeTruthy();
   });
 
   it('renders AudioCover vector artwork and playing label', async () => {

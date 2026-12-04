@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
@@ -8,12 +8,12 @@ import { Press } from './Press';
 /**
  * Card — components/core/Card.{d.ts,jsx,prompt.md}
  * «بطاقة بثلاثة أنماط: حدود أو ظل أو مظلّلة.»
- * Props from Card.d.ts: variant ('border'|'shadow'|'tint'), pad (16), onClick, children.
- * `variant="app"` follows the app-wide card style (`cs` in the prototype).
+ * Set `flat` on dense list items to avoid per-item GPU shadow compositing during fast scrolling.
  */
 export interface CardProps {
   variant?: 'border' | 'shadow' | 'tint' | 'app';
   pad?: number;
+  flat?: boolean;
   onClick?: () => void;
   onPress?: () => void;
   children?: ReactNode;
@@ -22,13 +22,23 @@ export interface CardProps {
   label?: string;
 }
 
-export function Card({ variant = 'border', pad = 16, onClick, onPress, children, radius = 20, style, label }: CardProps) {
+export const Card = memo(function Card({ variant = 'border', pad = 16, flat = false, onClick, onPress, children, radius = 20, style, label }: CardProps) {
   const { t, r, cs, dark } = useTheme();
   const surface: ViewStyle =
     variant === 'app'
-      ? { backgroundColor: cs.backgroundColor, borderColor: cs.borderColor, borderWidth: cs.borderWidth, boxShadow: cs.boxShadow }
+      ? {
+          backgroundColor: cs.backgroundColor,
+          borderColor: cs.borderColor,
+          borderWidth: cs.borderWidth,
+          ...(flat ? null : { boxShadow: cs.boxShadow }),
+        }
       : variant === 'shadow'
-        ? { backgroundColor: t.card, borderColor: 'transparent', borderWidth: 1, boxShadow: dark ? '0px 2px 14px rgba(0,0,0,0.4)' : '0px 2px 14px rgba(24,45,41,0.10)' }
+        ? {
+            backgroundColor: t.card,
+            borderColor: flat ? t.line : 'transparent',
+            borderWidth: 1,
+            ...(flat ? null : { boxShadow: dark ? '0px 2px 14px rgba(0,0,0,0.4)' : '0px 2px 14px rgba(24,45,41,0.10)' }),
+          }
         : variant === 'tint'
           ? { backgroundColor: t.soft, borderColor: 'transparent', borderWidth: 1 }
           : { backgroundColor: t.card, borderColor: t.line, borderWidth: 1 };
@@ -42,4 +52,4 @@ export function Card({ variant = 'border', pad = 16, onClick, onPress, children,
     );
   }
   return <View style={[base, style]}>{children}</View>;
-}
+});

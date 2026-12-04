@@ -3,9 +3,8 @@
  * Renders an authentic heritage leather-bound book cover with ornate Islamic gold-foil borders,
  * noble typography (Amiri display), and category-specific hues with 0KB network payload.
  */
-import { Image } from 'expo-image';
 import { useMemo } from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { Txt } from '@/components/core/Txt';
@@ -223,10 +222,10 @@ export function BookCover({
           style,
         ]}>
         <Image
+          testID="book-cover-image"
           source={{ uri: coverUrl }}
           style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={200}
+          resizeMode="cover"
         />
       </View>
     );

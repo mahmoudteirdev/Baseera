@@ -71,6 +71,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withShortCmakeObjectPaths',
     './plugins/withReleaseSigning',
     './plugins/withExtraProguardRules',
+    './plugins/withBuildOptimizations',
     './plugins/withAdhanAlarmService',
     ['expo-localization', { supportsRTL: true, forcesRTL: true, supportedLocales: ['ar', 'en'] }],
     [

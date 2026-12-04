@@ -22,20 +22,28 @@ import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran/400Regular
 
 import type { DisplayFont } from './tokens';
 
-export const FONT_ASSETS = {
+export const CORE_FONT_ASSETS = {
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
   IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
   Amiri_400Regular,
   Amiri_700Bold,
+  AmiriQuran_400Regular,
+};
+
+export const EXTRA_FONT_ASSETS = {
   ArefRuqaa_400Regular,
   ArefRuqaa_700Bold,
   NotoNaskhArabic_500Medium,
   NotoNaskhArabic_700Bold,
   Tajawal_500Medium,
   Tajawal_700Bold,
-  AmiriQuran_400Regular,
+};
+
+export const FONT_ASSETS = {
+  ...CORE_FONT_ASSETS,
+  ...EXTRA_FONT_ASSETS,
 };
 
 export type FontRole = 'ui' | 'display' | 'calligraphy' | 'quran';

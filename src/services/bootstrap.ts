@@ -1,7 +1,7 @@
 import { updatePrayerWidget } from '@/widgets/updateWidget';
 import * as Notifications from 'expo-notifications';
 import { type Href, router } from 'expo-router';
-/** Long-lived background work started once by the root layout. */
+/** Long-lived background work started once by the root layout (yields initial UI frame). */
 import NetInfo from '@react-native-community/netinfo';
 import { useEffect } from 'react';
 
@@ -15,26 +15,38 @@ import { flushReports } from './reports';
 import { startSync } from './sync';
 import { useNotificationScheduling } from './notifications';
 
+const RESUME_REFRESH_COOLDOWN_MS = 5 * 60_000;
+
 export function useBackgroundServices() {
   useEffect(() => {
-    flushReports().catch(() => {});
-    flushPendingQuizzes().catch(() => {});
-    loadRemoteConfig().catch(() => {});
-    // Published content: on launch, on reconnect and whenever the app comes back to the foreground.
-    const refresh = () => {
+    let lastRefreshAt = 0;
+    const refresh = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastRefreshAt < RESUME_REFRESH_COOLDOWN_MS) return;
+      lastRefreshAt = now;
       useContent.getState().refresh().catch(() => {});
       updatePrayerWidget();
     };
-    refresh();
-    const appState = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+
+    const stopSync = startSync();
+    // Yield initial frame render before firing background network & storage work.
+    const initialTimer = setTimeout(() => {
+      flushReports().catch(() => {});
+      flushPendingQuizzes().catch(() => {});
+      loadRemoteConfig().catch(() => {});
+      refresh(true);
+    }, 350);
+
+    const appState = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refresh(false);
+    });
     const unsub = NetInfo.addEventListener((s) => {
       if (s.isConnected) {
         flushReports().catch(() => {});
         flushPendingQuizzes().catch(() => {});
-        refresh();
+        refresh(false);
       }
     });
-    const stopSync = startSync();
     const notifSub = Notifications.addNotificationResponseReceivedListener((response) => {
       const url = response.notification.request.content.data?.url;
       if (typeof url === 'string' && url.startsWith('/')) {
@@ -42,6 +54,7 @@ export function useBackgroundServices() {
       }
     });
     return () => {
+      clearTimeout(initialTimer);
       appState.remove();
       unsub();
       stopSync();

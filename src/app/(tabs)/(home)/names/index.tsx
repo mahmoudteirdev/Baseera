@@ -4,7 +4,7 @@
  * and favorite toggling.
  */
 import { useMemo, useState } from 'react';
-import { Modal, TextInput, View } from 'react-native';
+import { FlatList, Modal, Platform, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -12,7 +12,7 @@ import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
-import { RoundBackHeader, Screen } from '@/components/layout/Screen';
+import { Column, RoundBackHeader, useTopPad } from '@/components/layout/Screen';
 import { NAMES_OF_ALLAH, type NameOfAllah } from '@/data/namesOfAllahData';
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
@@ -21,6 +21,7 @@ import { useTheme } from '@/theme/theme';
 
 export default function NamesOfAllahScreen() {
   const { t, pc, gc, r } = useTheme();
+  const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const favNames = useApp((s) => s.favNames);
   const toggleFavName = useApp((s) => s.toggleFavName);
@@ -47,8 +48,8 @@ export default function NamesOfAllahScreen() {
     });
   }, [query, selectedCat, favNames]);
 
-  return (
-    <Screen gap={14}>
+  const listHeader = (
+    <View style={{ gap: 14, paddingBottom: 10 }}>
       <RoundBackHeader
         title="أسماء الله الحسنى"
         href="/more"
@@ -134,15 +135,28 @@ export default function NamesOfAllahScreen() {
           عرض {filteredNames.length} من أصل 99 اسمًا
         </Txt>
       </View>
+    </View>
+  );
 
-      {/* Names Grid */}
-      <View style={{ gap: 10 }}>
-        {filteredNames.map((item) => {
+  return (
+    <Column>
+      <FlatList
+        data={filteredNames}
+        keyExtractor={(item) => String(item.id)}
+        ListHeaderComponent={listHeader}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => {
           const isFav = !!favNames?.includes(item.id);
           return (
             <Card
-              key={item.id}
               variant="app"
+              flat
               radius={18}
               pad={14}
               onPress={() => setSelectedName(item)}
@@ -195,8 +209,8 @@ export default function NamesOfAllahScreen() {
               </View>
             </Card>
           );
-        })}
-      </View>
+        }}
+      />
 
       {/* Name Detail Modal */}
       <Modal visible={!!selectedName} transparent animationType="slide" onRequestClose={() => setSelectedName(null)}>
@@ -295,6 +309,6 @@ export default function NamesOfAllahScreen() {
           </View>
         </View>
       </Modal>
-    </Screen>
+    </Column>
   );
 }

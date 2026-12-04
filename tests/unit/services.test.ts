@@ -24,6 +24,7 @@ import { hijriLabel, hijriMonth, shiftMonth, toHijri } from '@/services/hijri';
 import { CITIES, citiesIn, COUNTRIES, normalizeSearch } from '@/services/cities';
 import { TZS } from '@/data/world';
 import { changePassword } from '@/services/auth';
+import { projectFromMakkah } from '@/features/qibla/QiblaMap';
 import { getDeviceInfo } from '@/features/account/DevicesSheet';
 
 describe('qibla', () => {
@@ -365,5 +366,14 @@ describe('Quran Juz ayah enumeration & offline reciter coverage', () => {
     expect(q[147].id).toBe('ayah:2:141');
     expect(q[7].artist).toBe('ماهر المعيقلي');
     expect(q[7].meta).toEqual({ surah: 2, ayah: 1, juz: 1 });
+  });
+
+  it('projects Qibla coordinates identically without runtime geo dependencies', () => {
+    const [mx, my] = projectFromMakkah(39.8262, 21.4225);
+    expect(mx).toBeCloseTo(195, 3);
+    expect(my).toBeCloseTo(195, 3);
+    const [cx, cy] = projectFromMakkah(31.2357, 30.0444);
+    expect(cx).toBeLessThan(195); // Cairo is west of Makkah
+    expect(cy).toBeLessThan(195); // Cairo is north of Makkah
   });
 });

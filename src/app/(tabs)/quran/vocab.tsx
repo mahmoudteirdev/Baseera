@@ -2,7 +2,7 @@
  * مفردات وغريب القرآن الكريم — بيان معاني الكلمات المركزية بأدلتها وتفاسيرها ووجه الاستدلال.
  */
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
@@ -11,7 +11,7 @@ import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EmptyState, EvidenceActions, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
-import { BackLink, Lead, Screen, Title } from '@/components/layout/Screen';
+import { BackLink, Column, Lead, Title, useTopPad } from '@/components/layout/Screen';
 import { type QuranVocabItem } from '@/data/content';
 import { DEFAULT_VOCAB } from '@/data/defaults';
 import { ICON } from '@/data/structural';
@@ -24,6 +24,7 @@ const CATS = ['الكل', 'العقيدة', 'الأحكام', 'العقيدة و
 
 export default function QuranVocab() {
   const { t, r } = useTheme();
+  const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const [cat, setCat] = useState('الكل');
   const [q, setQ] = useState('');
@@ -51,8 +52,8 @@ export default function QuranVocab() {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  return (
-    <Screen gap={14}>
+  const listHeader = (
+    <View style={{ gap: 14, paddingBottom: 12 }}>
       <BackLink label="القرآن الكريم" href="/quran" />
       <Title>مفردات وغريب القرآن</Title>
       <Lead>بيان معاني الكلمات والمفاهيم القرآنية المركزية بالآيات المحكمة، والتفاسير المعتمدة، ووجه الاستدلال، وأقوال أئمة السلف.</Lead>
@@ -106,22 +107,33 @@ export default function QuranVocab() {
           {filtered.length} مفردة قرآنية محررة وموثقة
         </Txt>
       </View>
+    </View>
+  );
 
-      {!filtered.length ? (
-        <EmptyState>لا توجد نتائج مطابقة لبحثك في المفردات القرآنية.</EmptyState>
-      ) : null}
-
-      {/* Cards */}
-      {filtered.map((item) => (
-        <VocabCard
-          key={item.id}
-          item={item}
-          isExpanded={expanded[item.id] ?? true}
-          onToggle={() => toggleExpand(item.id)}
-          onFlash={flash}
-        />
-      ))}
-    </Screen>
+  return (
+    <Column>
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={<EmptyState>لا توجد نتائج مطابقة لبحثك في المفردات القرآنية.</EmptyState>}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        initialNumToRender={5}
+        maxToRenderPerBatch={4}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => (
+          <VocabCard
+            item={item}
+            isExpanded={!!expanded[item.id]}
+            onToggle={() => toggleExpand(item.id)}
+            onFlash={flash}
+          />
+        )}
+      />
+    </Column>
   );
 }
 
@@ -148,7 +160,7 @@ function VocabCard({
   };
 
   return (
-    <Card variant="app" radius={22} pad={18} style={{ gap: 14, overflow: 'hidden' }}>
+    <Card variant="app" flat radius={22} pad={18} style={{ gap: 14, overflow: 'hidden' }}>
       {/* Target for image export (Clean without buttons) */}
       <View ref={cardRef} collapsable={false} style={{ gap: 12, backgroundColor: t.card }}>
         {/* Header: Word & Category */}

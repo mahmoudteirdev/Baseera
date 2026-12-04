@@ -1,4 +1,4 @@
-import { useFonts } from 'expo-font';
+import { loadAsync, useFonts } from 'expo-font';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,7 +15,7 @@ import { useBackgroundServices } from '@/services/bootstrap';
 import { useApp } from '@/state/app-store';
 import { useConfig } from '@/state/config-store';
 import { useContent } from '@/state/content-store';
-import { FONT_ASSETS } from '@/theme/fonts';
+import { CORE_FONT_ASSETS, EXTRA_FONT_ASSETS } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -64,7 +64,7 @@ function Shell() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const [fontsLoaded, fontError] = useFonts(CORE_FONT_ASSETS);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -74,7 +74,13 @@ export default function RootLayout() {
 
   const ready = (fontsLoaded || !!fontError) && (hydrated || Platform.OS === 'web');
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    if (Platform.OS === 'web') return;
+    const timer = setTimeout(() => {
+      loadAsync(EXTRA_FONT_ASSETS).catch(() => {});
+    }, 50);
+    return () => clearTimeout(timer);
   }, [ready]);
 
   if (!ready && Platform.OS !== 'web') return null;

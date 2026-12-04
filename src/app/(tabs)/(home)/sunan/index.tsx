@@ -2,7 +2,7 @@
  * السنن النبوية اليومية — Prophetic Sunan, 12 Rawatib tracker, and daily habits checklist.
  */
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { FlatList, Platform, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -11,7 +11,7 @@ import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
-import { RoundBackHeader, Screen } from '@/components/layout/Screen';
+import { Column, RoundBackHeader, useTopPad } from '@/components/layout/Screen';
 import { SUNAN_CATEGORIES, SUNAN_LIST } from '@/data/sunanData';
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
@@ -21,6 +21,7 @@ import { dayKey } from '@/utils/date';
 
 export default function SunanScreen() {
   const { t, pc, gc, r, dark } = useTheme();
+  const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const sunanDoneToday = useApp((s) => s.sunanDone?.[dayKey()]) ?? {};
   const toggleSunan = useApp((s) => s.toggleSunan);
@@ -37,8 +38,8 @@ export default function SunanScreen() {
 
   const pctRawatib = Math.min(100, Math.round((rawatibDoneCount / 12) * 100));
 
-  return (
-    <Screen gap={16}>
+  const listHeader = (
+    <View style={{ gap: 16, paddingBottom: 12 }}>
       <RoundBackHeader
         title="السنن النبوية"
         href="/more"
@@ -142,15 +143,27 @@ export default function SunanScreen() {
           );
         })}
       </ScrollView>
+    </View>
+  );
 
-      {/* Sunan Checklist */}
-      <View style={{ gap: 10 }}>
-        {filteredSunan.map((item) => {
+  return (
+    <Column>
+      <FlatList
+        data={filteredSunan}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={listHeader}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+        initialNumToRender={6}
+        maxToRenderPerBatch={5}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        renderItem={({ item }) => {
           const done = !!sunanDoneToday[item.id];
           return (
             <Card
-              key={item.id}
               variant="app"
+              flat
               radius={18}
               pad={14}
               style={{ gap: 10 }}>
@@ -222,8 +235,8 @@ export default function SunanScreen() {
               />
             </Card>
           );
-        })}
-      </View>
-    </Screen>
+        }}
+      />
+    </Column>
   );
 }

@@ -1,15 +1,18 @@
-/** قبلة الصلاة — البوصلة الواقعية المكبرة والخريطة التفاعلية. */
-import { useState } from 'react';
-import { View } from 'react-native';
+/** قبلة الصلاة — البوصلة الواقعية المكبرة والخريطة التفاعلية (تحميل كسول للخريطة). */
+import { lazy, Suspense, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 import { Segmented } from '@/components/core/parts';
 import { RoundBackHeader, Screen } from '@/components/layout/Screen';
-import { QiblaMap } from '@/features/qibla/QiblaMap';
 import { RealisticQiblaCompass } from '@/features/qibla/RealisticQiblaCompass';
+import { useTheme } from '@/theme/theme';
+
+const LazyQiblaMap = lazy(() => import('@/features/qibla/QiblaMap').then((m) => ({ default: m.QiblaMap })));
 
 type QiblaTab = 'compass' | 'map';
 
 export default function QiblaScreen() {
+  const { pc } = useTheme();
   const [tab, setTab] = useState<QiblaTab>('compass');
 
   return (
@@ -30,7 +33,14 @@ export default function QiblaScreen() {
           <RealisticQiblaCompass size={310} />
         </View>
       ) : (
-        <QiblaMap />
+        <Suspense
+          fallback={
+            <View style={{ paddingVertical: 64, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={pc} />
+            </View>
+          }>
+          <LazyQiblaMap />
+        </Suspense>
       )}
     </Screen>
   );

@@ -2,16 +2,16 @@
  * Ornament — «مربعان متداخلان (نجمة ثمانية) + شبكة معيّنات 45° بخط 1px كل 22–26px» (HANDOFF §3).
  * Opacity follows the app's ornament level (بلا / هادئة / غنية).
  */
+import { memo, useId } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
-import { useId } from 'react';
 
 import { edge } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 import type { Mutable } from '@/utils/types';
 
 /** Rotated square outline used in hero card corners. Positions are physical (LTR) like the CSS. */
-export function CornerDiamond({
+export const CornerDiamond = memo(function CornerDiamond({
   size,
   left,
   top,
@@ -44,10 +44,10 @@ export function CornerDiamond({
   if (top !== undefined) s.top = top;
   if (bottom !== undefined) s.bottom = bottom;
   return <View pointerEvents="none" style={s} />;
-}
+});
 
 /** 45° / −45° lattice of 1px lines (repeating-linear-gradient in the prototype). */
-export function Lattice({ opacity, spacing = 26, color, strokeWidth = 1 }: { opacity?: number; spacing?: number; color?: string; strokeWidth?: number }) {
+export const Lattice = memo(function Lattice({ opacity, spacing = 26, color, strokeWidth = 1 }: { opacity?: number; spacing?: number; color?: string; strokeWidth?: number }) {
   const { patOp, gc } = useTheme();
   const id = useId().replace(/[:]/g, '');
   const op = opacity ?? patOp;
@@ -66,13 +66,13 @@ export function Lattice({ opacity, spacing = 26, color, strokeWidth = 1 }: { opa
       </Svg>
     </View>
   );
-}
+});
 
 /**
  * Logo — eight-point star (two squares) with crescent, built from the welcome-screen geometry
  * (132px box). `size` scales it uniformly. Drawn LTR so the crescent faces the same way as the design.
  */
-export function Logo({ size = 132, pc, gc, ivory = '#FAF8F2' }: { size?: number; pc: string; gc: string; ivory?: string }) {
+export const Logo = memo(function Logo({ size = 132, pc, gc, ivory = '#FAF8F2' }: { size?: number; pc: string; gc: string; ivory?: string }) {
   const k = size / 132;
   const sq = (x: number, s: number, bg: string, rot: boolean, key: string) => (
     <View
@@ -106,10 +106,10 @@ export function Logo({ size = 132, pc, gc, ivory = '#FAF8F2' }: { size?: number;
       <View style={{ position: 'absolute', left: 78 * k, top: 52 * k, width: 10 * k, height: 10 * k, backgroundColor: gc, transform: [{ rotate: '45deg' }] }} />
     </View>
   );
-}
+});
 
 /** Large welcome ornament: two squares + two circles in gold at low opacity. */
-export function WelcomeOrnament({ opacity, gc }: { opacity: number; gc: string }) {
+export const WelcomeOrnament = memo(function WelcomeOrnament({ opacity, gc }: { opacity: number; gc: string }) {
   if (!opacity) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: -120, left: -120, width: 640, height: 640, opacity, direction: 'ltr' }}>
@@ -119,4 +119,4 @@ export function WelcomeOrnament({ opacity, gc }: { opacity: number; gc: string }
       <View style={{ position: 'absolute', top: 20, left: 20, right: 20, bottom: 20, borderWidth: 1, borderColor: gc, borderRadius: 300 }} />
     </View>
   );
-}
+});

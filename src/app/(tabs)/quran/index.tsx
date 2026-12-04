@@ -1,7 +1,7 @@
 /** القرآن الكريم — `s.quran`: continue card, tajweed, tabs السور / العلامات / الحفظ, 114 surahs. */
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, TextInput, View } from 'react-native';
 
 import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Card } from '@/components/core/Card';
@@ -613,8 +613,10 @@ export default function Quran() {
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 20 }}
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
-        initialNumToRender={14}
-        windowSize={7}
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
         renderItem={({ item }) => {
           if ('juz' in item) {
             const juzReciters = downloadedRecitersForJuz(downloads, item.juz);
@@ -624,6 +626,7 @@ export default function Quran() {
             return (
               <Card
                 variant="app"
+                flat
                 radius={18}
                 pad={0}
                 style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -713,7 +716,7 @@ export default function Quran() {
           const firstCov = activeCov ?? surahCovs[0];
           const reciterLabel = formatDownloadedReciters(surahCovs.map((c) => c.reciterId));
           return (
-            <Card variant="app" radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Card variant="app" flat radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Diamond n={s.n} color={gc} />
               <Press
                 onPress={() =>

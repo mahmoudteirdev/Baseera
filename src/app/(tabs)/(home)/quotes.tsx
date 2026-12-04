@@ -1,6 +1,6 @@
 /** أقوال العلماء — `s.quotes`: quote of the day (verified only), category filter, verified / pending cards. */
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import { FlatList, Platform, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
@@ -8,7 +8,7 @@ import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EmptyState, EvidenceActions, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
-import { BackLink, Lead, Note, Screen, Title } from '@/components/layout/Screen';
+import { BackLink, Column, Lead, Note, Title, useTopPad } from '@/components/layout/Screen';
 import { isVerifiedQuote, type Quote } from '@/data/content';
 import { useContent } from '@/state/content-store';
 import { shareCard } from '@/services/share';
@@ -20,6 +20,7 @@ const CATS = ['الكل', 'العقيدة', 'الفقه', 'التفسير', 'ا�
 
 export default function Quotes() {
   const { t, pc, gc, r } = useTheme();
+  const top = useTopPad();
   const [cat, setCat] = useState('الكل');
   const saved = useApp((s) => s.savedQ);
   const toggleSaved = useApp((s) => s.toggleSavedQuote);
@@ -57,8 +58,8 @@ export default function Quotes() {
     else if (res === 'unavailable') flash('المشاركة غير متاحة على هذا الجهاز');
   };
 
-  return (
-    <Screen gap={14}>
+  const listHeader = (
+    <View style={{ gap: 14, paddingBottom: 12 }}>
       <BackLink label="الرئيسية" href="/" />
       <Title>أقوال العلماء</Title>
       <Lead>أقوال مختارة من كتب أهل العلم، تُنشر بعد التحقق من النص ونسبته وموضعه في الكتاب.</Lead>
@@ -122,87 +123,109 @@ export default function Quotes() {
           <Chip key={c} label={c} outline active={cat === c} onPress={() => setCat(c)} height={40} fontSize={16} />
         ))}
       </ScrollView>
-      {!list.length ? <EmptyState>{cat === 'الكل' ? 'لا توجد أقوال منشورة بعد. تظهر هنا بعد توثيق نصها ونسبتها وموضعها.' : `لا توجد أقوال منشورة في «${cat}» بعد.`}</EmptyState> : null}
-      {list.map((q) => {
-        const on = saved.includes(q.id);
-        const where = `قول · ${q.scholar} · ${q.cat}`;
-        return (
-          <Card key={q.id} variant="app" radius={22} pad={18} style={{ gap: 12, overflow: 'hidden' }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <Txt font="display" size={58} color={gc} style={{ height: 30, lineHeight: 62 }}>
-                “
+    </View>
+  );
+
+  return (
+    <Column>
+      <FlatList
+        data={list}
+        keyExtractor={(q) => q.id}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={
+          <EmptyState>{cat === 'الكل' ? 'لا توجد أقوال منشورة بعد. تظهر هنا بعد توثيق نصها ونسبتها وموضعها.' : `لا توجد أقوال منشورة في «${cat}» بعد.`}</EmptyState>
+        }
+        ListFooterComponent={
+          <View style={{ paddingTop: 12 }}>
+            <Note>لا تُعرض أقوال إلا مع اسم القائل والكتاب والجزء والصفحة.</Note>
+          </View>
+        }
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        initialNumToRender={6}
+        maxToRenderPerBatch={5}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
+        renderItem={({ item: q }) => {
+          const on = saved.includes(q.id);
+          const where = `قول · ${q.scholar} · ${q.cat}`;
+          return (
+            <Card variant="app" flat radius={22} pad={18} style={{ gap: 12, overflow: 'hidden' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Txt font="display" size={58} color={gc} style={{ height: 30, lineHeight: 62 }}>
+                  “
+                </Txt>
+                <Pill label="موثّق" bg={t.soft} fg={t.primary} size={13} />
+              </View>
+              <Txt font="display" size={23} lh={2}>
+                {q.text}
               </Txt>
-              <Pill label="موثّق" bg={t.soft} fg={t.primary} size={13} />
-            </View>
-            <Txt font="display" size={23} lh={2}>
-              {q.text}
-            </Txt>
-            <View style={{ gap: 2, borderTopWidth: 1, borderColor: t.line, paddingTop: 10 }}>
-              <Txt size={16} weight={700}>
-                {q.scholar}
-              </Txt>
-              <Txt size={14} color={t.muted}>
-                {q.source}
-              </Txt>
-            </View>
-            {q.explain ? (
-              <View style={{ backgroundColor: t.soft, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 }}>
-                <Txt size={13} color={t.primary} lh={1.7}>
-                  <Txt size={13} weight={700} color={t.primary}>
-                    شرح المسألة:{' '}
+              <View style={{ gap: 2, borderTopWidth: 1, borderColor: t.line, paddingTop: 10 }}>
+                <Txt size={16} weight={700}>
+                  {q.scholar}
+                </Txt>
+                <Txt size={14} color={t.muted}>
+                  {q.source}
+                </Txt>
+              </View>
+              {q.explain ? (
+                <View style={{ backgroundColor: t.soft, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 }}>
+                  <Txt size={13} color={t.primary} lh={1.7}>
+                    <Txt size={13} weight={700} color={t.primary}>
+                      شرح المسألة:{' '}
+                    </Txt>
+                    {q.explain}
                   </Txt>
-                  {q.explain}
-                </Txt>
-              </View>
-            ) : null}
-            {q.wajh ? (
-              <View style={{ backgroundColor: t.goldSoft, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 }}>
-                <Txt size={13} color={t.goldInk} lh={1.7}>
-                  <Txt size={13} weight={700} color={t.goldInk}>
-                    وجه الاستدلال:{' '}
+                </View>
+              ) : null}
+              {q.wajh ? (
+                <View style={{ backgroundColor: t.goldSoft, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 }}>
+                  <Txt size={13} color={t.goldInk} lh={1.7}>
+                    <Txt size={13} weight={700} color={t.goldInk}>
+                      وجه الاستدلال:{' '}
+                    </Txt>
+                    {q.wajh}
                   </Txt>
-                  {q.wajh}
-                </Txt>
+                </View>
+              ) : null}
+              <NotebookSaveButton
+                compact
+                noteText={`«${q.text}»\n\n— ${q.scholar} · ${q.source}${q.explain ? `\nشرح المسألة: ${q.explain}` : ''}${q.wajh ? `\nوجه الاستدلال: ${q.wajh}` : ''}`}
+                itemLabel="القول"
+                style={{ alignSelf: 'flex-start' }}
+              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Pill label={q.cat} bg={t.goldSoft} fg={t.goldInk} />
+                <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                  <EvidenceActions
+                    where={where}
+                    data={{
+                      text: q.text,
+                      source: q.source ?? '',
+                      explain: q.explain,
+                      wajh: q.wajh,
+                      level: 1,
+                      reviewers: ['هيئة التدقيق العلمي'],
+                      reviewedAt: '1448 هـ',
+                    }}
+                    reportLabel="أبلغ"
+                  />
+                </View>
+                <Press
+                  onPress={() => toggleSaved(q.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  label="حفظ القول"
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt size={22} color={on ? gc : t.muted}>
+                    {on ? '★' : '☆'}
+                  </Txt>
+                </Press>
               </View>
-            ) : null}
-            <NotebookSaveButton
-              compact
-              noteText={`«${q.text}»\n\n— ${q.scholar} · ${q.source}${q.explain ? `\nشرح المسألة: ${q.explain}` : ''}${q.wajh ? `\nوجه الاستدلال: ${q.wajh}` : ''}`}
-              itemLabel="القول"
-              style={{ alignSelf: 'flex-start' }}
-            />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Pill label={q.cat} bg={t.goldSoft} fg={t.goldInk} />
-              <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                <EvidenceActions
-                  where={where}
-                  data={{
-                    text: q.text,
-                    source: q.source ?? '',
-                    explain: q.explain,
-                    wajh: q.wajh,
-                    level: 1,
-                    reviewers: ['هيئة التدقيق العلمي'],
-                    reviewedAt: '1448 هـ',
-                  }}
-                  reportLabel="أبلغ"
-                />
-              </View>
-              <Press
-                onPress={() => toggleSaved(q.id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                label="حفظ القول"
-                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt size={22} color={on ? gc : t.muted}>
-                  {on ? '★' : '☆'}
-                </Txt>
-              </Press>
-            </View>
-          </Card>
-        );
-      })}
-      <Note>لا تُعرض أقوال إلا مع اسم القائل والكتاب والجزء والصفحة.</Note>
-    </Screen>
+            </Card>
+          );
+        }}
+      />
+    </Column>
   );
 }

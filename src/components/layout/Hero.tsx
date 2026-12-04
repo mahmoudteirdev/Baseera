@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Press } from '@/components/core/Press';
@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/theme';
 import { CornerDiamond, Lattice } from './Ornament';
 
 /** Green hero card (continue card, profile card, prayer hero…) with corner diamond + lattice. */
-export function Hero({
+export const Hero = memo(function Hero({
   children,
   radius = 24,
   pad = 18,
@@ -50,4 +50,4 @@ export function Hero({
     );
   }
   return <View style={[s, style]}>{inner}</View>;
-}
+});

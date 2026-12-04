@@ -15,7 +15,7 @@ import { ADHKAR, ICON } from '@/data/structural';
 import { DEFAULT_ADHKAR } from '@/data/defaults';
 import { isAdhanAlarmAvailable, isNativeAdhanPlaying, stopNativeAdhan } from '@/services/adhanAlarm';
 import { playQueue, toggle, useAudio } from '@/services/audio';
-import { getMuadhinInfo } from '@/services/muadhin';
+import { getMuadhinInfo, muadhinTrackSource } from '@/services/muadhin';
 import { activePrayerWindow, AUTO_METHOD, isLtrTime, resolveAfterPrayerTarget } from '@/services/prayer';
 import { useContent } from '@/state/content-store';
 import { useAcademy } from '@/features/academy/useAcademy';
@@ -239,8 +239,7 @@ export default function Prayer() {
                     id: adhanTrackId,
                     title: `أذان الصلاة · ${activeMuadhin.name}`,
                     artist: activeMuadhin.place,
-                    uri: activeMuadhin.audioUrl,
-                    source: activeMuadhin.localAsset,
+                    ...muadhinTrackSource(activeMuadhin),
                   },
                 ],
                 0,

@@ -1,14 +1,18 @@
 /**
  * خدمة المؤذنين وصوت الأذان لمواقيت الصلاة — تطبيق بصيرة.
- * تدعم أشهر المؤذنين مع الاستماع المسبق وخاصية الصدوح حتى في الوضع الصامت.
+ * على أندرويد يُشغَّل الصوت مباشرة من `res/raw` دون تكراره في أصول Metro لتقليل حجم الـ APK.
  */
+import { Platform } from 'react-native';
+
+import { MUADHIN_BUNDLED_ASSETS } from './muadhinAssets';
+
 export interface MuadhinInfo {
   id: string;
   name: string;
   place: string;
   audioUrl: string;
-  /** Bundled local MP3 module so Adhan playback works completely offline. */
-  localAsset: number;
+  /** Bundled local MP3 module on iOS/Web (undefined on Android where res/raw is used directly). */
+  localAsset?: number;
   soundName: string;
   isFajrOnly?: boolean;
 }
@@ -19,7 +23,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ علي أحمد ملا',
     place: 'المسجد الحرام بمكة المكرمة (شيخ مؤذني الحرم)',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Makkah.mp3',
-    localAsset: require('../../assets/sounds/adhan_makkah.mp3') as number,
+    localAsset: MUADHIN_BUNDLED_ASSETS.makkah,
     soundName: 'adhan_makkah',
   },
   {
@@ -27,7 +31,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ عبد الباسط عبد الصمد رحمه الله',
     place: 'الأذان المصري الخاشع',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Abed%20Albase6.mp3',
-    localAsset: require('../../assets/sounds/adhan_abdulbasit.mp3') as number,
+    localAsset: MUADHIN_BUNDLED_ASSETS.abdulbasit,
     soundName: 'adhan_abdulbasit',
   },
   {
@@ -35,7 +39,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ مشاري راشد العفاسي',
     place: 'أذان الكويت',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Mishary%20Alafasi.mp3',
-    localAsset: require('../../assets/sounds/adhan_alafasy.mp3') as number,
+    localAsset: MUADHIN_BUNDLED_ASSETS.alafasy,
     soundName: 'adhan_alafasy',
   },
   {
@@ -43,7 +47,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ ناصر القطامي',
     place: 'أذان الرياض',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Nasser%20Alqatami.mp3',
-    localAsset: require('../../assets/sounds/adhan_qatami.mp3') as number,
+    localAsset: MUADHIN_BUNDLED_ASSETS.qatami,
     soundName: 'adhan_qatami',
   },
   {
@@ -51,7 +55,7 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'أذان الفجر (الصلاة خير من النوم)',
     place: 'أذان الفجر بمقام الحجاز · الشيخ مشاري العفاسي',
     audioUrl: 'https://archive.org/download/adhan-call-to-prayer-mishary-rashid-alafasy-fajr-maqam-hijaz-hd-320-kbps-1/Adhan%20(Call%20to%20prayer)%20_%20Mishary%20Rashid%20Alafasy%20_%20Fajr%20_%20Maqam%20Hijaz%20%E1%B4%B4%E1%B4%B0%20(320%20kbps)%20(1).mp3',
-    localAsset: require('../../assets/sounds/adhan_fajr.mp3') as number,
+    localAsset: MUADHIN_BUNDLED_ASSETS.fajr,
     soundName: 'adhan_fajr',
     isFajrOnly: true,
   },
@@ -60,12 +64,20 @@ export const MUADHINS: MuadhinInfo[] = [
     name: 'الشيخ منصور الزهراني',
     place: 'الأذان المكي والنجدي',
     audioUrl: 'https://raw.githubusercontent.com/abodehq/Athan-MP3/master/Sounds/Athan%20Mansoor%20Az-Zahrani.mp3',
-    localAsset: require('../../assets/sounds/adhan_zahrani.mp3') as number,
+    localAsset: MUADHIN_BUNDLED_ASSETS.zahrani,
     soundName: 'adhan_zahrani',
   },
 ];
 
 export const DEFAULT_MUADHIN = MUADHINS[0];
+
+/** Resolve offline Track `{ uri, source }` cleanly per platform (`res/raw` on Android). */
+export function muadhinTrackSource(m: MuadhinInfo): { uri: string; source?: number } {
+  if (Platform.OS === 'android') {
+    return { uri: m.soundName };
+  }
+  return { uri: m.audioUrl, source: m.localAsset };
+}
 
 export function getMuadhinInfo(idOrName?: string | null): MuadhinInfo {
   if (!idOrName) return DEFAULT_MUADHIN;
@@ -76,7 +88,7 @@ export function getMuadhinInfo(idOrName?: string | null): MuadhinInfo {
         m.id.toLowerCase() === q ||
         m.name.toLowerCase() === q ||
         m.name.includes(idOrName) ||
-        idOrName.includes(m.name)
+        idOrName.includes(m.name),
     ) ?? DEFAULT_MUADHIN
   );
 }
