@@ -24,8 +24,12 @@ import { hijriLabel, hijriMonth, shiftMonth, toHijri } from '@/services/hijri';
 import { CITIES, citiesIn, COUNTRIES, normalizeSearch } from '@/services/cities';
 import { TZS } from '@/data/world';
 import { changePassword } from '@/services/auth';
+import { Platform } from 'react-native';
+
 import { projectFromMakkah } from '@/features/qibla/QiblaMap';
 import { getDeviceInfo } from '@/features/account/DevicesSheet';
+import * as adhanAlarm from '@/services/adhanAlarm';
+import { MUADHINS, muadhinTrackSource } from '@/services/muadhin';
 
 describe('qibla', () => {
   // Reference bearings (great-circle, true north) widely published for these cities.
@@ -375,5 +379,33 @@ describe('Quran Juz ayah enumeration & offline reciter coverage', () => {
     const [cx, cy] = projectFromMakkah(31.2357, 30.0444);
     expect(cx).toBeLessThan(195); // Cairo is west of Makkah
     expect(cy).toBeLessThan(195); // Cairo is north of Makkah
+  });
+});
+
+describe('Adhan audio source resolution on Android', () => {
+  const originalOS = Platform.OS;
+
+  afterEach(() => {
+    Platform.OS = originalOS;
+    jest.restoreAllMocks();
+  });
+
+  it('uses canonical android.resource:// URI when native Adhan module provides R.raw ID', () => {
+    Platform.OS = 'android';
+    const spy = jest
+      .spyOn(adhanAlarm, 'getNativeAdhanUri')
+      .mockReturnValue('android.resource://app.baseerah/2131820544');
+
+    const src = muadhinTrackSource(MUADHINS[0]);
+    expect(spy).toHaveBeenCalledWith(MUADHINS[0].soundName);
+    expect(src).toEqual({ uri: 'android.resource://app.baseerah/2131820544' });
+  });
+
+  it('falls back cleanly to audioUrl when native Adhan URI is unavailable (e.g. Expo Go)', () => {
+    Platform.OS = 'android';
+    jest.spyOn(adhanAlarm, 'getNativeAdhanUri').mockReturnValue(null);
+
+    const src = muadhinTrackSource(MUADHINS[0]);
+    expect(src).toEqual({ uri: MUADHINS[0].audioUrl });
   });
 });

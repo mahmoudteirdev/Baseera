@@ -4,7 +4,7 @@
  * مع ضبط الصدوح في الوضع الصامت عبر مجرى المنبه (Alarm Stream).
  */
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Card } from '@/components/core/Card';
@@ -32,6 +32,14 @@ export default function MuadhinSettings() {
 
   const playingId = useAudio((s) => s.queue[s.index]?.id);
   const playing = useAudio((s) => s.playing);
+  const audioError = useAudio((s) => s.error);
+
+  // Surface any Adhan preview playback failure clearly instead of failing silently.
+  useEffect(() => {
+    if (audioError && playingId?.startsWith('adhan_preview:')) {
+      Alert.alert('تعذّر تشغيل معاينة الأذان', audioError);
+    }
+  }, [audioError, playingId]);
 
   // previewing tracked via audio store
 
@@ -53,7 +61,8 @@ export default function MuadhinSettings() {
     if (playingId === trackId && playing) {
       toggle();
     } else {
-      playQueue([
+      void stopNativeAdhan();
+      const ok = playQueue([
         {
           id: trackId,
           title: `أذان الصلاة · ${m.name}`,
@@ -61,6 +70,9 @@ export default function MuadhinSettings() {
           ...muadhinTrackSource(m),
         },
       ]);
+      if (!ok) {
+        Alert.alert('تعذّر تشغيل معاينة الأذان', 'تعذّر تحميل ملف الأذان المحدّد.');
+      }
     }
   };
 
@@ -91,14 +103,21 @@ export default function MuadhinSettings() {
         {isAdhanAlarmAvailable() && (
           <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
             <Press
-              onPress={() => {
+              onPress={async () => {
                 stop();
-                void testNativeAdhan(
+                const started = await testNativeAdhan(
                   currentMuadhin.soundName,
                   `تجربة أذان الصلاة · ${currentMuadhin.name}`,
                   'اسحب الستارة للتحقق من استمرار الصدوح، واضغط «إيقاف الأذان» للإيقاف.',
                 );
-                flash('بدأ الأذان بالخلفية — اسحب الستارة للتجربة');
+                if (started) {
+                  flash('بدأ الأذان بالخلفية — اسحب الستارة للتجربة');
+                } else {
+                  Alert.alert(
+                    'تعذّر تشغيل الأذان',
+                    'تعذّر بدء خدمة الأذان بالخلفية. تأكد من تفعيل أذونات الإشعارات والمنبّه في إعدادات النظام.',
+                  );
+                }
               }}
               label="تجربة الأذان بالخلفية"
               style={{ flex: 1, minHeight: 40, borderRadius: 12, backgroundColor: t.btn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>

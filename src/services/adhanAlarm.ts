@@ -19,6 +19,8 @@ interface NativeAdhanModule {
   testAdhan(soundName: string, title: string, body: string): Promise<boolean>;
   isAdhanPlaying(): Promise<boolean>;
   canScheduleExactAlarms(): Promise<boolean>;
+  getConstants?: () => { resUris?: Record<string, string> };
+  resUris?: Record<string, string>;
 }
 
 const nativeAdhan: NativeAdhanModule | undefined =
@@ -66,5 +68,22 @@ export async function isNativeAdhanPlaying(): Promise<boolean> {
     return await nativeAdhan.isAdhanPlaying();
   } catch {
     return false;
+  }
+}
+
+/**
+ * Resolve the canonical `android.resource://<pkg>/<intResId>` URI for a bundled Adhan raw MP3.
+ * Uses static native R.raw.* IDs exposed via module constants so Media3 never hits resource stripping or name-lookup issues.
+ * Returns null on non-Android platforms or when running without the custom dev/release build (e.g. Expo Go).
+ */
+export function getNativeAdhanUri(soundName: string): string | null {
+  if (Platform.OS !== 'android' || !nativeAdhan) return null;
+  const cleanName = soundName.replace(/\.mp3$/i, '');
+  try {
+    const resUris = nativeAdhan.getConstants?.()?.resUris ?? nativeAdhan.resUris;
+    const uri = resUris?.[cleanName];
+    return typeof uri === 'string' && uri.length > 0 ? uri : null;
+  } catch {
+    return null;
   }
 }

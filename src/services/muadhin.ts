@@ -4,6 +4,7 @@
  */
 import { Platform } from 'react-native';
 
+import { getNativeAdhanUri } from './adhanAlarm';
 import { MUADHIN_BUNDLED_ASSETS } from './muadhinAssets';
 
 export interface MuadhinInfo {
@@ -71,10 +72,10 @@ export const MUADHINS: MuadhinInfo[] = [
 
 export const DEFAULT_MUADHIN = MUADHINS[0];
 
-/** Resolve offline Track `{ uri, source }` cleanly per platform (`res/raw` on Android). */
+/** Resolve offline Track `{ uri, source }` cleanly per platform (`res/raw` numeric URI on Android, online URL fallback in Expo Go). */
 export function muadhinTrackSource(m: MuadhinInfo): { uri: string; source?: number } {
   if (Platform.OS === 'android') {
-    return { uri: m.soundName };
+    return { uri: getNativeAdhanUri(m.soundName) ?? m.audioUrl };
   }
   return { uri: m.audioUrl, source: m.localAsset };
 }

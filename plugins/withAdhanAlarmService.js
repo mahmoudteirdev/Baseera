@@ -137,11 +137,7 @@ class AdhanAlarmService : Service() {
     acquireWakeLock()
     requestAlarmFocus()
 
-    val cleanName = soundName.removeSuffix(".mp3")
-    val resId = resources
-      .getIdentifier(cleanName, "raw", packageName)
-      .takeIf { it != 0 }
-      ?: resources.getIdentifier("adhan_makkah", "raw", packageName)
+    val resId = AdhanResources.resolveIdOrDefault(this, soundName)
 
     if (resId == 0) {
       stopPlayback()
@@ -487,6 +483,14 @@ class AdhanAlarmModule(private val reactContext: ReactApplicationContext) :
     promise.resolve(AdhanAlarmService.isPlaying)
   }
 
+  override fun getConstants(): Map<String, Any> =
+    mapOf("resUris" to AdhanResources.allUris(reactApplicationContext))
+
+  @ReactMethod
+  fun getAdhanResUri(soundName: String, promise: Promise) {
+    promise.resolve(AdhanResources.resolveUri(reactApplicationContext, soundName))
+  }
+
   @ReactMethod
   fun canScheduleExactAlarms(promise: Promise) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -585,7 +589,47 @@ module.exports = function withAdhanAlarmService(config) {
     return cfg;
   });
 
-  // 3. Emit Kotlin native sources + ProGuard keep rules
+// Helper Kotlin file keeping explicit R.raw.* references so R8 shrinkResources never strips Adhan MP3s.
+function buildResourcesKt(pkg) {
+  return `package ${pkg}.adhan
+
+import android.content.Context
+import ${pkg}.R
+
+internal object AdhanResources {
+  private val KNOWN_IDS: Map<String, Int> = mapOf(
+    "adhan_makkah" to R.raw.adhan_makkah,
+    "adhan_abdulbasit" to R.raw.adhan_abdulbasit,
+    "adhan_alafasy" to R.raw.adhan_alafasy,
+    "adhan_qatami" to R.raw.adhan_qatami,
+    "adhan_fajr" to R.raw.adhan_fajr,
+    "adhan_zahrani" to R.raw.adhan_zahrani,
+  )
+
+  fun lookupExactId(context: Context, soundName: String): Int {
+    val cleanName = soundName.removeSuffix(".mp3")
+    return KNOWN_IDS[cleanName]
+      ?: context.resources.getIdentifier(cleanName, "raw", context.packageName)
+  }
+
+  fun resolveIdOrDefault(context: Context, soundName: String): Int =
+    lookupExactId(context, soundName).takeIf { it != 0 } ?: R.raw.adhan_makkah
+
+  fun resolveUri(context: Context, soundName: String): String {
+    val resId = lookupExactId(context, soundName)
+    if (resId == 0) return ""
+    return "android.resource://" + context.packageName + "/" + resId
+  }
+
+  fun allUris(context: Context): Map<String, String> =
+    KNOWN_IDS.mapValues { (_, resId) ->
+      "android.resource://" + context.packageName + "/" + resId
+    }
+}
+`;
+}
+
+// 3. Emit Kotlin native sources + ProGuard/R8 resource keep rules
   config = withDangerousMod(config, [
     'android',
     async (cfg) => {
@@ -601,11 +645,20 @@ module.exports = function withAdhanAlarmService(config) {
         'adhan',
       );
       fs.mkdirSync(targetDir, { recursive: true });
+      fs.writeFileSync(path.join(targetDir, 'AdhanResources.kt'), buildResourcesKt(pkg));
       fs.writeFileSync(path.join(targetDir, 'AdhanAlarmService.kt'), buildServiceKt(pkg));
       fs.writeFileSync(path.join(targetDir, 'AdhanAlarmScheduler.kt'), buildSchedulerKt(pkg));
       fs.writeFileSync(path.join(targetDir, 'AdhanAlarmReceiver.kt'), buildReceiverKt(pkg));
       fs.writeFileSync(path.join(targetDir, 'AdhanAlarmModule.kt'), buildModuleKt(pkg));
       fs.writeFileSync(path.join(targetDir, 'AdhanAlarmPackage.kt'), buildPackageKt(pkg));
+
+      // Guard @raw/adhan_* against R8 resource shrinking during clean CI builds (including notification channels).
+      const rawDir = path.join(cfg.modRequest.platformProjectRoot, 'app', 'src', 'main', 'res', 'raw');
+      fs.mkdirSync(rawDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(rawDir, 'keep.xml'),
+        '<resources xmlns:tools="http://schemas.android.com/tools"\n  tools:keep="@raw/adhan_*"\n  tools:shrinkMode="safe" />\n',
+      );
 
       const proguardFile = path.join(cfg.modRequest.platformProjectRoot, 'app', 'proguard-rules.pro');
       const pgText = fs.existsSync(proguardFile) ? fs.readFileSync(proguardFile, 'utf8') : '';

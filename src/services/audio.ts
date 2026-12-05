@@ -76,9 +76,10 @@ function onStatus(s: AudioStatus) {
   const st = useAudio.getState();
   useAudio.setState({
     playing: s.playing,
-    loading: !s.isLoaded || s.isBuffering,
+    loading: s.error ? false : (!s.isLoaded || s.isBuffering),
     position: s.currentTime,
     duration: s.duration || st.duration,
+    error: s.error ?? (s.playing ? null : st.error),
   });
   if (s.didJustFinish) handleFinish();
 }
@@ -102,11 +103,11 @@ function handleFinish() {
   useAudio.setState({ playing: false, position: 0 });
 }
 
-function loadIndex(i: number, autoplay: boolean) {
+function loadIndex(i: number, autoplay: boolean): boolean {
   const p = ensurePlayer();
   const st = useAudio.getState();
   const tr = st.queue[i];
-  if (!p || !tr) return;
+  if (!p || !tr) return false;
   useAudio.setState({ index: i, repeatLeft: st.repeat, position: 0, duration: 0, loading: true, error: null });
   try {
     p.replace(tr.source ?? { uri: tr.uri });
@@ -129,15 +130,22 @@ function loadIndex(i: number, autoplay: boolean) {
       }
     }
     if (autoplay) p.play();
-  } catch {
-    useAudio.setState({ error: 'تعذّر تشغيل المقطع', loading: false });
+    return true;
+  } catch (err) {
+    const detail = err instanceof Error && err.message ? err.message : '';
+    useAudio.setState({
+      error: detail ? `تعذّر تشغيل المقطع: ${detail}` : 'تعذّر تشغيل المقطع',
+      playing: false,
+      loading: false,
+    });
+    return false;
   }
 }
 
 /** Replace the queue and start at `start`. */
-export function playQueue(queue: Track[], start = 0, opts: { repeat?: number; autoNext?: boolean } = {}) {
+export function playQueue(queue: Track[], start = 0, opts: { repeat?: number; autoNext?: boolean } = {}): boolean {
   useAudio.setState({ queue, repeat: opts.repeat ?? useAudio.getState().repeat, autoNext: opts.autoNext ?? true });
-  loadIndex(start, true);
+  return loadIndex(start, true);
 }
 
 export function currentTrack(): Track | undefined {
