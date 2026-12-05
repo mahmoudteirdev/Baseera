@@ -3,6 +3,7 @@
  * مصممة بنفس لغة وهوية تطبيق بصيرة (Mobile-First, Cards, Emerald & Gold Palette, RTL Native).
  * متضمنة أغلفة الكتب التراثية المذهبة (BookCover)، محرر المحتوى، نشر التحديثات، والاعتماد العلمي.
  */
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, TextInput, View } from 'react-native';
@@ -20,7 +21,15 @@ import { ICON } from '@/data/structural';
 import { BookCover } from '@/features/library/BookCover';
 import { signOut, useSession } from '@/services/auth';
 import { supabase } from '@/services/supabase';
-import { publishRemoteUpdate, type AppUpdateData } from '@/services/updater';
+import { useAppUpdater } from '@/features/updater/useAppUpdater';
+import {
+  CURRENT_APP_VERSION,
+  fetchLatestGitHubRelease,
+  GITHUB_ACTIONS_PAGE,
+  GITHUB_RELEASES_PAGE,
+  isNewerVersion,
+  type AppUpdateData,
+} from '@/services/updater';
 import type { LibraryItem } from '@/state/content-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
@@ -87,14 +96,8 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
   const [editChapters, setEditChapters] = useState<{ title: string; paragraphs: string[] }[]>([]);
   const [savingBook, setSavingBook] = useState(false);
 
-  // App Update State
+  // GitHub Release Monitor State
   const [currentUpdate, setCurrentUpdate] = useState<AppUpdateData | null>(null);
-  const [updateVer, setUpdateVer] = useState('1.2.3');
-  const [updateCode, setUpdateCode] = useState('7');
-  const [updateUrl, setUpdateUrl] = useState('https://yxqdquynlgfbxyultsux.supabase.co/storage/v1/object/public/apks/app-release.apk');
-  const [updateNotes, setUpdateNotes] = useState('• إضافة نظام أغلفة الكتب الإسلامية التراثية المذهبة بحجم 0KB خفيف جداً.\n• إعادة تصميم لوحة التحكم الأصلية للجوال لتكون متناغمة بالكامل مع هوية بصيرة.\n• محرر محتوى تفصيلي لتحرير متون وأبواب المكتبة ونشرها مباشرة.');
-  const [updateMandatory, setUpdateMandatory] = useState(false);
-  const [publishingUpdate, setPublishingUpdate] = useState(false);
 
   const signedInEmail = session?.user?.email;
   const isSuperAdmin = staffRole === 'admin';
@@ -114,24 +117,8 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
         if (booksOnly.length > 0) setLiveBooks(booksOnly);
       }
 
-      const { data: updateContent } = await supabase
-        .from('published_content')
-        .select('data')
-        .eq('slot', 'app_update')
-        .maybeSingle();
-
-      if (updateContent?.data) {
-        const d = updateContent.data as Record<string, unknown>;
-        const upd = ((d.updateInfo as AppUpdateData | undefined) ?? (d as unknown as AppUpdateData));
-        if (upd?.latestVersion) {
-          setCurrentUpdate(upd);
-          setUpdateVer(upd.latestVersion);
-          setUpdateCode(String(upd.latestVersionCode));
-          setUpdateUrl(upd.apkUrl);
-          setUpdateNotes(upd.releaseNotes);
-          setUpdateMandatory(upd.isMandatory);
-        }
-      }
+      const ghRelease = await fetchLatestGitHubRelease();
+      if (ghRelease) setCurrentUpdate(ghRelease);
 
       if (session && staffRole) {
         const { data: contentData } = await supabase.rpc('admin_content');
@@ -168,24 +155,9 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
         if (booksOnly.length > 0) setLiveBooks(booksOnly);
       });
 
-    const p2 = supabase
-      .from('published_content')
-      .select('data')
-      .eq('slot', 'app_update')
-      .maybeSingle()
-      .then(({ data: updateContent }) => {
-        if (!alive || !updateContent?.data) return;
-        const d = updateContent.data as Record<string, unknown>;
-        const upd = ((d.updateInfo as AppUpdateData | undefined) ?? (d as unknown as AppUpdateData));
-        if (upd?.latestVersion) {
-          setCurrentUpdate(upd);
-          setUpdateVer(upd.latestVersion);
-          setUpdateCode(String(upd.latestVersionCode));
-          setUpdateUrl(upd.apkUrl);
-          setUpdateNotes(upd.releaseNotes);
-          setUpdateMandatory(upd.isMandatory);
-        }
-      });
+    const p2 = fetchLatestGitHubRelease().then((ghRelease) => {
+      if (alive && ghRelease) setCurrentUpdate(ghRelease);
+    });
 
     const p3 = supabase.rpc('admin_content').then(({ data: contentData }) => {
       if (!alive || !contentData) return;
@@ -209,36 +181,6 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
       alive = false;
     };
   }, [session, staffRole]);
-
-  const handlePublishUpdate = async () => {
-    if (!updateVer.trim() || !updateUrl.trim()) {
-      flash('يرجى إدخال رقم الإصدار ورابط التحميل');
-      return;
-    }
-
-    setPublishingUpdate(true);
-    try {
-      const res = await publishRemoteUpdate({
-        latestVersion: updateVer.trim(),
-        latestVersionCode: Number(updateCode) || 7,
-        apkUrl: updateUrl.trim(),
-        releaseNotes: updateNotes.trim(),
-        isMandatory: updateMandatory,
-        releasedAt: new Date().toISOString(),
-      });
-
-      if (res.success) {
-        flash('تم نشر التحديث على السيرفر بنجاح! 🚀');
-        loadData();
-      } else {
-        flash(res.error || 'تعذر نشر التحديث، تأكد من الصلاحيات الإدارية');
-      }
-    } catch (e) {
-      flash(e instanceof Error ? e.message : 'خطأ غير متوقع');
-    } finally {
-      setPublishingUpdate(false);
-    }
-  };
 
   // Open Book Editor
   const handleOpenBookEditor = (book: LibraryItem) => {
@@ -751,10 +693,9 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
         </View>
       )}
 
-      {/* ─── TAB 3: APP UPDATES (تحديثات التطبيق) ─── */}
+      {/* ─── TAB 3: APP UPDATES (تحديثات التطبيق من GitHub Releases) ─── */}
       {activeTab === 'updates' && (
         <View style={{ gap: 14 }}>
-          {/* Active Live Update Status */}
           <Card
             variant="app"
             pad={14}
@@ -762,156 +703,59 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
               backgroundColor: t.soft,
               borderColor: pc,
               borderWidth: 1.5,
-              gap: 8,
+              gap: 10,
             }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon d={ICON.sync} size={18} color={pc} />
                 <Txt size={15} weight={700} color={pc}>
-                  الإصدار النشط على السيرفر
+                  أحدث إصدار على GitHub Releases
                 </Txt>
               </View>
               <View style={{ backgroundColor: pc, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
                 <Txt size={11} weight={700} color={t.onPrimary} ltr>
-                  v{currentUpdate?.latestVersion ?? '1.2.3'}
+                  {currentUpdate ? `v${currentUpdate.latestVersion}` : `v${CURRENT_APP_VERSION}`}
                 </Txt>
               </View>
             </View>
 
-            <Txt size={12} color={t.ink} lh={1.6}>
-              {currentUpdate?.releaseNotes ?? 'إصدار مستقر ومحدث مع المتون الكاملة وأغلفة الكتب التراثية.'}
+            <Txt size={12} color={t.muted} ltr>
+              {`المثبّت على جهازك: v${CURRENT_APP_VERSION}${currentUpdate ? ` · الحالة: ${isNewerVersion(currentUpdate.latestVersion, CURRENT_APP_VERSION) ? 'يتوفر تحديث أحدث' : 'أنت على أحدث نسخة ✓'}` : ''}`}
             </Txt>
 
+            {currentUpdate && (
+              <Txt size={12} color={t.ink} lh={1.6}>
+                {currentUpdate.releaseNotes}
+              </Txt>
+            )}
+
             <Txt size={10} color={t.muted} ltr numberOfLines={1}>
-              {currentUpdate?.apkUrl ?? updateUrl}
+              {currentUpdate?.apkUrl ?? GITHUB_RELEASES_PAGE}
             </Txt>
           </Card>
 
-          {/* Publish New Update Form */}
-          <Card variant="app" pad={14} style={{ gap: 12 }}>
-            <Txt size={16} weight={700}>
-              نشر إصدار APK جديد للمستخدمين
+          <Card variant="app" pad={14} style={{ gap: 10 }}>
+            <Txt size={15} weight={700}>
+              إدارة الإصدارات التلقائية عبر GitHub
             </Txt>
-
-            <View style={{ gap: 4 }}>
-              <Txt size={12} weight={600} color={t.muted}>
-                رقم الإصدار (Version String):
-              </Txt>
-              <TextInput
-                style={{
-                  backgroundColor: t.card,
-                  borderWidth: 1,
-                  borderColor: t.line,
-                  borderRadius: 10,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  fontSize: 14,
-                  color: t.ink,
-                  textAlign: 'left',
-                }}
-                value={updateVer}
-                onChangeText={setUpdateVer}
-                placeholder="1.2.3"
-              />
-            </View>
-
-            <View style={{ gap: 4 }}>
-              <Txt size={12} weight={600} color={t.muted}>
-                كود الإصدار الداخلي (Version Code):
-              </Txt>
-              <TextInput
-                style={{
-                  backgroundColor: t.card,
-                  borderWidth: 1,
-                  borderColor: t.line,
-                  borderRadius: 10,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  fontSize: 14,
-                  color: t.ink,
-                  textAlign: 'left',
-                }}
-                value={updateCode}
-                onChangeText={setUpdateCode}
-                keyboardType="numeric"
-                placeholder="7"
-              />
-            </View>
-
-            <View style={{ gap: 4 }}>
-              <Txt size={12} weight={600} color={t.muted}>
-                رابط تحميل ملف الـ APK المباشر (Supabase Storage):
-              </Txt>
-              <TextInput
-                style={{
-                  backgroundColor: t.card,
-                  borderWidth: 1,
-                  borderColor: t.line,
-                  borderRadius: 10,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  fontSize: 12,
-                  color: t.ink,
-                  textAlign: 'left',
-                }}
-                value={updateUrl}
-                onChangeText={setUpdateUrl}
-                placeholder="https://yxqdquynlgfbxyultsux.supabase.co/storage/v1/object/public/apks/app-release.apk"
-              />
-            </View>
-
-            <View style={{ gap: 4 }}>
-              <Txt size={12} weight={600} color={t.muted}>
-                ملحوظات الإصدار والمميزات الجديدة للمستخدم:
-              </Txt>
-              <TextInput
-                style={{
-                  backgroundColor: t.card,
-                  borderWidth: 1,
-                  borderColor: t.line,
-                  borderRadius: 10,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  fontSize: 13,
-                  color: t.ink,
-                  textAlign: 'right',
-                  minHeight: 70,
-                }}
-                multiline
-                value={updateNotes}
-                onChangeText={setUpdateNotes}
-                placeholder="اكتب ما تم إضافته أو إصلاحه في هذا التحديث..."
-              />
-            </View>
-
-            <Press
-              onPress={() => setUpdateMandatory(!updateMandatory)}
-              label="تحديث إجباري"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 }}>
-              <View
-                style={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: 6,
-                  borderWidth: 1.5,
-                  borderColor: updateMandatory ? pc : t.muted,
-                  backgroundColor: updateMandatory ? pc : 'transparent',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                {updateMandatory && <Icon d={ICON.check} size={14} color={t.onPrimary} />}
-              </View>
-              <Txt size={13} weight={600}>
-                فرض التحديث الإجباري (Mandatory Update)
-              </Txt>
-            </Press>
-
+            <Txt size={12.5} color={t.muted} lh={1.7}>
+              تُبنى وتُنشر التحديثات تلقائياً عند تشغيل Workflow البناء أو دفع وسم (v*) على GitHub، ويستقبلها المستخدمون مباشرة بمقارنة الإصدار فقط.
+            </Txt>
             <Button
               variant="primary"
-              onPress={handlePublishUpdate}
-              disabled={publishingUpdate}>
-              {publishingUpdate ? 'جارٍ نشر التحديث...' : 'نشر التحديث فوراً لجميع المستخدمين 🚀'}
+              onPress={() => {
+                useAppUpdater.getState().checkUpdate(false).catch(() => {});
+              }}>
+              فحص التحديثات من GitHub الآن ↻
             </Button>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button variant="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(GITHUB_RELEASES_PAGE)}>
+                صفحة الإصدارات ↗
+              </Button>
+              <Button variant="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(GITHUB_ACTIONS_PAGE)}>
+                بناء Actions ↗
+              </Button>
+            </View>
           </Card>
         </View>
       )}

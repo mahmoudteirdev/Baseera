@@ -85,25 +85,16 @@ jest.mock('expo-file-system', () => {
   };
 });
 
-// Mutable mock supabase handle so each test can configure responses cleanly
-type MockRpcFn = jest.Mock<Promise<{ data: unknown; error: { message: string } | null }>, [string, Record<string, unknown>?]>;
-const mockRpc: MockRpcFn = jest.fn();
-const mockGetSession = jest.fn();
-const mockMaybeSingle = jest.fn();
-
-jest.mock('@/services/supabase', () => ({
-  supabase: {
-    auth: { getSession: (...args: unknown[]) => mockGetSession(...args) },
-    rpc: (fn: string, params?: Record<string, unknown>) => mockRpc(fn, params),
-    from: () => ({
-      select: () => ({
-        eq: () => ({ maybeSingle: () => mockMaybeSingle() }),
-      }),
-    }),
-  },
-}));
-
-import { checkGitHubReleaseUpdate, checkRemoteUpdate, cleanupDownloadedApk, isNewerVersion, publishRemoteUpdate } from '@/services/updater';
+import {
+  checkGitHubReleaseUpdate,
+  checkRemoteUpdate,
+  cleanupDownloadedApk,
+  fetchLatestGitHubRelease,
+  formatReleaseNotes,
+  GITHUB_RELEASES_API,
+  isNewerVersion,
+  versionCodeFromSemver,
+} from '@/services/updater';
 import { downloadVolumeOffline, getEncyclopediaIndex, getVolumeChunk, volumeDownloadId } from '@/services/encyclopedia';
 import { cleanBookLine, cleanBookTitle, consolidateChapters, formatChapterBlocks } from '@/utils/bookFormatter';
 import { normalizeArabicQuran, parseQuickJump, searchQuranAyahs } from '@/features/quran/search';
@@ -118,106 +109,91 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('updater service', () => {
-  it('compares semver strings accurately', () => {
-    expect(isNewerVersion('1.2.6', '1.2.5')).toBe(true);
+describe('updater service (GitHub Releases only)', () => {
+  it('compares semver strings accurately and calculates versionCode', () => {
+    expect(isNewerVersion('1.4.4', '1.4.3')).toBe(true);
     expect(isNewerVersion('v2.0.0', '1.9.9')).toBe(true);
-    expect(isNewerVersion('1.10.0', '1.2.0')).toBe(true);
-    expect(isNewerVersion('1.2.5', '1.2.5')).toBe(false);
-    expect(isNewerVersion('1.2.4', '1.2.5')).toBe(false);
+    expect(isNewerVersion('1.10.0', '1.4.3')).toBe(true);
+    expect(isNewerVersion('1.4.3', '1.4.3')).toBe(false);
+    expect(isNewerVersion('1.2.5', '1.4.3')).toBe(false);
+    expect(versionCodeFromSemver('1.4.3')).toBe(10403);
+    expect(versionCodeFromSemver('v1.2.7')).toBe(10207);
   });
 
-  it('returns remote update when published version exceeds local', async () => {
-    mockMaybeSingle.mockResolvedValueOnce({
-      data: {
-        data: {
-          latestVersion: '1.2.6',
-          latestVersionCode: 10,
-          apkUrl: 'https://example.com/baseera.apk',
-          releaseNotes: 'إصدار جديد',
-          isMandatory: false,
-        },
-      },
-    });
-    const res = await checkRemoteUpdate();
-    expect(res?.latestVersion).toBe('1.2.6');
-    expect(res?.apkUrl).toBe('https://example.com/baseera.apk');
-  });
-
-  it('returns null when remote version matches or is older', async () => {
-    mockMaybeSingle.mockResolvedValueOnce({
-      data: {
-        data: {
-          latestVersion: '1.2.5',
-          latestVersionCode: 9,
-          apkUrl: 'https://example.com/baseera.apk',
-          releaseNotes: '',
-          isMandatory: false,
-        },
-      },
-    });
-    const res = await checkRemoteUpdate();
-    expect(res).toBeNull();
-  });
-
-  it('falls back to GitHub Releases when Supabase has no newer release', async () => {
-    mockMaybeSingle.mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: null });
+  it('fetches newer GitHub Releases APK and strips auto-generated footer notes', async () => {
     global.fetch = jest.fn(async () => ({
       ok: true,
+      status: 200,
       json: async () => ({
-        tag_name: 'v1.2.8',
-        body: '[mandatory]\nإصلاحات مهمة وصوت الأذان الكامل',
+        tag_name: 'v1.4.4',
+        body: '[mandatory]\n• تحسين نظام التحديث المباشر من GitHub\n**Full Changelog**: https://github.com/mahmoudteirdev/Baseera/compare/v1.4.3...v1.4.4',
         draft: false,
         prerelease: false,
-        published_at: '2026-11-25T12:00:00Z',
+        published_at: '2026-12-05T08:00:00Z',
         assets: [
           {
             name: 'baseera-release.apk',
-            browser_download_url: 'https://github.com/mahmoudteirdev/Baseera/releases/download/v1.2.8/baseera-release.apk',
-            size: 52000000,
+            browser_download_url: 'https://github.com/mahmoudteirdev/Baseera/releases/download/v1.4.4/baseera-release.apk',
+            size: 28000000,
           },
         ],
       }),
     })) as unknown as typeof fetch;
 
     const ghOnly = await checkGitHubReleaseUpdate();
-    expect(ghOnly?.latestVersion).toBe('1.2.8');
+    expect(ghOnly?.latestVersion).toBe('1.4.4');
+    expect(ghOnly?.latestVersionCode).toBe(10404);
     expect(ghOnly?.isMandatory).toBe(true);
+    expect(ghOnly?.fileSizeBytes).toBe(28000000);
+    expect(ghOnly?.releaseNotes).not.toContain('Full Changelog');
 
-    const combined = await checkRemoteUpdate();
-    expect(combined?.latestVersion).toBe('1.2.8');
-    expect(combined?.apkUrl).toContain('v1.2.8/baseera-release.apk');
+    const remote = await checkRemoteUpdate();
+    expect(remote?.latestVersion).toBe('1.4.4');
+    expect(remote?.apkUrl).toContain('v1.4.4/baseera-release.apk');
+    expect(global.fetch).toHaveBeenCalledWith(GITHUB_RELEASES_API, expect.any(Object));
   });
 
-  it('rejects publishRemoteUpdate when not signed in', async () => {
-    mockGetSession.mockResolvedValueOnce({ data: { session: null } });
-    const res = await publishRemoteUpdate({
-      latestVersion: '1.2.6',
-      latestVersionCode: 10,
-      apkUrl: 'https://example.com/app.apk',
-      releaseNotes: 'تحديث',
-      isMandatory: false,
-    });
-    expect(res.success).toBe(false);
-    expect(mockRpc).not.toHaveBeenCalled();
+  it('ignores draft, prerelease, and older GitHub Releases', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        tag_name: 'v0.9.5',
+        body: 'إصدار أقدم',
+        draft: false,
+        prerelease: false,
+        assets: [{ name: 'baseera-release.apk', browser_download_url: 'https://example.com/old.apk' }],
+      }),
+    })) as unknown as typeof fetch;
+    expect(await checkRemoteUpdate()).toBeNull();
+
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        tag_name: 'v9.0.0',
+        draft: true,
+        prerelease: false,
+        assets: [{ name: 'baseera-release.apk', browser_download_url: 'https://example.com/draft.apk' }],
+      }),
+    })) as unknown as typeof fetch;
+    expect(await fetchLatestGitHubRelease()).toBeNull();
   });
 
-  it('publishes update through CMS RPC pipeline when signed in', async () => {
-    mockGetSession.mockResolvedValueOnce({ data: { session: { user: { email: 'admin@example.com' } } } });
-    mockRpc
-      .mockResolvedValueOnce({ data: 'draft-123', error: null })
-      .mockResolvedValueOnce({ data: null, error: null })
-      .mockResolvedValueOnce({ data: null, error: null });
+  it('falls back to releases/latest redirect when GitHub API hits 403 rate limit', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 403 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        url: 'https://github.com/mahmoudteirdev/Baseera/releases/tag/v1.4.5',
+      }) as unknown as typeof fetch;
 
-    const res = await publishRemoteUpdate({
-      latestVersion: '1.2.6',
-      latestVersionCode: 10,
-      apkUrl: 'https://example.com/app.apk',
-      releaseNotes: 'تحسينات',
-      isMandatory: false,
-    });
-    expect(res).toEqual({ success: true });
-    expect(mockRpc).toHaveBeenCalledTimes(3);
+    const upd = await checkRemoteUpdate();
+    expect(upd?.latestVersion).toBe('1.4.5');
+    expect(upd?.apkUrl).toBe('https://github.com/mahmoudteirdev/Baseera/releases/download/v1.4.5/baseera-release.apk');
+    expect(formatReleaseNotes(undefined, '1.4.5')).toContain('v1.4.5');
   });
 
   it('cleans up cached APK on Android when present', () => {

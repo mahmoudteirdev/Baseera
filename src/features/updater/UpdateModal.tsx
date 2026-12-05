@@ -30,6 +30,10 @@ export function UpdateModal() {
   if (!modalVisible || !updateData) return null;
 
   const totalMb = totalBytes > 0 ? (totalBytes / (1024 * 1024)).toFixed(1) : null;
+  const assetMb =
+    updateData.fileSizeBytes && updateData.fileSizeBytes > 0
+      ? (updateData.fileSizeBytes / (1024 * 1024)).toFixed(1)
+      : null;
   const downloadedMb = downloadedBytes > 0 ? (downloadedBytes / (1024 * 1024)).toFixed(1) : '0';
   const pct = Math.round(downloadProgress * 100);
 
@@ -118,6 +122,12 @@ export function UpdateModal() {
                 </Txt>
               </View>
             </View>
+
+            {assetMb && (
+              <Txt size={12} color={t.muted} ltr>
+                {`حجم ملف الـ APK على GitHub: ${assetMb} MB`}
+              </Txt>
+            )}
 
             {updateData.isMandatory && (
               <View
