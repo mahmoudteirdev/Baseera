@@ -47,7 +47,7 @@ export function AdhkarCard({ categoryName, item, index, prayerWin, onCount, onRe
             : `${item.text} — عدّ الذكر ${index + 1}: ${current} من ${item.count}`
         }
         accessibilityRole="button"
-        style={{ gap: 10 }}>
+        style={{ gap: 10, paddingTop: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ flex: 1, gap: 6 }}>
             <Txt font="display" size={20} lh={2}>

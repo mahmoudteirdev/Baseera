@@ -36,5 +36,9 @@ html, body { background-color: #FAF8F2; }
 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 input, textarea { font-family: inherit; }
 *:focus:not(:focus-visible) { outline: none; }
+[role="button"]:focus-visible, [role="tab"]:focus-visible, a:focus-visible { outline: 2px solid #145C4B; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) {
+  [role="button"]:focus-visible, [role="tab"]:focus-visible, a:focus-visible { outline-color: #C4A66A; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 `;
