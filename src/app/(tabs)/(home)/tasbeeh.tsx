@@ -283,6 +283,8 @@ export default function TasbeehScreen() {
         variant="app"
         radius={22}
         pad={18}
+        onPress={handleTap}
+        label={`تسبيح: ${selectedPreset.text}`}
         style={{
           alignItems: 'center',
           backgroundColor: t.card,

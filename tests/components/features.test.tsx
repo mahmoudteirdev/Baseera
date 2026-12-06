@@ -100,6 +100,7 @@ import { MobileAdminDashboard } from '@/features/admin/MobileAdminDashboard';
 import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
 import { AudioCover } from '@/features/library/AudioCover';
 import { BookCover } from '@/features/library/BookCover';
+import { AdhkarCard } from '@/features/prayer/AdhkarCard';
 import { downloadVolumeOffline } from '@/services/encyclopedia';
 import type { LibraryItem } from '@/state/content-store';
 import { ThemeProvider } from '@/theme/theme';
@@ -228,5 +229,41 @@ describe('MobileAdminDashboard', () => {
 
     await fireEvent.press(screen.getByText('⚙️ فتح لوحة المراجعة المتقدمة (13 قسماً · Console)'));
     expect(screen.getByText('لوحة Console المتقدمة')).toBeTruthy();
+  });
+});
+
+describe('AdhkarCard', () => {
+  it('increments when tapping the dhikr text itself or counter ring, resets on long press, and ignores footer actions', async () => {
+    const onCount = jest.fn();
+    const onReset = jest.fn();
+    await wrap(
+      <AdhkarCard
+        categoryName="أذكار النوم"
+        index={0}
+        item={{
+          id: 'sleep-1',
+          text: 'بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي',
+          count: 3,
+          source: 'صحيح البخاري',
+          virtue: 'يقال عند النوم',
+          n: 0,
+        }}
+        onCount={onCount}
+        onReset={onReset}
+      />,
+    );
+
+    await fireEvent.press(screen.getByText('بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي'));
+    expect(onCount).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText('0/3'));
+    expect(onCount).toHaveBeenCalledTimes(2);
+
+    await fireEvent.press(screen.getByText('+ دفتر الفوائد'));
+    await fireEvent.press(screen.getByText('اعرف الدليل'));
+    expect(onCount).toHaveBeenCalledTimes(2);
+
+    await fireEvent(screen.getByText('بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي'), 'longPress');
+    expect(onReset).toHaveBeenCalledTimes(1);
   });
 });
