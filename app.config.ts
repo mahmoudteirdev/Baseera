@@ -9,6 +9,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const VARIANT = (process.env.APP_VARIANT ?? 'production') as 'development' | 'staging' | 'production';
 const APP_VERSION = process.env.EXPO_APP_VERSION?.replace(/^v/i, '').split('-')[0] || '1.2.7';
 const APP_VERSION_CODE = Number(process.env.EXPO_ANDROID_VERSION_CODE) || 10207;
+const RAW_BASE_URL = (process.env.EXPO_PUBLIC_BASE_URL ?? '').trim().replace(/\/+$/, '');
+const BASE_URL = RAW_BASE_URL && RAW_BASE_URL !== '/' ? (RAW_BASE_URL.startsWith('/') ? RAW_BASE_URL : `/${RAW_BASE_URL}`) : undefined;
 
 const ID_SUFFIX = VARIANT === 'production' ? '' : `.${VARIANT === 'development' ? 'dev' : 'staging'}`;
 const NAME_SUFFIX = '';
@@ -143,6 +145,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
+    ...(BASE_URL ? { baseUrl: BASE_URL } : {}),
   },
   extra: {
     variant: VARIANT,

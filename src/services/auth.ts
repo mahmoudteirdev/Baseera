@@ -44,7 +44,11 @@ function arabicError(msg: string): string {
   return 'تعذّر إتمام العملية. حاول مرة أخرى.';
 }
 
-const redirectTo = Platform.OS === 'web' ? `${typeof window !== 'undefined' ? window.location.origin : SITE_URL}/auth/sign-in` : 'baseerah://auth/sign-in';
+const basePath = (process.env.EXPO_PUBLIC_BASE_URL ?? '').trim().replace(/\/+$/, '');
+const redirectTo =
+  Platform.OS === 'web'
+    ? `${typeof window !== 'undefined' && window.location?.origin ? `${window.location.origin}${basePath === '/' ? '' : basePath}` : SITE_URL.replace(/\/+$/, '')}/auth/sign-in`
+    : 'baseerah://auth/sign-in';
 
 export async function signIn(email: string, password: string): Promise<Result> {
   if (!supabase) return UNAVAILABLE;
