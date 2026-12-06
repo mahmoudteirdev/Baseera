@@ -56,6 +56,7 @@ import { useOnline } from '@/services/network';
 import { useApp } from '@/state/app-store';
 import { useContent } from '@/state/content-store';
 import { useUi } from '@/state/ui-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 import { TAFSIRS, getTafsirInfo, useAyahTafsir } from '@/services/tafsir';
 import {
@@ -1190,11 +1191,12 @@ export default function Reader() {
     },
     [n, set, setSel, setTab],
   );
+  const { isWebWide, colW } = useLayout();
 
   return (
-    <Column bg={bg}>
+    <Column bg={bg} fullWidth={isWebWide}>
       <StatusBar style={focusMode ? (sepia || !dark ? 'dark' : 'light') : 'light'} hidden={focusMode} />
-      {!focusMode && header}
+      {!focusMode && (isWebWide ? <View style={{ width: '100%', maxWidth: colW, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 12 }}>{header}</View> : header)}
       {focusMode && (
         <Press
           onPress={() => setFocusMode(false)}
@@ -1226,16 +1228,19 @@ export default function Reader() {
         data={!ayahs.length ? [] : isPageMode ? visiblePages : visibleAyahs}
         extraData={`${isPageMode}:${sepia}:${sel}:${hitAyah}:${nowAyah}:${playing}`}
         keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${windowStart + i}`)}
-        style={{ flex: 1 }}
+        style={{ flex: 1, width: '100%' }}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h > 120 && Math.abs(h - listHeight) > 8) setListHeight(h);
         }}
         contentContainerStyle={{
           paddingTop: focusMode ? Math.max(insets.top, 12) + 42 : 10,
-          paddingHorizontal: isPageMode ? 12 : 16,
+          paddingHorizontal: isWebWide ? 32 : isPageMode ? 12 : 16,
           paddingBottom: 24,
           gap: isPageMode ? 0 : 10,
+          width: '100%',
+          maxWidth: isWebWide ? 960 : undefined,
+          alignSelf: 'center',
         }}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 25 }}

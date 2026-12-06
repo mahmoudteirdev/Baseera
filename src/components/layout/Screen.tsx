@@ -14,35 +14,38 @@ import { useTheme } from '@/theme/theme';
 /** Top padding: the prototype reserves 52px for the status bar inside a 390×844 frame. */
 export function useTopPad(extra = 8) {
   const insets = useSafeAreaInsets();
-  const { wide } = useLayout();
+  const { wide, isWebWide } = useLayout();
   const online = useOnline();
   const pathname = usePathname();
+  // On wide web, the top website navbar already provides breathing room.
+  if (isWebWide) return Math.max(extra + 14, 24);
   // OfflineBanner renders above the stack and absorbs the status-bar inset on network-dependent routes.
   if (!online && !isOfflineCapableRoute(pathname)) return Math.max(extra + 4, 12);
   return Math.max(insets.top + extra, wide ? 36 : 24);
 }
 
 /**
- * Centred content column. On tablets/desktop the prototype keeps a 620/700px column with
- * inline borders next to the side rail; on phones it is full width.
+ * Centred content column on native tablets/desktop. On web it stretches seamlessly edge-to-edge
+ * with zero vertical borders so scrollbars live at the browser edge while content remains readable.
  */
 export function Column({ children, bg, outerBg, fullWidth, style }: { children: ReactNode; bg?: string; outerBg?: string; fullWidth?: boolean; style?: StyleProp<ViewStyle> }) {
   const { t } = useTheme();
-  const { wide, colW } = useLayout();
-  const constrained = wide && !fullWidth;
+  const { wide, isWeb, isWebWide, colW } = useLayout();
+  const constrained = wide && !fullWidth && !isWebWide;
+  const desktopFlatConstrain = isWebWide && !fullWidth;
   return (
-    <View style={{ flex: 1, backgroundColor: outerBg ?? t.bg, alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: outerBg ?? (isWeb ? bg ?? t.bg : t.bg), alignItems: fullWidth ? 'stretch' : 'center' }}>
       <View
         style={[
           {
             flex: 1,
             width: '100%',
-            maxWidth: constrained ? colW : undefined,
+            maxWidth: constrained || desktopFlatConstrain ? colW : undefined,
             backgroundColor: bg ?? t.bg,
             borderStartWidth: constrained ? 1 : 0,
             borderEndWidth: constrained ? 1 : 0,
             borderColor: t.line,
-            overflow: 'hidden',
+            overflow: isWeb ? 'visible' : 'hidden',
           },
           style,
         ]}>
@@ -50,6 +53,37 @@ export function Column({ children, bg, outerBg, fullWidth, style }: { children: 
       </View>
     </View>
   );
+}
+
+/**
+ * Responsive multi-column grid on wide web viewports (`>= 768px` / `1180px`), rendering as a
+ * single vertical stack on mobile native and narrow viewports.
+ */
+export function WebGrid({
+  children,
+  cols = 2,
+  tabletCols,
+  gap = 14,
+  style,
+}: {
+  children: ReactNode;
+  cols?: number;
+  tabletCols?: number;
+  gap?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { isWebWide, isWebDesktop } = useLayout();
+  const activeCols = isWebDesktop ? cols : isWebWide ? (tabletCols ?? Math.min(cols, 2)) : 1;
+  if (!isWebWide || activeCols <= 1) {
+    return <View style={[{ gap }, style]}>{children}</View>;
+  }
+  const webGridStyle = {
+    display: 'grid',
+    gridTemplateColumns: `repeat(${activeCols}, minmax(0, 1fr))`,
+    gap,
+    alignItems: 'stretch',
+  } as unknown as ViewStyle;
+  return <View style={[webGridStyle, style]}>{children}</View>;
 }
 
 export interface ScreenProps {
@@ -89,12 +123,15 @@ function assignScrollRef(
 export function Screen({ children, header, footer, gap = 16, padH = 20, padBottom = 20, noTopPad, bg, scroll = true, contentStyle, overlay, keyboard, onScroll, onContentSizeChange, scrollRef }: ScreenProps) {
   const top = useTopPad();
   const { scale, lhBody, lhBook } = useTheme();
+  const { isWebWide, colW } = useLayout();
   const internalScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const scrollYRef = useRef(0);
   const contentHRef = useRef(0);
   const viewportHRef = useRef(0);
   const pendingScaleRatioRef = useRef<number | null>(null);
   const prevTypographyRef = useRef({ scale, lhBody, lhBook });
+  const effectivePadH = isWebWide ? Math.max(padH, 32) : padH;
+  const webContentBox: ViewStyle | null = isWebWide ? { width: '100%', maxWidth: colW, alignSelf: 'center' } : null;
 
   useEffect(() => {
     const prev = prevTypographyRef.current;
@@ -112,8 +149,8 @@ export function Screen({ children, header, footer, gap = 16, padH = 20, padBotto
         internalScrollRef.current = node;
         assignScrollRef(scrollRef, node);
       }}
-      style={{ flex: 1 }}
-      contentContainerStyle={[{ paddingTop: noTopPad ? 16 : top, paddingHorizontal: padH, paddingBottom: padBottom, gap }, contentStyle]}
+      style={{ flex: 1, width: '100%' }}
+      contentContainerStyle={[{ paddingTop: noTopPad ? 16 : top, paddingHorizontal: effectivePadH, paddingBottom: isWebWide ? Math.max(padBottom, 40) : padBottom, gap }, webContentBox, contentStyle]}
       keyboardShouldPersistTaps="handled"
       onScroll={(e) => {
         const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
@@ -142,17 +179,17 @@ export function Screen({ children, header, footer, gap = 16, padH = 20, padBotto
       {children}
     </ScrollView>
   ) : (
-    <View style={[{ flex: 1, paddingTop: noTopPad ? 0 : top, paddingHorizontal: padH, paddingBottom: padBottom, gap }, contentStyle]}>{children}</View>
+    <View style={[{ flex: 1, paddingTop: noTopPad ? 0 : top, paddingHorizontal: effectivePadH, paddingBottom: padBottom, gap }, webContentBox, contentStyle]}>{children}</View>
   );
   const inner = (
     <>
-      {header}
+      {header && isWebWide ? <View style={webContentBox}>{header}</View> : header}
       {body}
-      {footer}
+      {footer && isWebWide ? <View style={webContentBox}>{footer}</View> : footer}
     </>
   );
   return (
-    <Column bg={bg}>
+    <Column bg={bg} fullWidth={isWebWide}>
       {keyboard ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {inner}

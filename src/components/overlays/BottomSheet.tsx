@@ -3,6 +3,7 @@ import { BackHandler, Platform, Pressable, ScrollView, View } from 'react-native
 import Animated, { Easing, FadeIn, Keyframe } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
 /** `bsUp .25s ease-out`: translateY(40px) + fade → rest. */
@@ -28,6 +29,7 @@ export interface BottomSheetProps {
  */
 export function BottomSheet({ visible, onClose, children, maxHeight = 0.9, label, z = 30, scrim = 'rgba(10,24,21,0.5)' }: BottomSheetProps) {
   const { t, reduceMotion } = useTheme();
+  const { isWebWide } = useLayout();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export function BottomSheet({ visible, onClose, children, maxHeight = 0.9, label
 
   if (!visible) return null;
   return (
-    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: z }} pointerEvents="box-none">
+    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: z, ...(isWebWide ? { justifyContent: 'center', alignItems: 'center', padding: 24 } : null) }} pointerEvents="box-none">
       <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: scrim }}>
         <Pressable accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
@@ -61,26 +63,40 @@ export function BottomSheet({ visible, onClose, children, maxHeight = 0.9, label
         aria-modal
         accessibilityLabel={label}
         role="dialog"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          alignSelf: 'center',
-          marginHorizontal: 'auto',
-          width: '100%',
-          maxWidth: 720,
-          maxHeight: `${maxHeight * 100}%`,
-          backgroundColor: t.card,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: 'hidden',
-        }}>
+        style={
+          isWebWide
+            ? {
+                width: '100%',
+                maxWidth: 620,
+                maxHeight: '85%',
+                backgroundColor: t.card,
+                borderRadius: 24,
+                borderWidth: 1,
+                borderColor: t.line,
+                overflow: 'hidden',
+                boxShadow: '0px 18px 48px rgba(10,24,21,0.28)',
+              }
+            : {
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                alignSelf: 'center',
+                marginHorizontal: 'auto',
+                width: '100%',
+                maxWidth: 720,
+                maxHeight: `${maxHeight * 100}%`,
+                backgroundColor: t.card,
+                borderTopLeftRadius: 28,
+                borderTopRightRadius: 28,
+                overflow: 'hidden',
+              }
+        }>
         <ScrollView
           bounces={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: 10, paddingHorizontal: 20, paddingBottom: 24 + insets.bottom, gap: 12 }}>
-          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 9, backgroundColor: t.line }} />
+          contentContainerStyle={{ paddingTop: isWebWide ? 22 : 10, paddingHorizontal: isWebWide ? 24 : 20, paddingBottom: (isWebWide ? 24 : 24 + insets.bottom), gap: 12 }}>
+          {!isWebWide && <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 9, backgroundColor: t.line }} />}
           {children}
         </ScrollView>
       </Animated.View>

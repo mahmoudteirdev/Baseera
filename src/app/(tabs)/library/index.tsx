@@ -11,7 +11,7 @@ import { EmptyState, Skeleton } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
-import { Note, Screen, Title } from '@/components/layout/Screen';
+import { Note, Screen, Title, WebGrid } from '@/components/layout/Screen';
 import { AUDIO_CATEGORIES, BOOK_CATEGORIES, DOWNLOAD_QUOTA_MB, ICON } from '@/data/structural';
 import { BookCover } from '@/features/library/BookCover';
 import { FolderCover } from '@/features/library/FolderCover';
@@ -137,28 +137,31 @@ export default function Library() {
               <Icon d={ICON.forward} size={18} color={t.muted} sw={2.2} directional />
             </Card>
           )}
-          {hits.map((x) => (
-            <Card key={x.id} variant="app" radius={16} pad={0} onPress={() => router.push(x.kind === 'book' ? `/book/${x.id}` : `/player/${x.id}`)} label={x.title} style={{ paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}>
-              <Txt size={16} weight={600}>
-                {x.title}
-              </Txt>
-              <Txt size={14} color={t.muted}>
-                {x.category}
-              </Txt>
-            </Card>
-          ))}
+          {!!hits.length && (
+            <WebGrid cols={2} gap={12}>
+              {hits.map((x) => (
+                <Card key={x.id} variant="app" radius={16} pad={0} onPress={() => router.push(x.kind === 'book' ? `/book/${x.id}` : `/player/${x.id}`)} label={x.title} style={{ paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}>
+                  <Txt size={16} weight={600}>
+                    {x.title}
+                  </Txt>
+                  <Txt size={14} color={t.muted}>
+                    {x.category}
+                  </Txt>
+                </Card>
+              ))}
+            </WebGrid>
+          )}
           {!!qq && !shown.length && !hits.length && <EmptyState>لا نتائج لـ «{qq}». جرّب كلمة أخرى أو تصفّح التصنيفات.</EmptyState>}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>
+          <WebGrid cols={4} tabletCols={3} gap={18}>
             {shown.map((c) => (
-              <View key={c.name} style={{ width: '47%', flexGrow: 1 }}>
-                <FolderCover
-                  name={c.name}
-                  count={c.n ? `${c.n} ${tab === 'books' ? 'كتب' : 'تسجيلات'}` : 'بانتظار التوثيق'}
-                  onPress={() => router.navigate(`/library/folder/${folderId(tab === 'books' ? 'books' : 'audio', c.i)}`)}
-                />
-              </View>
+              <FolderCover
+                key={c.name}
+                name={c.name}
+                count={c.n ? `${c.n} ${tab === 'books' ? 'كتب' : 'تسجيلات'}` : 'بانتظار التوثيق'}
+                onPress={() => router.navigate(`/library/folder/${folderId(tab === 'books' ? 'books' : 'audio', c.i)}`)}
+              />
             ))}
-          </View>
+          </WebGrid>
         </>
       )}
       <Note>المكتبة والصوتيات مجانية للجميع. لا تُعرض كتب أو تسجيلات إلا بعد توثيق مصدرها.</Note>

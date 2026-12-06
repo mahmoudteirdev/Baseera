@@ -10,7 +10,7 @@ import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
-import { BackLink, Screen } from '@/components/layout/Screen';
+import { BackLink, Screen, WebGrid } from '@/components/layout/Screen';
 import { ADHKAR, ICON } from '@/data/structural';
 import { DEFAULT_ADHKAR } from '@/data/defaults';
 import { isAdhanAlarmAvailable, isNativeAdhanPlaying, stopNativeAdhan } from '@/services/adhanAlarm';
@@ -110,62 +110,93 @@ export default function Prayer() {
       {!pr.hasLocation || !pr.next || !pr.times ? (
         <NeedLocationCard onPickCity={() => setPick(true)} />
       ) : (
-        <>
-          <Hero radius={24} pad={20} gap={8} diamond={{ size: 140, left: -40, top: -40, color: 'rgba(196,166,106,.5)' }} lattice={false}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Txt size={14} weight={600} color={gc}>
-                الصلاة القادمة
-              </Txt>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
-                  borderWidth: 1,
-                  borderColor: gc,
-                  borderRadius: 12,
-                  paddingVertical: 4,
-                  paddingHorizontal: 10,
-                }}>
-                <Icon d={ICON.clock} size={13} color={gc} sw={2} />
-                <Txt size={15} weight={700} color="#FFFFFF" ltr style={{ letterSpacing: 1.2 }}>
-                  {pr.next.countdown.formatted}
+        <WebGrid cols={2} gap={16}>
+          <View style={{ gap: 12 }}>
+            <Hero radius={24} pad={20} gap={8} diamond={{ size: 140, left: -40, top: -40, color: 'rgba(196,166,106,.5)' }} lattice={false}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Txt size={14} weight={600} color={gc}>
+                  الصلاة القادمة
                 </Txt>
-              </View>
-            </View>
-
-            <Txt font="display" size={38} weight={700} lh={1.4} style={{ paddingTop: 4 }} color="#FFFFFF">
-              {pr.next.name}
-            </Txt>
-            <Txt size={24} color="#FFFFFF" ltr={isLtrTime(pr.next.time)} style={{ alignSelf: 'flex-start' }}>
-              {pr.next.time}
-            </Txt>
-            <Txt size={14} color="#CFE0DA">
-              متبقٍ: {pr.next.countdown.arabic}
-            </Txt>
-
-            {/* Progress Bar inside Hero */}
-            <View style={{ width: '100%', marginTop: 8, gap: 4 }}>
-              <View
-                style={{
-                  height: 4,
-                  width: '100%',
-                  borderRadius: 2,
-                  backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                  overflow: 'hidden',
-                }}>
                 <View
                   style={{
-                    height: '100%',
-                    width: `${pr.next.countdown.progressPct}%`,
-                    backgroundColor: gc,
-                    borderRadius: 2,
-                  }}
-                />
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                    borderWidth: 1,
+                    borderColor: gc,
+                    borderRadius: 12,
+                    paddingVertical: 4,
+                    paddingHorizontal: 10,
+                  }}>
+                  <Icon d={ICON.clock} size={13} color={gc} sw={2} />
+                  <Txt size={15} weight={700} color="#FFFFFF" ltr style={{ letterSpacing: 1.2 }}>
+                    {pr.next.countdown.formatted}
+                  </Txt>
+                </View>
               </View>
+
+              <Txt font="display" size={38} weight={700} lh={1.4} style={{ paddingTop: 4 }} color="#FFFFFF">
+                {pr.next.name}
+              </Txt>
+              <Txt size={24} color="#FFFFFF" ltr={isLtrTime(pr.next.time)} style={{ alignSelf: 'flex-start' }}>
+                {pr.next.time}
+              </Txt>
+              <Txt size={14} color="#CFE0DA">
+                متبقٍ: {pr.next.countdown.arabic}
+              </Txt>
+
+              {/* Progress Bar inside Hero */}
+              <View style={{ width: '100%', marginTop: 8, gap: 4 }}>
+                <View
+                  style={{
+                    height: 4,
+                    width: '100%',
+                    borderRadius: 2,
+                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                    overflow: 'hidden',
+                  }}>
+                  <View
+                    style={{
+                      height: '100%',
+                      width: `${pr.next.countdown.progressPct}%`,
+                      backgroundColor: gc,
+                      borderRadius: 2,
+                    }}
+                  />
+                </View>
+              </View>
+            </Hero>
+
+            <Txt size={13} color={t.muted} lh={1.8}>
+              طريقة الحساب: {pr.method}
+              {calcSetting === AUTO_METHOD ? ' (تلقائي حسب البلد)' : ''} · العصر: {asrSetting}
+              {adjSetting !== '0' ? ` · تعديل ${adjSetting} د` : ''}. تُحسب على جهازك.
+            </Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+              <Press onPress={locate} disabled={busy} label="تحديث الموقع" style={{ minHeight: 40, justifyContent: 'center' }}>
+                <Txt size={14} weight={600} color={t.primary}>
+                  {busy ? 'جارٍ التحديد…' : 'تحديث موقعي'}
+                </Txt>
+              </Press>
+              <Press onPress={() => router.navigate('/prayer/log')} label="سجل الصلاة" style={{ minHeight: 40, justifyContent: 'center' }}>
+                <Txt size={14} weight={600} color={t.primary}>
+                  سجل الصلاة
+                </Txt>
+              </Press>
+              <Press onPress={() => setPick(true)} label="اختيار مدينة" style={{ minHeight: 40, justifyContent: 'center' }}>
+                <Txt size={14} weight={600} color={t.primary}>
+                  اختيار مدينة
+                </Txt>
+              </Press>
+              <Press onPress={() => router.navigate('/account/settings')} label="إعدادات الصلاة" style={{ minHeight: 40, justifyContent: 'center' }}>
+                <Txt size={14} weight={600} color={t.goldInk}>
+                  طريقة الحساب
+                </Txt>
+              </Press>
             </View>
-          </Hero>
+          </View>
+
           <View style={{ gap: 8 }}>
             {pr.times.map((p) => {
               const sun = p.name === 'الشروق';
@@ -198,128 +229,106 @@ export default function Prayer() {
               );
             })}
           </View>
-          <Txt size={13} color={t.muted} lh={1.8}>
-            طريقة الحساب: {pr.method}
-            {calcSetting === AUTO_METHOD ? ' (تلقائي حسب البلد)' : ''} · العصر: {asrSetting}
-            {adjSetting !== '0' ? ` · تعديل ${adjSetting} د` : ''}. تُحسب على جهازك.
-          </Txt>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Press onPress={locate} disabled={busy} label="تحديث الموقع" style={{ minHeight: 40, justifyContent: 'center' }}>
-              <Txt size={14} weight={600} color={t.primary}>
-                {busy ? 'جارٍ التحديد…' : 'تحديث موقعي'}
-              </Txt>
-            </Press>
-            <Press onPress={() => router.navigate('/prayer/log')} label="سجل الصلاة" style={{ minHeight: 40, justifyContent: 'center' }}>
-              <Txt size={14} weight={600} color={t.primary}>
-                سجل الصلاة
-              </Txt>
-            </Press>
-            <Press onPress={() => setPick(true)} label="اختيار مدينة" style={{ minHeight: 40, justifyContent: 'center' }}>
-              <Txt size={14} weight={600} color={t.primary}>
-                اختيار مدينة
-              </Txt>
-            </Press>
-            <Press onPress={() => router.navigate('/account/settings')} label="إعدادات الصلاة" style={{ minHeight: 40, justifyContent: 'center' }}>
-              <Txt size={14} weight={600} color={t.goldInk}>
-                طريقة الحساب
-              </Txt>
-            </Press>
-          </View>
-        </>
+        </WebGrid>
       )}
 
-      <Card variant="app" radius={18} pad={14} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Press
-          onPress={() => {
-            if (isAdhanCurrent) toggle();
-            else
-              playQueue(
-                [
-                  {
-                    id: adhanTrackId,
-                    title: `أذان الصلاة · ${activeMuadhin.name}`,
-                    artist: activeMuadhin.place,
-                    ...muadhinTrackSource(activeMuadhin),
-                  },
-                ],
-                0,
-                { repeat: 1, autoNext: false },
-              );
-          }}
-          label={isAdhanPlaying ? 'إيقاف صوت الأذان' : `استماع لصوت الأذان (${activeMuadhin.name})`}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: isAdhanPlaying ? t.btn : t.soft,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <PlayGlyph playing={isAdhanPlaying} size={14} color={isAdhanPlaying ? t.btnText : t.primary} />
-        </Press>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={15} weight={700} color={t.ink}>
-            المؤذن: {activeMuadhin.name}
-          </Txt>
-          <Txt size={12} color={t.muted}>
-            يعمل دون اتصال بالإنترنت · {activeMuadhin.place}
-          </Txt>
-        </View>
-        {nativePlaying ? (
-          <Press
-            onPress={() => {
-              void stopNativeAdhan();
-              setNativePlaying(false);
-              flash('تم إيقاف الأذان');
-            }}
-            label="إيقاف الأذان"
-            style={{ minHeight: 38, paddingHorizontal: 12, borderRadius: r(10), backgroundColor: t.errBg, justifyContent: 'center' }}>
-            <Txt size={13} weight={700} color={t.errInk}>
-              إيقاف الأذان
-            </Txt>
-          </Press>
-        ) : (
-          <Press
-            onPress={() => router.navigate('/account/settings/muadhin')}
-            label="تغيير المؤذن"
-            style={{ minHeight: 38, paddingHorizontal: 10, borderRadius: r(10), backgroundColor: t.goldSoft, justifyContent: 'center' }}>
-            <Txt size={13} weight={700} color={t.goldInk}>
-              تغيير
-            </Txt>
-          </Press>
-        )}
-      </Card>
+      <WebGrid cols={2} gap={14}>
+        <QiblaCompassCard />
 
-      <QiblaCompassCard />
+        <View style={{ gap: 14 }}>
+          <Card variant="app" radius={18} pad={14} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Press
+              onPress={() => {
+                if (isAdhanCurrent) toggle();
+                else
+                  playQueue(
+                    [
+                      {
+                        id: adhanTrackId,
+                        title: `أذان الصلاة · ${activeMuadhin.name}`,
+                        artist: activeMuadhin.place,
+                        ...muadhinTrackSource(activeMuadhin),
+                      },
+                    ],
+                    0,
+                    { repeat: 1, autoNext: false },
+                  );
+              }}
+              label={isAdhanPlaying ? 'إيقاف صوت الأذان' : `استماع لصوت الأذان (${activeMuadhin.name})`}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: isAdhanPlaying ? t.btn : t.soft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <PlayGlyph playing={isAdhanPlaying} size={14} color={isAdhanPlaying ? t.btnText : t.primary} />
+            </Press>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={15} weight={700} color={t.ink}>
+                المؤذن: {activeMuadhin.name}
+              </Txt>
+              <Txt size={12} color={t.muted}>
+                يعمل دون اتصال بالإنترنت · {activeMuadhin.place}
+              </Txt>
+            </View>
+            {nativePlaying ? (
+              <Press
+                onPress={() => {
+                  void stopNativeAdhan();
+                  setNativePlaying(false);
+                  flash('تم إيقاف الأذان');
+                }}
+                label="إيقاف الأذان"
+                style={{ minHeight: 38, paddingHorizontal: 12, borderRadius: r(10), backgroundColor: t.errBg, justifyContent: 'center' }}>
+                <Txt size={13} weight={700} color={t.errInk}>
+                  إيقاف الأذان
+                </Txt>
+              </Press>
+            ) : (
+              <Press
+                onPress={() => router.navigate('/account/settings/muadhin')}
+                label="تغيير المؤذن"
+                style={{ minHeight: 38, paddingHorizontal: 10, borderRadius: r(10), backgroundColor: t.goldSoft, justifyContent: 'center' }}>
+                <Txt size={13} weight={700} color={t.goldInk}>
+                  تغيير
+                </Txt>
+              </Press>
+            )}
+          </Card>
 
-      <Press
-        onPress={() => router.navigate('/tasbeeh')}
-        label="المسبحة الإلكترونية"
-        style={{
-          backgroundColor: t.goldSoft,
-          borderRadius: r(18),
-          paddingHorizontal: 16,
-          minHeight: 58,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-        }}>
-        <IconTile d={ICON.sparkle} size={38} iconSize={20} bg={pc} color="#FFFFFF" radius={12} sw={1.8} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={17} weight={700} color={t.goldInk}>
-            المسبحة الإلكترونية
-          </Txt>
-          <Txt size={13} color={t.goldInk} style={{ opacity: 0.85 }}>
-            تسبيح تفاعلي بالاهتزاز وحفظ العداد اليومي
-          </Txt>
+          <Press
+            onPress={() => router.navigate('/tasbeeh')}
+            label="المسبحة الإلكترونية"
+            style={{
+              backgroundColor: t.goldSoft,
+              borderRadius: r(18),
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              minHeight: 58,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+            }}>
+            <IconTile d={ICON.sparkle} size={38} iconSize={20} bg={pc} color="#FFFFFF" radius={12} sw={1.8} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={17} weight={700} color={t.goldInk}>
+                المسبحة الإلكترونية
+              </Txt>
+              <Txt size={13} color={t.goldInk} style={{ opacity: 0.85 }}>
+                تسبيح تفاعلي بالاهتزاز وحفظ العداد اليومي
+              </Txt>
+            </View>
+            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
+          </Press>
         </View>
-        <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
-      </Press>
+      </WebGrid>
 
       <Txt size={19} weight={600} style={{ marginTop: 4 }} accessibilityRole="header">
         الأذكار
       </Txt>
-      <View style={{ gap: 8 }}>
+      <WebGrid cols={3} tabletCols={2} gap={10}>
         {ADHKAR.map((a) => {
           const isAfter = a.id === 'after-prayer';
           const published = adhkar[a.id]?.items;
@@ -358,7 +367,7 @@ export default function Prayer() {
             </Card>
           );
         })}
-      </View>
+      </WebGrid>
 
       <TodayLesson pc={pc} gc={gc} r={r} ac={ac} />
     </Screen>

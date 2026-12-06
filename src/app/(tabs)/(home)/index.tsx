@@ -12,7 +12,7 @@ import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { CornerDiamond } from '@/components/layout/Ornament';
-import { Screen } from '@/components/layout/Screen';
+import { Screen, WebGrid } from '@/components/layout/Screen';
 import { isVerifiedQuote, type Quote } from '@/data/content';
 import { useContent } from '@/state/content-store';
 import { ICON, PATHS, PLAN_TEMPLATES, SUBJECTS } from '@/data/structural';
@@ -20,11 +20,13 @@ import { mapMastery, useAcademy } from '@/features/academy/useAcademy';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { dueSrsCards, useApp, useHydrated } from '@/state/app-store';
 import { useTawheed } from '@/state/tawheed-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
 
 export default function Home() {
   const { t, pc, gc, r, dark } = useTheme();
+  const { isWebWide } = useLayout();
   const router = useRouter();
   const onboarded = useApp((s) => s.onboarded);
   const set = useApp((s) => s.set);
@@ -112,18 +114,19 @@ export default function Home() {
         </View>
       </View>
 
-      {/* Rich Prayer Card with Live Seconds Countdown and Rich Details */}
-      <Card
-        variant="app"
-        radius={22}
-        pad={0}
-        onPress={() => router.navigate('/prayer')}
-        label="مواقيت الصلاة والعد التنازلي المباشر بالثواني"
-        style={{
-          borderWidth: 1.5,
-          borderColor: dark ? '#1E3B32' : '#D1E6DD',
-          overflow: 'hidden',
-        }}>
+      <WebGrid cols={2} gap={16}>
+        {/* Rich Prayer Card with Live Seconds Countdown and Rich Details */}
+        <Card
+          variant="app"
+          radius={22}
+          pad={0}
+          onPress={() => router.navigate('/prayer')}
+          label="مواقيت الصلاة والعد التنازلي المباشر بالثواني"
+          style={{
+            borderWidth: 1.5,
+            borderColor: dark ? '#1E3B32' : '#D1E6DD',
+            overflow: 'hidden',
+          }}>
         {/* Top Header: Location + Hijri Date */}
         <View
           style={{
@@ -381,8 +384,9 @@ export default function Home() {
         </View>
       </Card>
 
-      {/* Daily Devotions Quick Row */}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ gap: 14, justifyContent: 'space-between' }}>
+        {/* Daily Devotions Quick Row */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
         {(
           [
             { label: 'الأذكار', href: '/prayer', icon: ICON.heart },
@@ -508,14 +512,17 @@ export default function Home() {
           <Txt size={18} weight={700}>
             {due} بطاقات
           </Txt>
-          <Txt size={14} color={t.muted}>
-            تعود لك في موعدها
-          </Txt>
-        </Card>
+            <Txt size={14} color={t.muted}>
+              تعود لك في موعدها
+            </Txt>
+          </Card>
+        </View>
       </View>
+      </WebGrid>
 
-      {/* Knowledge map tile */}
-      <Hero radius={22} pad={16} diamond={null} lattice={false} onPress={() => router.navigate('/academy/map')} label="خريطة العلم" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <WebGrid cols={2} gap={16}>
+        {/* Knowledge map tile */}
+        <Hero radius={22} pad={16} diamond={null} lattice={false} onPress={() => router.navigate('/academy/map')} label="خريطة العلم" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 84, height: 64, direction: 'ltr' }}>
           <View style={{ position: 'absolute', left: 36, top: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: gc, boxShadow: `0px 0px 12px ${gc}` }} />
           <View style={{ position: 'absolute', left: 34, top: 16, width: 2, height: 16, backgroundColor: gc, transform: [{ rotate: '-30deg' }], transformOrigin: 'top' }} />
@@ -538,8 +545,9 @@ export default function Home() {
         <Icon d={ICON.forward} size={18} color="#FFFFFF" sw={2.2} directional />
       </Hero>
 
-      {/* Continue lesson */}
-      <Hero>
+      <View style={{ gap: 14 }}>
+        {/* Continue lesson */}
+        <Hero>
         <Txt size={14} weight={600} color={gc}>
           {ac.cur ? (
             <Txt size={14} weight={600} color={gc} ltr>
@@ -597,27 +605,49 @@ export default function Home() {
           </Txt>
         </Press>
       </View>
+      </View>
+      </WebGrid>
 
       {/* Subjects */}
       <View>
         <SectionHeader title="العلوم الشرعية" actions={[{ label: 'عرض الكل', onPress: () => router.navigate('/academy') }]} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {SUBJECTS.map((s) => (
-            <Card
-              key={s.id}
-              variant="app"
-              radius={16}
-              pad={0}
-              label={s.name}
-              onPress={() => router.navigate(`/academy/subject/${s.id}`)}
-              style={{ width: '31%', flexGrow: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 8 }}>
-              <IconTile d={s.icon} bg={t.soft} color={t.primary} />
-              <Txt size={15} weight={600}>
-                {s.short}
-              </Txt>
-            </Card>
-          ))}
-        </View>
+        {isWebWide ? (
+          <WebGrid cols={6} tabletCols={3} gap={12}>
+            {SUBJECTS.map((s) => (
+              <Card
+                key={s.id}
+                variant="app"
+                radius={16}
+                pad={0}
+                label={s.name}
+                onPress={() => router.navigate(`/academy/subject/${s.id}`)}
+                style={{ paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 8 }}>
+                <IconTile d={s.icon} bg={t.soft} color={t.primary} />
+                <Txt size={15} weight={600}>
+                  {s.short}
+                </Txt>
+              </Card>
+            ))}
+          </WebGrid>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {SUBJECTS.map((s) => (
+              <Card
+                key={s.id}
+                variant="app"
+                radius={16}
+                pad={0}
+                label={s.name}
+                onPress={() => router.navigate(`/academy/subject/${s.id}`)}
+                style={{ width: '31%', flexGrow: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 8 }}>
+                <IconTile d={s.icon} bg={t.soft} color={t.primary} />
+                <Txt size={15} weight={600}>
+                  {s.short}
+                </Txt>
+              </Card>
+            ))}
+          </View>
+        )}
       </View>
 
       {/* Paths */}
@@ -629,59 +659,113 @@ export default function Home() {
             { label: 'عرض الكل', onPress: () => router.navigate('/paths') },
           ]}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4, gap: 12 }}>
-          {PATHS.map((p) => (
-            <Press
-              key={p.id}
-              onPress={() => router.navigate(`/paths/${p.id}`)}
-              label={p.title}
-              style={{ width: 200, backgroundColor: pc, borderRadius: r(20), padding: 16, gap: 6 }}>
-              <Txt size={13} weight={600} color={gc}>
-                {p.tag}
-              </Txt>
-              <Txt font="display" size={21} weight={700} lh={1.4} color="#FFFFFF">
-                {p.title}
-              </Txt>
-              <Txt size={14} color="#CFE0DA">
-                {pathLabel(p.id)}
-              </Txt>
-            </Press>
-          ))}
-        </ScrollView>
+        {isWebWide ? (
+          <WebGrid cols={3} tabletCols={2} gap={14}>
+            {PATHS.map((p) => (
+              <Press
+                key={p.id}
+                onPress={() => router.navigate(`/paths/${p.id}`)}
+                label={p.title}
+                style={{ backgroundColor: pc, borderRadius: r(20), padding: 16, gap: 6 }}>
+                <Txt size={13} weight={600} color={gc}>
+                  {p.tag}
+                </Txt>
+                <Txt font="display" size={21} weight={700} lh={1.4} color="#FFFFFF">
+                  {p.title}
+                </Txt>
+                <Txt size={14} color="#CFE0DA">
+                  {pathLabel(p.id)}
+                </Txt>
+              </Press>
+            ))}
+          </WebGrid>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4, gap: 12 }}>
+            {PATHS.map((p) => (
+              <Press
+                key={p.id}
+                onPress={() => router.navigate(`/paths/${p.id}`)}
+                label={p.title}
+                style={{ width: 200, backgroundColor: pc, borderRadius: r(20), padding: 16, gap: 6 }}>
+                <Txt size={13} weight={600} color={gc}>
+                  {p.tag}
+                </Txt>
+                <Txt font="display" size={21} weight={700} lh={1.4} color="#FFFFFF">
+                  {p.title}
+                </Txt>
+                <Txt size={14} color="#CFE0DA">
+                  {pathLabel(p.id)}
+                </Txt>
+              </Press>
+            ))}
+          </ScrollView>
+        )}
       </View>
 
       {/* Quotes */}
       <View>
         <SectionHeader title="من أقوال العلماء" actions={[{ label: 'قول آخر ↻', onPress: () => setMinuteTick((prev) => prev + 1) }, { label: 'عرض الكل', onPress: () => router.navigate('/quotes') }]} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4, gap: 12 }}>
-          {homeQuotes.map((q) => {
-            const ver = isVerifiedQuote(q);
-            return (
-              <Press
-                key={q.id}
-                onPress={() => router.navigate('/quotes')}
-                label={ver ? `${q.text} — ${q.scholar}` : 'قول بانتظار التوثيق'}
-                style={{ width: 270, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(20), padding: 16, gap: 10 }}>
-                <Txt font="display" size={43} color={gc} style={{ height: 22, lineHeight: 48 }}>
-                  “
-                </Txt>
-                {ver ? (
-                  <Txt font="display" size={20} lh={1.9}>
-                    {q.text}
+        {isWebWide ? (
+          <WebGrid cols={2} gap={14}>
+            {homeQuotes.map((q) => {
+              const ver = isVerifiedQuote(q);
+              return (
+                <Press
+                  key={q.id}
+                  onPress={() => router.navigate('/quotes')}
+                  label={ver ? `${q.text} — ${q.scholar}` : 'قول بانتظار التوثيق'}
+                  style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(20), padding: 18, gap: 10 }}>
+                  <Txt font="display" size={43} color={gc} style={{ height: 22, lineHeight: 48 }}>
+                    “
                   </Txt>
-                ) : (
-                  <View style={{ gap: 8 }}>
-                    <View style={{ height: 11, borderRadius: 6, backgroundColor: t.line }} />
-                    <View style={{ height: 11, width: '70%', borderRadius: 6, backgroundColor: t.line }} />
-                  </View>
-                )}
-                <Txt size={14} weight={600} color={t.goldInk}>
-                  {q.scholar ?? 'اسم العالم — يُدرج بعد التوثيق'}
-                </Txt>
-              </Press>
-            );
-          })}
-        </ScrollView>
+                  {ver ? (
+                    <Txt font="display" size={20} lh={1.9}>
+                      {q.text}
+                    </Txt>
+                  ) : (
+                    <View style={{ gap: 8 }}>
+                      <View style={{ height: 11, borderRadius: 6, backgroundColor: t.line }} />
+                      <View style={{ height: 11, width: '70%', borderRadius: 6, backgroundColor: t.line }} />
+                    </View>
+                  )}
+                  <Txt size={14} weight={600} color={t.goldInk}>
+                    {q.scholar ?? 'اسم العالم — يُدرج بعد التوثيق'}
+                  </Txt>
+                </Press>
+              );
+            })}
+          </WebGrid>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4, gap: 12 }}>
+            {homeQuotes.map((q) => {
+              const ver = isVerifiedQuote(q);
+              return (
+                <Press
+                  key={q.id}
+                  onPress={() => router.navigate('/quotes')}
+                  label={ver ? `${q.text} — ${q.scholar}` : 'قول بانتظار التوثيق'}
+                  style={{ width: 270, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(20), padding: 16, gap: 10 }}>
+                  <Txt font="display" size={43} color={gc} style={{ height: 22, lineHeight: 48 }}>
+                    “
+                  </Txt>
+                  {ver ? (
+                    <Txt font="display" size={20} lh={1.9}>
+                      {q.text}
+                    </Txt>
+                  ) : (
+                    <View style={{ gap: 8 }}>
+                      <View style={{ height: 11, borderRadius: 6, backgroundColor: t.line }} />
+                      <View style={{ height: 11, width: '70%', borderRadius: 6, backgroundColor: t.line }} />
+                    </View>
+                  )}
+                  <Txt size={14} weight={600} color={t.goldInk}>
+                    {q.scholar ?? 'اسم العالم — يُدرج بعد التوثيق'}
+                  </Txt>
+                </Press>
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
 
       {/* Unified More Hub Gateway */}

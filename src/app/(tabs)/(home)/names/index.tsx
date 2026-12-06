@@ -17,10 +17,13 @@ import { NAMES_OF_ALLAH, type NameOfAllah } from '@/data/namesOfAllahData';
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
 export default function NamesOfAllahScreen() {
   const { t, pc, gc, r } = useTheme();
+  const { isWebWide, isWebDesktop, colW } = useLayout();
+  const numCols = isWebDesktop ? 3 : isWebWide ? 2 : 1;
   const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const favNames = useApp((s) => s.favNames);
@@ -139,12 +142,23 @@ export default function NamesOfAllahScreen() {
   );
 
   return (
-    <Column>
+    <Column fullWidth={isWebWide}>
       <FlatList
+        key={`names-cols-${numCols}`}
+        numColumns={numCols}
+        columnWrapperStyle={numCols > 1 ? { gap: 12 } : undefined}
+        style={{ flex: 1, width: '100%' }}
         data={filteredNames}
         keyExtractor={(item) => String(item.id)}
         ListHeaderComponent={listHeader}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingHorizontal: isWebWide ? 32 : 20,
+          paddingBottom: isWebWide ? 40 : 24,
+          width: '100%',
+          maxWidth: isWebWide ? colW : undefined,
+          alignSelf: 'center',
+        }}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         initialNumToRender={8}
         maxToRenderPerBatch={6}
@@ -154,6 +168,7 @@ export default function NamesOfAllahScreen() {
         renderItem={({ item }) => {
           const isFav = !!favNames?.includes(item.id);
           return (
+            <View style={numCols > 1 ? { flex: 1, maxWidth: numCols === 3 ? ('33%' as const) : ('49.5%' as const) } : undefined}>
             <Card
               variant="app"
               flat
@@ -208,21 +223,26 @@ export default function NamesOfAllahScreen() {
                 </Txt>
               </View>
             </Card>
+            </View>
           );
         }}
       />
 
       {/* Name Detail Modal */}
       <Modal visible={!!selectedName} transparent animationType="slide" onRequestClose={() => setSelectedName(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.65)', justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.65)', justifyContent: isWebWide ? 'center' : 'flex-end', alignItems: isWebWide ? 'center' : 'stretch', padding: isWebWide ? 24 : 0 }}>
           <View
             style={{
+              width: '100%',
+              maxWidth: isWebWide ? 580 : undefined,
               maxHeight: '85%',
               backgroundColor: t.card,
+              borderRadius: isWebWide ? r(24) : 0,
               borderTopLeftRadius: r(28),
               borderTopRightRadius: r(28),
               padding: 24,
               gap: 16,
+              borderWidth: isWebWide ? 1 : 0,
               borderTopWidth: 1,
               borderColor: t.line,
             }}>

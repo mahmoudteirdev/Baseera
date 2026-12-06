@@ -2,9 +2,11 @@ import { I18nManager, Platform, useWindowDimensions } from 'react-native';
 
 import { useMounted } from '@/utils/useMounted';
 
-/** Breakpoints from the prototype's device modes: phone 390 · tablet 768 (col 620) · landscape 1180 (col 700). */
+/** Breakpoints from the prototype's device modes: phone 390 · tablet 768 (col 620) · landscape 1180 (col 700 native / 1240 desktop web). */
 export const BP = { tablet: 768, desktop: 1180 } as const;
 export const SIDE_RAIL_WIDTH = 150;
+export const WEB_NAV_HEIGHT = 68;
+export const WEB_MAX_WIDTH = 1240;
 export const TAB_BAR_HEIGHT = 84;
 
 export function useLayout() {
@@ -13,8 +15,12 @@ export function useLayout() {
   // Static web HTML is rendered at phone size; switch to the real size after hydration.
   const { width, height } = Platform.OS === 'web' && !mounted ? { width: 390, height: 844 } : dims;
   const wide = width >= BP.tablet;
-  const colW = Platform.OS === 'web' && width >= BP.desktop ? 960 : width >= BP.desktop ? 700 : wide ? 620 : width;
-  return { width, height, wide, colW, desktop: width >= BP.desktop };
+  const desktop = width >= BP.desktop;
+  const isWeb = Platform.OS === 'web';
+  const isWebWide = isWeb && wide;
+  const isWebDesktop = isWeb && desktop;
+  const colW = isWebDesktop ? WEB_MAX_WIDTH : isWebWide ? width : desktop ? 700 : wide ? 620 : width;
+  return { width, height, wide, desktop, isWeb, isWebWide, isWebDesktop, colW };
 }
 
 /** The app is Arabic-only and always laid out right-to-left. */

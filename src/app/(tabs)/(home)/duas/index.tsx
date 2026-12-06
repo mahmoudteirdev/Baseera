@@ -16,10 +16,13 @@ import { DUA_CATEGORIES, DUAS_LIST, type DuaItem } from '@/data/duasData';
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
 export default function DuasScreen() {
   const { t, pc, gc, r } = useTheme();
+  const { isWebWide, colW } = useLayout();
+  const numCols = isWebWide ? 2 : 1;
   const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const favDuas = useApp((s) => s.favDuas);
@@ -145,12 +148,23 @@ export default function DuasScreen() {
   );
 
   return (
-    <Column>
+    <Column fullWidth={isWebWide}>
       <FlatList
+        key={`duas-cols-${numCols}`}
+        numColumns={numCols}
+        columnWrapperStyle={numCols > 1 ? { gap: 14 } : undefined}
+        style={{ flex: 1, width: '100%' }}
         data={filteredDuas}
         keyExtractor={(dua) => dua.id}
         ListHeaderComponent={listHeader}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingHorizontal: isWebWide ? 32 : 20,
+          paddingBottom: isWebWide ? 40 : 24,
+          width: '100%',
+          maxWidth: isWebWide ? colW : undefined,
+          alignSelf: 'center',
+        }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         initialNumToRender={6}
         maxToRenderPerBatch={5}
@@ -160,6 +174,7 @@ export default function DuasScreen() {
         renderItem={({ item: dua }) => {
           const isFav = !!favDuas?.includes(dua.id);
           return (
+            <View style={numCols > 1 ? { flex: 1, maxWidth: '49.5%' } : undefined}>
             <Card variant="app" flat radius={20} pad={16} style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ backgroundColor: t.soft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: r(8) }}>
@@ -221,6 +236,7 @@ export default function DuasScreen() {
                 style={{ alignSelf: 'flex-start' }}
               />
             </Card>
+            </View>
           );
         }}
       />

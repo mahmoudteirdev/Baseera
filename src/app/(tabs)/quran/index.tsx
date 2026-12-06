@@ -29,6 +29,7 @@ import {
   formatDownloadedReciters,
 } from '@/services/downloads';
 import { useApp, type FolderName } from '@/state/app-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
 
@@ -37,6 +38,8 @@ const JUZ_LIST = getJuzList();
 
 export default function Quran() {
   const { t, gc, pc, r, cs, font } = useTheme();
+  const { isWebWide, isWebDesktop, colW } = useLayout();
+  const numCols = isWebDesktop ? 3 : isWebWide ? 2 : 1;
   const router = useRouter();
   const top = useTopPad();
   const [tab, setTab] = useState<Tab>('surah');
@@ -606,24 +609,37 @@ export default function Quran() {
   );
 
   return (
-    <Column>
+    <Column fullWidth={isWebWide}>
       <FlatList
+        key={`quran-cols-${numCols}`}
+        numColumns={numCols}
+        columnWrapperStyle={numCols > 1 ? { gap: 12 } : undefined}
+        style={{ flex: 1, width: '100%' }}
         data={data}
         keyExtractor={(item) => ('juz' in item ? `juz-${item.juz}` : `surah-${item.n}`)}
         ListHeaderComponent={header}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 20 }}
-        ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingHorizontal: isWebWide ? 32 : 20,
+          paddingBottom: isWebWide ? 40 : 20,
+          width: '100%',
+          maxWidth: isWebWide ? colW : undefined,
+          alignSelf: 'center',
+        }}
+        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
         windowSize={5}
         removeClippedSubviews={Platform.OS === 'android'}
         renderItem={({ item }) => {
+          const cellStyle = numCols > 1 ? { flex: 1, maxWidth: numCols === 3 ? ('33%' as const) : ('49.5%' as const) } : undefined;
           if ('juz' in item) {
             const juzReciters = downloadedRecitersForJuz(downloads, item.juz);
             const juzDl = juzReciters.length > 0;
             const juzActiveDl = juzReciters.includes(activeReciter);
             const juzReciterLabel = formatDownloadedReciters(juzReciters);
             return (
+              <View style={cellStyle}>
               <Card
                 variant="app"
                 flat
@@ -703,6 +719,7 @@ export default function Quran() {
                   )}
                 </View>
               </Card>
+              </View>
             );
           }
           const s = item;
@@ -716,6 +733,7 @@ export default function Quran() {
           const firstCov = activeCov ?? surahCovs[0];
           const reciterLabel = formatDownloadedReciters(surahCovs.map((c) => c.reciterId));
           return (
+            <View style={cellStyle}>
             <Card variant="app" flat radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Diamond n={s.n} color={gc} />
               <Press
@@ -783,6 +801,7 @@ export default function Quran() {
                 </View>
               )}
             </Card>
+            </View>
           );
         }}
       />

@@ -18,12 +18,15 @@ import { ICON } from '@/data/structural';
 import { shareCard } from '@/services/share';
 import { useContent } from '@/state/content-store';
 import { useUi } from '@/state/ui-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
 const CATS = ['الكل', 'العقيدة', 'الأحكام', 'العقيدة والأحكام'];
 
 export default function QuranVocab() {
   const { t, r } = useTheme();
+  const { isWebWide, colW } = useLayout();
+  const numCols = isWebWide ? 2 : 1;
   const top = useTopPad();
   const flash = useUi((s) => s.flash);
   const [cat, setCat] = useState('الكل');
@@ -111,13 +114,24 @@ export default function QuranVocab() {
   );
 
   return (
-    <Column>
+    <Column fullWidth={isWebWide}>
       <FlatList
+        key={`vocab-cols-${numCols}`}
+        numColumns={numCols}
+        columnWrapperStyle={numCols > 1 ? { gap: 14 } : undefined}
+        style={{ flex: 1, width: '100%' }}
         data={filtered}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={<EmptyState>لا توجد نتائج مطابقة لبحثك في المفردات القرآنية.</EmptyState>}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingHorizontal: isWebWide ? 32 : 20,
+          paddingBottom: isWebWide ? 40 : 24,
+          width: '100%',
+          maxWidth: isWebWide ? colW : undefined,
+          alignSelf: 'center',
+        }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         initialNumToRender={5}
         maxToRenderPerBatch={4}
@@ -125,12 +139,14 @@ export default function QuranVocab() {
         removeClippedSubviews={Platform.OS === 'android'}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
-          <VocabCard
-            item={item}
-            isExpanded={!!expanded[item.id]}
-            onToggle={() => toggleExpand(item.id)}
-            onFlash={flash}
-          />
+          <View style={numCols > 1 ? { flex: 1, maxWidth: '49.5%' } : undefined}>
+            <VocabCard
+              item={item}
+              isExpanded={!!expanded[item.id]}
+              onToggle={() => toggleExpand(item.id)}
+              onFlash={flash}
+            />
+          </View>
         )}
       />
     </Column>

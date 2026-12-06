@@ -8,7 +8,7 @@ import { IconTile, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
-import { Screen, Title } from '@/components/layout/Screen';
+import { Screen, Title, WebGrid } from '@/components/layout/Screen';
 import { lessonsFor } from '@/data/content';
 import { STAGE2_SUBJECTS } from '@/data/stage2Data';
 import { STAGE3_SUBJECTS } from '@/data/stage3Data';
@@ -94,36 +94,39 @@ export default function Academy() {
     <Screen gap={16}>
       <Title>الأكاديمية الإسلامية</Title>
 
-      {/* Interactive Knowledge Map Banner */}
-      <Press
-        onPress={() => router.navigate('/academy/map')}
-        label="خريطة العلم التفاعلية"
-        style={{
-          backgroundColor: t.goldSoft,
-          borderRadius: r(18),
-          minHeight: 56,
-          paddingHorizontal: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-        }}>
-        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: gc, boxShadow: `0px 0px 8px ${gc}` }} />
-        <Txt size={17} weight={700} color={t.goldInk} style={{ flex: 1 }}>
-          خريطة العلم التفاعلية (19 عقدة معرفية)
-        </Txt>
-        <Txt size={14} color={t.goldInk} ltr>
-          {map.lit}/{map.total}
-        </Txt>
-      </Press>
+      <WebGrid cols={2} gap={14}>
+        {/* Interactive Knowledge Map Banner */}
+        <Press
+          onPress={() => router.navigate('/academy/map')}
+          label="خريطة العلم التفاعلية"
+          style={{
+            backgroundColor: t.goldSoft,
+            borderRadius: r(18),
+            minHeight: 56,
+            paddingHorizontal: 16,
+            paddingVertical: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+          }}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: gc, boxShadow: `0px 0px 8px ${gc}` }} />
+          <Txt size={17} weight={700} color={t.goldInk} style={{ flex: 1 }}>
+            خريطة العلم التفاعلية (19 عقدة معرفية)
+          </Txt>
+          <Txt size={14} color={t.goldInk} ltr>
+            {map.lit}/{map.total}
+          </Txt>
+        </Press>
 
-      {/* Stage Selector (1 -> 2 -> 3) */}
-      <Card variant="app" pad={0} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 14 }}>
-        {stageBtn(1, 'التأسيس')}
-        <Dashes color={activeStage >= 2 ? gc : t.line} />
-        {stageBtn(2, 'التأصيل')}
-        <Dashes color={activeStage === 3 ? gc : t.line} />
-        {stageBtn(3, 'التخصص')}
-      </Card>
+        {/* Stage Selector (1 -> 2 -> 3) */}
+        <Card variant="app" pad={0} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 14 }}>
+          {stageBtn(1, 'التأسيس')}
+          <Dashes color={activeStage >= 2 ? gc : t.line} />
+          {stageBtn(2, 'التأصيل')}
+          <Dashes color={activeStage === 3 ? gc : t.line} />
+          {stageBtn(3, 'التخصص')}
+        </Card>
+      </WebGrid>
 
       {/* Stage Description & Overview Card */}
       {activeStage === 1 && (
@@ -207,65 +210,67 @@ export default function Academy() {
       )}
 
       {/* Subject List for the Active Stage */}
-      {activeSubjects.map((s, i) => {
-        const has = lessonsFor(lessons, s.prefix).length > 0;
-        const pct = ac.subjectPct(s.prefix);
-        const s3Meta = STAGE3_SUBJECTS.find((m) => m.id === s.id);
-        const s2Meta = STAGE2_SUBJECTS.find((m) => m.id === s.id);
-        const bookName = s3Meta?.bookTitle ?? s2Meta?.bookTitle;
-        const subjectStage = STAGE3_SUBJECTS_LIST.some((x) => x.id === s.id) ? 3 : STAGE2_SUBJECTS_LIST.some((x) => x.id === s.id) ? 2 : 1;
-        const locked = isStageLocked(subjectStage as 1 | 2 | 3);
+      <WebGrid cols={3} tabletCols={2} gap={14}>
+        {activeSubjects.map((s, i) => {
+          const has = lessonsFor(lessons, s.prefix).length > 0;
+          const pct = ac.subjectPct(s.prefix);
+          const s3Meta = STAGE3_SUBJECTS.find((m) => m.id === s.id);
+          const s2Meta = STAGE2_SUBJECTS.find((m) => m.id === s.id);
+          const bookName = s3Meta?.bookTitle ?? s2Meta?.bookTitle;
+          const subjectStage = STAGE3_SUBJECTS_LIST.some((x) => x.id === s.id) ? 3 : STAGE2_SUBJECTS_LIST.some((x) => x.id === s.id) ? 2 : 1;
+          const locked = isStageLocked(subjectStage as 1 | 2 | 3);
 
-        return (
-          <Press
-            key={s.id}
-            onPress={() => {
-              if (locked) {
-                router.push(`/academy/locked/${subjectStage}`);
-                return;
-              }
-              router.navigate(`/academy/subject/${s.id}`);
-            }}
-            label={`${s.name} · ${pct}%`}
-            style={{
-              backgroundColor: t.card,
-              borderWidth: 1,
-              borderColor: i === 0 && activeStage === 1 ? (dark ? '#6FD0B3' : pc) : t.line,
-              borderRadius: r(18),
-              paddingVertical: 12,
-              paddingHorizontal: 14,
-              flexDirection: 'row',
-              gap: 12,
-              alignItems: 'center',
-            }}>
-            <IconTile d={s.icon} bg={t.goldSoft} color={t.goldInk} />
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt size={16} weight={700} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
-                  {s.name}
-                </Txt>
-                <Txt size={13} weight={700} color={t.primary} style={{ flexShrink: 0, marginStart: 8 }}>
-                  {pct}%
-                </Txt>
+          return (
+            <Press
+              key={s.id}
+              onPress={() => {
+                if (locked) {
+                  router.push(`/academy/locked/${subjectStage}`);
+                  return;
+                }
+                router.navigate(`/academy/subject/${s.id}`);
+              }}
+              label={`${s.name} · ${pct}%`}
+              style={{
+                backgroundColor: t.card,
+                borderWidth: 1,
+                borderColor: i === 0 && activeStage === 1 ? (dark ? '#6FD0B3' : pc) : t.line,
+                borderRadius: r(18),
+                paddingVertical: 14,
+                paddingHorizontal: 14,
+                flexDirection: 'row',
+                gap: 12,
+                alignItems: 'center',
+              }}>
+              <IconTile d={s.icon} bg={t.goldSoft} color={t.goldInk} />
+              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Txt size={16} weight={700} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+                    {s.name}
+                  </Txt>
+                  <Txt size={13} weight={700} color={t.primary} style={{ flexShrink: 0, marginStart: 8 }}>
+                    {pct}%
+                  </Txt>
+                </View>
+                {bookName ? (
+                  <Txt size={12} color={t.goldInk} numberOfLines={1}>
+                    📖 {bookName}
+                  </Txt>
+                ) : null}
+                <ProgressBar value={pct} height={4} />
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Txt size={12} color={t.muted}>
+                    {lessonCountLabel(ac.planned(s.id))}
+                  </Txt>
+                  <Txt size={11} color={has ? t.primary : t.muted} weight={has ? 600 : 400}>
+                    {has ? 'دروس جاهزة' : 'بانتظار النشر'}
+                  </Txt>
+                </View>
               </View>
-              {bookName ? (
-                <Txt size={12} color={t.goldInk} numberOfLines={1}>
-                  📖 {bookName}
-                </Txt>
-              ) : null}
-              <ProgressBar value={pct} height={4} />
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt size={12} color={t.muted}>
-                  {lessonCountLabel(ac.planned(s.id))}
-                </Txt>
-                <Txt size={11} color={has ? t.primary : t.muted} weight={has ? 600 : 400}>
-                  {has ? 'دروس جاهزة' : 'بانتظار النشر'}
-                </Txt>
-              </View>
-            </View>
-          </Press>
-        );
-      })}
+            </Press>
+          );
+        })}
+      </WebGrid>
     </Screen>
   );
 }

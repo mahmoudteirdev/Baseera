@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/core/Button';
 import { PendingSlot } from '@/components/core/parts';
 import { Txt } from '@/components/core/Txt';
-import { BackLink, Lead, Screen, Title } from '@/components/layout/Screen';
+import { BackLink, Lead, Screen, Title, WebGrid } from '@/components/layout/Screen';
 import type { AdhkarData } from '@/data/content';
 import { ADHKAR } from '@/data/structural';
 import { useAcademy } from '@/features/academy/useAcademy';
@@ -92,28 +92,30 @@ export default function Adhkar() {
       ) : (
         <PendingSlot>نصوص {c.name} وأعدادها تُدرج هنا من مصدر موثّق مع تخريجها بعد المراجعة العلمية.</PendingSlot>
       )}
-      {items.map((x, i) => (
-        <AdhkarCard
-          key={x.id}
-          categoryName={c.name}
-          item={x}
-          index={i}
-          prayerWin={prayerWin}
-          onCount={() => {
-            if (x.n < x.count) {
-              tap(c.id, x.id, bucketKey);
-            } else {
-              flash('أتممت هذا الذكر بحمد الله · اضغط مطوّلاً لإعادة العدّ');
-            }
-          }}
-          onReset={() => {
-            if (x.n > 0) {
-              resetDhikr(c.id, x.id, bucketKey);
-              flash('تمت إعادة عدّ هذا الذكر');
-            }
-          }}
-        />
-      ))}
+      <WebGrid cols={2} tabletCols={1} gap={14}>
+        {items.map((x, i) => (
+          <AdhkarCard
+            key={x.id}
+            categoryName={c.name}
+            item={x}
+            index={i}
+            prayerWin={prayerWin}
+            onCount={() => {
+              if (x.n < x.count) {
+                tap(c.id, x.id, bucketKey);
+              } else {
+                flash('أتممت هذا الذكر بحمد الله · اضغط مطوّلاً لإعادة العدّ');
+              }
+            }}
+            onReset={() => {
+              if (x.n > 0) {
+                resetDhikr(c.id, x.id, bucketKey);
+                flash('تمت إعادة عدّ هذا الذكر');
+              }
+            }}
+          />
+        ))}
+      </WebGrid>
       {allDone && (
         <View style={{ gap: 12 }}>
           <View style={{ backgroundColor: t.soft, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, gap: 4 }} accessibilityLiveRegion="polite">

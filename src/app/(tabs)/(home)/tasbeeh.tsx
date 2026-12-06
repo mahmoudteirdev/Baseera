@@ -11,7 +11,7 @@ import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
-import { Screen, useBackTo, useTopPad } from '@/components/layout/Screen';
+import { Screen, WebGrid, useBackTo, useTopPad } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
 import { TASBEEH_PRESETS, type DhikrPreset } from '@/features/tasbeeh/tasbeehData';
 import { useApp } from '@/state/app-store';
@@ -278,53 +278,125 @@ export default function TasbeehScreen() {
         </ScrollView>
       </View>
 
-      {/* 2. Active Dhikr Display Banner */}
-      <Card
-        variant="app"
-        radius={22}
-        pad={18}
-        onPress={handleTap}
-        label={`تسبيح: ${selectedPreset.text}`}
-        style={{
-          alignItems: 'center',
-          backgroundColor: t.card,
-          borderWidth: 1,
-          borderColor: t.line,
-        }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            paddingHorizontal: 14,
-            paddingVertical: 5,
-            borderRadius: 12,
-            backgroundColor: t.goldSoft,
-            marginBottom: 12,
-          }}>
-          <Icon d={ICON.sparkle} size={13} color={t.goldInk} sw={2} />
-          <Txt size={12} weight={700} color={t.goldInk}>
-            الذِّكْرُ الْمُخْتَارُ
-          </Txt>
-        </View>
-        <Txt
-          font="display"
-          size={23}
-          weight={700}
-          color={t.primary}
-          align="center"
-          lh={1.75}
-          style={{
-            paddingTop: 8,
-            paddingBottom: 4,
-            paddingHorizontal: 8,
-          }}>
-          {selectedPreset.text}
-        </Txt>
-      </Card>
+      <WebGrid cols={2} gap={24}>
+        <View style={{ gap: 14, justifyContent: 'center' }}>
+          {/* 2. Active Dhikr Display Banner */}
+          <Card
+            variant="app"
+            radius={22}
+            pad={18}
+            onPress={handleTap}
+            label={`تسبيح: ${selectedPreset.text}`}
+            style={{
+              alignItems: 'center',
+              backgroundColor: t.card,
+              borderWidth: 1,
+              borderColor: t.line,
+            }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingHorizontal: 14,
+                paddingVertical: 5,
+                borderRadius: 12,
+                backgroundColor: t.goldSoft,
+                marginBottom: 12,
+              }}>
+              <Icon d={ICON.sparkle} size={13} color={t.goldInk} sw={2} />
+              <Txt size={12} weight={700} color={t.goldInk}>
+                الذِّكْرُ الْمُخْتَارُ
+              </Txt>
+            </View>
+            <Txt
+              font="display"
+              size={23}
+              weight={700}
+              color={t.primary}
+              align="center"
+              lh={1.75}
+              style={{
+                paddingTop: 8,
+                paddingBottom: 4,
+                paddingHorizontal: 8,
+              }}>
+              {selectedPreset.text}
+            </Txt>
+          </Card>
 
-      {/* 3. The Grand Tasbeeh Dial (Interactive beaded counter ring) */}
-      <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+          {/* 6. Statistics strip */}
+          <Card
+            variant="app"
+            radius={18}
+            pad={12}
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-around',
+              alignItems: 'center',
+              backgroundColor: t.card,
+              borderWidth: 1,
+              borderColor: t.line,
+            }}>
+            <View style={{ alignItems: 'center', gap: 2 }}>
+              <Txt size={12} color={t.muted}>
+                تسبيحات اليوم
+              </Txt>
+              <Txt size={20} weight={700} color={t.primary} ltr>
+                {todayCount.toLocaleString('en-US')}
+              </Txt>
+            </View>
+            <View style={{ width: 1, height: 28, backgroundColor: t.line }} />
+            <View style={{ alignItems: 'center', gap: 2 }}>
+              <Txt size={12} color={t.muted}>
+                الدورات المنجزة
+              </Txt>
+              <Txt size={20} weight={700} color={t.goldInk} ltr>
+                {cycles.toLocaleString('en-US')}
+              </Txt>
+            </View>
+            <View style={{ width: 1, height: 28, backgroundColor: t.line }} />
+            <View style={{ alignItems: 'center', gap: 2 }}>
+              <Txt size={12} color={t.muted}>
+                المجموع الكلي
+              </Txt>
+              <Txt size={20} weight={700} color={t.ink} ltr>
+                {totalCount.toLocaleString('en-US')}
+              </Txt>
+            </View>
+          </Card>
+
+          {/* 7. Virtue of the selected Dhikr */}
+          {selectedPreset.virtue ? (
+            <Card
+              variant="app"
+              radius={18}
+              pad={16}
+              style={{
+                gap: 8,
+                backgroundColor: t.card,
+                borderWidth: 1,
+                borderColor: t.line,
+              }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icon d={ICON.sparkle} size={16} color={t.goldInk} sw={2} />
+                <Txt size={14} weight={700} color={t.goldInk}>
+                  فضل هذا الذكر من السنة النبوية
+                </Txt>
+              </View>
+              <Txt size={14} lh={1.8} color={t.ink}>
+                «{selectedPreset.virtue}»
+              </Txt>
+              <Txt size={12} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
+                {selectedPreset.ref}
+              </Txt>
+            </Card>
+          ) : null}
+        </View>
+
+        <View style={{ gap: 14, justifyContent: 'center' }}>
+          {/* 3. The Grand Tasbeeh Dial (Interactive beaded counter ring) */}
+          <View style={{ alignItems: 'center', paddingVertical: 8 }}>
         <View style={{ width: DIAL_SIZE, height: DIAL_SIZE, alignItems: 'center', justifyContent: 'center' }}>
           {/* SVG Progress Ring and Beads */}
           <Svg width={DIAL_SIZE} height={DIAL_SIZE} style={{ position: 'absolute' }}>
@@ -509,74 +581,6 @@ export default function TasbeehScreen() {
         })}
       </View>
 
-      {/* 6. Statistics strip */}
-      <Card
-        variant="app"
-        radius={18}
-        pad={12}
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-around',
-          alignItems: 'center',
-          backgroundColor: t.card,
-          borderWidth: 1,
-          borderColor: t.line,
-        }}>
-        <View style={{ alignItems: 'center', gap: 2 }}>
-          <Txt size={12} color={t.muted}>
-            تسبيحات اليوم
-          </Txt>
-          <Txt size={20} weight={700} color={t.primary} ltr>
-            {todayCount.toLocaleString('en-US')}
-          </Txt>
-        </View>
-        <View style={{ width: 1, height: 28, backgroundColor: t.line }} />
-        <View style={{ alignItems: 'center', gap: 2 }}>
-          <Txt size={12} color={t.muted}>
-            الدورات المنجزة
-          </Txt>
-          <Txt size={20} weight={700} color={t.goldInk} ltr>
-            {cycles.toLocaleString('en-US')}
-          </Txt>
-        </View>
-        <View style={{ width: 1, height: 28, backgroundColor: t.line }} />
-        <View style={{ alignItems: 'center', gap: 2 }}>
-          <Txt size={12} color={t.muted}>
-            المجموع الكلي
-          </Txt>
-          <Txt size={20} weight={700} color={t.ink} ltr>
-            {totalCount.toLocaleString('en-US')}
-          </Txt>
-        </View>
-      </Card>
-
-      {/* 7. Virtue of the selected Dhikr */}
-      {selectedPreset.virtue ? (
-        <Card
-          variant="app"
-          radius={18}
-          pad={16}
-          style={{
-            gap: 8,
-            backgroundColor: t.card,
-            borderWidth: 1,
-            borderColor: t.line,
-          }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon d={ICON.sparkle} size={16} color={t.goldInk} sw={2} />
-            <Txt size={14} weight={700} color={t.goldInk}>
-              فضل هذا الذكر من السنة النبوية
-            </Txt>
-          </View>
-          <Txt size={14} lh={1.8} color={t.ink}>
-            «{selectedPreset.virtue}»
-          </Txt>
-          <Txt size={12} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
-            {selectedPreset.ref}
-          </Txt>
-        </Card>
-      ) : null}
-
       {/* 8. Action links */}
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 14, marginVertical: 6 }}>
         <Press onPress={() => setModalOpen(true)} label="إضافة ذكر خاص">
@@ -598,6 +602,8 @@ export default function TasbeehScreen() {
           </Txt>
         </Press>
       </View>
+      </View>
+      </WebGrid>
 
       {/* Custom Dhikr Modal */}
       <Modal visible={modalOpen} transparent animationType="fade" onRequestClose={() => setModalOpen(false)}>
