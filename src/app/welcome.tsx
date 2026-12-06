@@ -2,7 +2,7 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
@@ -25,7 +25,7 @@ export default function Welcome() {
   const introSeen = useApp((s) => s.introSeen);
   const set = useApp((s) => s.set);
   const flash = useUi((s) => s.flash);
-  const [intro, setIntro] = useState(!introSeen && !reduceMotion);
+  const [intro, setIntro] = useState(!introSeen && !reduceMotion && Platform.OS !== 'web');
 
   const closeIntro = useCallback(() => {
     setIntro(false);
@@ -38,7 +38,7 @@ export default function Welcome() {
   }, [router, set]);
 
   return (
-    <Column bg={pc}>
+    <Column bg={pc} outerBg={pc} fullWidth>
       <StatusBar style="light" />
       <View style={{ flex: 1, alignItems: 'center', overflow: 'hidden' }}>
         <WelcomeOrnament opacity={wOp} gc={gc} />

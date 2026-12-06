@@ -1,6 +1,7 @@
 /**
  * Updater Store & Hook — Manages In-App Auto-Update state, progress, and prompts.
  */
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import {
@@ -40,6 +41,12 @@ export const useAppUpdater = create<UpdaterState>((set, get) => ({
   error: null,
 
   checkUpdate: async (silent = true) => {
+    if (Platform.OS !== 'android') {
+      if (!silent) {
+        useUi.getState().flash(Platform.OS === 'web' ? 'نسخة الويب تتحدّث تلقائياً' : 'التحديثات متاحة عبر المتجر');
+      }
+      return false;
+    }
     cleanupDownloadedApk();
     set({ isChecking: true, error: null });
     try {

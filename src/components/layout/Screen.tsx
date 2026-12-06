@@ -26,20 +26,21 @@ export function useTopPad(extra = 8) {
  * Centred content column. On tablets/desktop the prototype keeps a 620/700px column with
  * inline borders next to the side rail; on phones it is full width.
  */
-export function Column({ children, bg, style }: { children: ReactNode; bg?: string; style?: StyleProp<ViewStyle> }) {
+export function Column({ children, bg, outerBg, fullWidth, style }: { children: ReactNode; bg?: string; outerBg?: string; fullWidth?: boolean; style?: StyleProp<ViewStyle> }) {
   const { t } = useTheme();
   const { wide, colW } = useLayout();
+  const constrained = wide && !fullWidth;
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: outerBg ?? t.bg, alignItems: 'center' }}>
       <View
         style={[
           {
             flex: 1,
             width: '100%',
-            maxWidth: wide ? colW : undefined,
+            maxWidth: constrained ? colW : undefined,
             backgroundColor: bg ?? t.bg,
-            borderStartWidth: wide ? 1 : 0,
-            borderEndWidth: wide ? 1 : 0,
+            borderStartWidth: constrained ? 1 : 0,
+            borderEndWidth: constrained ? 1 : 0,
             borderColor: t.line,
             overflow: 'hidden',
           },

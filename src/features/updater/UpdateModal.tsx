@@ -3,7 +3,7 @@
  * with live progress bar and one-tap direct installation.
  */
 import * as Linking from 'expo-linking';
-import { Modal, ScrollView, View } from 'react-native';
+import { Modal, Platform, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -27,7 +27,7 @@ export function UpdateModal() {
   const dismissModal = useAppUpdater((s) => s.dismissModal);
   const startDownloadAndInstall = useAppUpdater((s) => s.startDownloadAndInstall);
 
-  if (!modalVisible || !updateData) return null;
+  if (Platform.OS !== 'android' || !modalVisible || !updateData) return null;
 
   const totalMb = totalBytes > 0 ? (totalBytes / (1024 * 1024)).toFixed(1) : null;
   const assetMb =

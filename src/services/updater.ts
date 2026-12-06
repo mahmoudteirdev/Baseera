@@ -4,6 +4,7 @@
  * rate-limit redirect fallback, APK progress download, and native PackageInstaller handoff.
  */
 import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -20,7 +21,7 @@ export interface AppUpdateData {
   fileSizeBytes?: number; // APK asset size in bytes
 }
 
-export const CURRENT_APP_VERSION = Application.nativeApplicationVersion ?? '1.0.0';
+export const CURRENT_APP_VERSION = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.2.7';
 export const CURRENT_VERSION_CODE = Number(Application.nativeBuildVersion ?? 1);
 export const GITHUB_REPO = 'mahmoudteirdev/Baseera';
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
@@ -147,8 +148,9 @@ export async function checkGitHubReleaseUpdate(): Promise<AppUpdateData | null> 
   return isNewerVersion(latest.latestVersion, CURRENT_APP_VERSION) ? latest : null;
 }
 
-/** Check if a newer release is available on GitHub Releases (strictly semver-checked). */
+/** Check if a newer release is available on GitHub Releases (strictly semver-checked; disabled on web). */
 export async function checkRemoteUpdate(): Promise<AppUpdateData | null> {
+  if (Platform.OS === 'web') return null;
   return checkGitHubReleaseUpdate();
 }
 

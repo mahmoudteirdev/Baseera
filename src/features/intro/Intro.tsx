@@ -330,7 +330,10 @@ function Scene({ onDone }: { onDone: () => void }) {
 
 /** Full-screen intro. Plays once (the prototype auto-hides at 23.5s) and calls `onDone`. */
 export function Intro({ onDone }: { onDone: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const win = useWindowDimensions();
+  const [box, setBox] = useState({ width: win.width, height: win.height });
+  const width = box.width || win.width;
+  const height = box.height || win.height;
   const T = useSharedValue(0);
   const k = Math.min(width / W, height / H);
   useFrameCallback((f) => {
@@ -344,7 +347,16 @@ export function Intro({ onDone }: { onDone: () => void }) {
   }, [onDone]);
   return (
     <Clock.Provider value={T}>
-      <View accessibilityLabel="فيديو تعريفي: بصيرة — علم شرعي موثّق، مجاني بالكامل، بلا إعلانات" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: M.d, overflow: 'hidden' }}>
+      <View
+        onLayout={(e) => {
+          const nextW = e.nativeEvent.layout.width;
+          const nextH = e.nativeEvent.layout.height;
+          if (nextW > 0 && nextH > 0) {
+            setBox((prev) => (prev.width === nextW && prev.height === nextH ? prev : { width: nextW, height: nextH }));
+          }
+        }}
+        accessibilityLabel="فيديو تعريفي: بصيرة — علم شرعي موثّق، مجاني بالكامل، بلا إعلانات"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: M.d, overflow: 'hidden' }}>
         <View style={{ position: 'absolute', top: -40, left: -40, right: -40, bottom: -40 }} pointerEvents="none">
           <Lattice opacity={0.07} spacing={60 * k} color={M.a} strokeWidth={2 * k} />
         </View>

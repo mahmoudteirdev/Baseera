@@ -99,7 +99,7 @@ import { downloadVolumeOffline, getEncyclopediaIndex, getVolumeChunk, volumeDown
 import { cleanBookLine, cleanBookTitle, consolidateChapters, formatChapterBlocks } from '@/utils/bookFormatter';
 import { normalizeArabicQuran, parseQuickJump, searchQuranAyahs } from '@/features/quran/search';
 import { displayAyahText, getJuzList } from '@/data/quran/pages';
-import { isOfflineCapableRoute } from '@/services/network';
+import { isOfflineCapableRoute, isOnline } from '@/services/network';
 
 beforeEach(() => {
   mockFiles.clear();
@@ -203,6 +203,17 @@ describe('updater service (GitHub Releases only)', () => {
     cleanupDownloadedApk();
     expect(mockFiles.has('file:///cache/baseerah-update.apk')).toBe(false);
     Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+  });
+
+  it('skips remote APK update checks completely on web', async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    try {
+      expect(await checkRemoteUpdate()).toBeNull();
+      expect(global.fetch).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+    }
   });
 });
 
@@ -414,5 +425,20 @@ describe('configurable download quota & unlimited default', () => {
     useApp.getState().setSetting('dlQuota', '2 جيجا');
     expect(activeDownloadQuotaMb()).toBe(2048);
     expect(await checkDownloadPreflight(100, true)).toBeNull();
+  });
+
+  it('uses navigator.onLine on web so browsers do not show false offline banners', async () => {
+    const originalOs = Platform.OS;
+    const prevNav = globalThis.navigator;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    try {
+      Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+      expect(await isOnline()).toBe(true);
+      Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+      expect(await isOnline()).toBe(false);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+      Object.defineProperty(globalThis, 'navigator', { value: prevNav, configurable: true });
+    }
   });
 });

@@ -36,7 +36,8 @@ function Shell() {
   useBackgroundServices();
 
   useEffect(() => {
-    // Check for app updates silently on launch
+    if (Platform.OS !== 'android') return;
+    // Check for Android APK updates silently on launch
     const timer = setTimeout(() => {
       useAppUpdater.getState().checkUpdate(true);
     }, 2500);

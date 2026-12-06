@@ -3,7 +3,7 @@
  * تجمع الملف الشخصي، الإحصائيات، دفتر الفوائد، وجميع الأدوات والعبادات الإسلامية (+20 خدمة).
  */
 import { useRouter, type Href } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -235,7 +235,9 @@ export default function AccountScreen() {
     ...(staffRole
       ? [{ d: ICON.shield, label: 'لوحة الإدارة والتحكم', val: S.ar.roleN[staffRole], go: () => router.push('/admin') }]
       : []),
-    { d: ICON.download, label: 'التحقق من وجود تحديثات', val: `v${CURRENT_APP_VERSION}`, go: () => useAppUpdater.getState().checkUpdate(false) },
+    ...(Platform.OS === 'android'
+      ? [{ d: ICON.download, label: 'التحقق من وجود تحديثات', val: `v${CURRENT_APP_VERSION}`, go: () => useAppUpdater.getState().checkUpdate(false) }]
+      : []),
     { d: ICON.bell, label: 'الإشعارات', val: inbox.unread ? `${inbox.unread} جديد` : '', go: () => router.navigate('/account/notifications') },
     { d: ICON.fontSize, label: 'حجم الخط', val: ['عادي', 'كبير', 'أكبر'][fs], go: () => set({ fs: ((fs + 1) % 3) as 0 | 1 | 2 }) },
     { d: ICON.moon, label: 'الوضع الليلي', val: dark ? 'مفعّل' : 'متوقف', go: () => set({ dark: !dark }) },

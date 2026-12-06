@@ -13,7 +13,7 @@ export function useLayout() {
   // Static web HTML is rendered at phone size; switch to the real size after hydration.
   const { width, height } = Platform.OS === 'web' && !mounted ? { width: 390, height: 844 } : dims;
   const wide = width >= BP.tablet;
-  const colW = width >= BP.desktop ? 700 : wide ? 620 : width;
+  const colW = Platform.OS === 'web' && width >= BP.desktop ? 960 : width >= BP.desktop ? 700 : wide ? 620 : width;
   return { width, height, wide, colW, desktop: width >= BP.desktop };
 }
 
