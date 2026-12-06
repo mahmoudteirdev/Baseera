@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://mahmoudteirdev.github.io/Baseera/"><img src="https://img.shields.io/badge/🌐%20Live%20Web-Baseera-C4A66A?style=for-the-badge" alt="Live Web App" /></a>
   <a href="https://github.com/mahmoudteirdev/Baseera/releases"><img src="https://img.shields.io/badge/Version-v1.2.7-145C4B?style=for-the-badge&logo=android&logoColor=white" alt="Version 1.2.7" /></a>
   <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo SDK 58" />
   <img src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?style=for-the-badge&logo=react&logoColor=0E2A25" alt="React Native 0.88" />
@@ -11,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/platforms-Web%20%C2%B7%20iOS%20%C2%B7%20Android-145C4B?style=flat-square" alt="Platforms" />
+  <a href="https://mahmoudteirdev.github.io/Baseera/"><img src="https://img.shields.io/badge/platforms-Web%20%C2%B7%20iOS%20%C2%B7%20Android-145C4B?style=flat-square" alt="Platforms" /></a>
   <img src="https://img.shields.io/badge/RTL-Arabic%20first-C4A66A?style=flat-square" alt="Arabic first" />
   <img src="https://img.shields.io/badge/tests-Jest%20128%20%C2%B7%20PGlite%20SQL%20%C2%B7%20Playwright%20E2E-0E2A25?style=flat-square" alt="Tests" />
   <a href="https://github.com/mahmoudteirdev/Baseera"><img src="https://img.shields.io/github/last-commit/mahmoudteirdev/Baseera?style=flat-square&color=145C4B" alt="Last commit" /></a>
@@ -40,6 +41,7 @@
 ```yaml
 name: بصيرة · Baseerah
 version: 1.2.7 (versionCode 10207)
+website: https://mahmoudteirdev.github.io/Baseera/
 repository: https://github.com/mahmoudteirdev/Baseera
 purpose: Free, ad-free Arabic (RTL) platform for studying the Islamic sciences
 tracks:
