@@ -1,6 +1,8 @@
 /**
  * Unit tests for updater, encyclopedia chunking/offline storage, and book-index stripping.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { Platform } from 'react-native';
 
 import { activeDownloadQuotaMb, checkDownloadPreflight, downloadErrorMessage } from '@/services/downloads';
@@ -97,7 +99,16 @@ import {
 } from '@/services/updater';
 import { downloadVolumeOffline, getEncyclopediaIndex, getVolumeChunk, volumeDownloadId } from '@/services/encyclopedia';
 import { cleanBookLine, cleanBookTitle, consolidateChapters, formatChapterBlocks } from '@/utils/bookFormatter';
-import { normalizeArabicQuran, parseQuickJump, searchQuranAyahs } from '@/features/quran/search';
+import {
+  extractAyahMatchSnippet,
+  filterSurahsByQuery,
+  normalizeArabicQuran,
+  parseQuickJump,
+  searchQuranAyahs,
+  splitAyahHighlights,
+  warmQuranSearchIndex,
+  warmQuranSearchIndexAsync,
+} from '@/features/quran/search';
 import { displayAyahText, getJuzList } from '@/data/quran/pages';
 import { isOfflineCapableRoute, isOnline } from '@/services/network';
 
@@ -384,7 +395,64 @@ describe('quran search engine', () => {
     fakeQuran[6] = 'صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ';
     const hits = searchQuranAyahs(fakeQuran, 'الرحمن الرحيم');
     expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ surah: 1, ayah: 1, page: 1 });
+    expect(hits[0]).toMatchObject({ surah: 1, ayah: 1, page: 1, matchKind: 'exact' });
+    expect(hits[0].snippet.parts.some((p) => p.highlight)).toBe(true);
+  });
+
+  it('extracts centered highlighted snippet for long ayahs like 5:41 and handles Uthmani orthography accurately across all 6,236 ayahs', async () => {
+    const raw = fs.readFileSync(path.resolve(__dirname, '../../assets/quran/quran-uthmani.txt'), 'utf8');
+    const fullQuran: string[] = [];
+    for (const line of raw.split(/\r?\n/)) {
+      if (line && !line.startsWith('#')) {
+        const p1 = line.indexOf('|');
+        const p2 = line.indexOf('|', p1 + 1);
+        fullQuran.push(line.slice(p2 + 1));
+      }
+    }
+    expect(fullQuran).toHaveLength(6236);
+
+    await warmQuranSearchIndexAsync(fullQuran, 1500);
+    warmQuranSearchIndex(fullQuran);
+
+    // Core regression from user screenshot: long ayah Al-Ma'idah 5:41
+    const yuridHits = searchQuranAyahs(fullQuran, 'ومن يرد الله');
+    expect(yuridHits).toHaveLength(1);
+    expect(yuridHits[0]).toMatchObject({ surah: 5, ayah: 41, matchKind: 'exact' });
+    expect(yuridHits[0].snippet.leadingEllipsis).toBe(true);
+    const hlText = yuridHits[0].snippet.parts
+      .filter((p) => p.highlight)
+      .map((p) => p.text)
+      .join(' ');
+    expect(hlText).toContain('وَمَن يُرِدِ ٱللَّهُ');
+
+    // Full-ayah split highlights (used in Mushaf/card reader) keeps original length intact
+    const fullParts = splitAyahHighlights(yuridHits[0].text, 'ومن يرد الله');
+    expect(fullParts.map((p) => p.text).join('')).toBe(yuridHits[0].text);
+    expect(fullParts.some((p) => p.highlight && p.text.includes('يُرِدِ ٱللَّهُ'))).toBe(true);
+
+    // Uthmani script coverage
+    expect(searchQuranAyahs(fullQuran, 'يا أيها').length).toBeGreaterThan(20);
+    expect(searchQuranAyahs(fullQuran, 'السماوات').length).toBeGreaterThan(20);
+    expect(searchQuranAyahs(fullQuran, 'داوود')).toHaveLength(16);
+    expect(searchQuranAyahs(fullQuran, 'بأفواههم').length).toBeGreaterThanOrEqual(6);
+    expect(searchQuranAyahs(fullQuran, 'شيئا').length).toBeGreaterThan(20);
+    expect(searchQuranAyahs(fullQuran, 'ننجي المؤمنين')).toHaveLength(1);
+    expect(searchQuranAyahs(fullQuran, 'يحيي الموتى')).toHaveLength(2);
+    expect(searchQuranAyahs(fullQuran, 'إبراهيم', { surah: 2 }).length).toBeGreaterThanOrEqual(10);
+
+    // Ranking puts exact whole-word matches above inflected substrings
+    const singleWordHits = searchQuranAyahs(fullQuran, 'يرد', { limit: 10 });
+    expect(singleWordHits[0]).toMatchObject({ surah: 3, ayah: 145 });
+
+    // Multi-word unordered fallback activates only when contiguous phrase hits == 0
+    const unorderedHits = searchQuranAyahs(fullQuran, 'يسارعون قلوبهم يطهر');
+    expect(unorderedHits.length).toBeGreaterThan(0);
+    expect(unorderedHits[0]).toMatchObject({ surah: 5, ayah: 41, matchKind: 'words' });
+    expect(extractAyahMatchSnippet(fullQuran[6], 'المغضوب').parts.some((p) => p.highlight)).toBe(true);
+
+    // Fast surah catalog filter
+    expect(filterSurahsByQuery('المائدة').map((s) => s.n)).toEqual([5]);
+    expect(filterSurahsByQuery('١١٤').map((s) => s.n)).toEqual([114]);
   });
 
   it('strips inline Basmala prefix on surahs 2..114 including shadda variants (95, 97) while preserving Al-Fatihah', () => {

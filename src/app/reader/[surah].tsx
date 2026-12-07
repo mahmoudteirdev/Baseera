@@ -9,7 +9,7 @@ import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState as RNAppState, FlatList, Linking, Platform, ScrollView, TextInput, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,6 +27,7 @@ import { BackLink, Column, useTopPad } from '@/components/layout/Screen';
 import {
   ayahAudioUrl,
   displayAyahText,
+  getCachedQuranText,
   getPagesForSurah,
   juzName,
   RECITERS,
@@ -67,7 +68,8 @@ import {
   nextScrollOffsetEstimate,
   targetListIndexForAyah,
 } from '@/features/quran/jump';
-import { normalizeArabicQuran, toLatinDigits } from '@/features/quran/search';
+import { HighlightedQuranText } from '@/features/quran/HighlightedQuranText';
+import { searchQuranAyahs, splitAyahHighlights, toLatinDigits, type AyahSnippet } from '@/features/quran/search';
 
 
 /** Quran log sampling interval, and how long without scrolling before the time stops counting. */
@@ -84,6 +86,8 @@ const MushafPageItem = memo(function MushafPageItem({
   ayahs,
   surahMeta,
   sel,
+  hitAyah,
+  highlightQuery,
   nowAyah,
   playing,
   onAyahPress,
@@ -101,6 +105,8 @@ const MushafPageItem = memo(function MushafPageItem({
   ayahs: string[];
   surahMeta: SurahMeta;
   sel: number | null;
+  hitAyah?: number | null;
+  highlightQuery?: string;
   nowAyah: number | null;
   playing: boolean;
   onAyahPress: (a: number) => void;
@@ -211,6 +217,7 @@ const MushafPageItem = memo(function MushafPageItem({
           {pageAyahs.map((item) => {
             const isSel = sel === item.num;
             const isNow = nowAyah === item.num && playing;
+            const showHl = hitAyah === item.num && Boolean(highlightQuery);
             return (
               <Txt
                 key={item.num}
@@ -226,7 +233,11 @@ const MushafPageItem = memo(function MushafPageItem({
                       ? (sepia ? 'rgba(196,166,106,0.3)' : t.goldSoft)
                       : 'transparent',
                 }}>
-                {item.text}
+                {showHl && highlightQuery ? (
+                  <HighlightedQuranText inline parts={splitAyahHighlights(item.text, highlightQuery)} size={fontSize} fixed />
+                ) : (
+                  item.text
+                )}
                 <Txt font="quran" size={Math.max(16, fontSize - 2)} fixed weight={700} color={gc}>
                   {`\u00A0﴿${toArabicDigits(item.num)}﴾ `}
                 </Txt>
@@ -263,6 +274,8 @@ const AyahCardItem = memo(function AyahCardItem({
   ayahNum,
   text,
   isSel,
+  isHit,
+  highlightQuery,
   isNow,
   card,
   fontSize,
@@ -276,6 +289,8 @@ const AyahCardItem = memo(function AyahCardItem({
   ayahNum: number;
   text: string;
   isSel: boolean;
+  isHit?: boolean;
+  highlightQuery?: string;
   isNow: boolean;
   card: string;
   fontSize: number;
@@ -301,9 +316,20 @@ const AyahCardItem = memo(function AyahCardItem({
         alignItems: 'flex-start',
       }}>
       <Diamond n={ayahNum} size={34} color={gc} />
-      <Txt font="quran" size={fontSize} lh={2.08} fixed style={{ flex: 1, paddingTop: 2 }} selectable>
-        {displayAyahText(surahNum, ayahNum, text)}
-      </Txt>
+      {isHit && highlightQuery ? (
+        <HighlightedQuranText
+          parts={splitAyahHighlights(displayAyahText(surahNum, ayahNum, text), highlightQuery)}
+          size={fontSize}
+          lh={2.08}
+          fixed
+          selectable
+          style={{ flex: 1, paddingTop: 2 }}
+        />
+      ) : (
+        <Txt font="quran" size={fontSize} lh={2.08} fixed style={{ flex: 1, paddingTop: 2 }} selectable>
+          {displayAyahText(surahNum, ayahNum, text)}
+        </Txt>
+      )}
     </Press>
   );
 });
@@ -426,7 +452,7 @@ function AyahTafsirContent({
 
 export default function Reader() {
   useKeepAwake();
-  const params = useLocalSearchParams<{ surah: string; ayah?: string; juz?: string; autoplay?: string }>();
+  const params = useLocalSearchParams<{ surah: string; ayah?: string; juz?: string; autoplay?: string; q?: string }>();
   const n = Math.max(1, Math.min(114, Number(params.surah) || 1));
   const initialJuzParam = Number(params.juz) || 0;
   const wantsAutoplay = params.autoplay === '1';
@@ -510,6 +536,8 @@ export default function Reader() {
 
   const pageSegments = useMemo(() => getPagesForSurah(n), [n]);
   const rawAyahParam = Array.isArray(params.ayah) ? params.ayah[0] : params.ayah;
+  const rawQueryParam = Array.isArray(params.q) ? params.q[0] : params.q;
+  const initialHighlightQuery = rawQueryParam?.trim() ?? '';
   const paramAyah = Number(rawAyahParam) || 0;
   const activeQueueAyah = (() => {
     if (paramAyah > 0) return 0;
@@ -520,9 +548,13 @@ export default function Reader() {
   const initialTargetAyah = paramAyah || activeQueueAyah;
 
   const [sel, setSel] = useState<number | null>(null);
-  const [hitAyah, setHitAyah] = useState<number | null>(() => (initialTargetAyah > 1 ? initialTargetAyah : null));
+  const [highlightQuery, setHighlightQuery] = useState(initialHighlightQuery);
+  const [hitAyah, setHitAyah] = useState<number | null>(() =>
+    initialTargetAyah > 1 || (initialTargetAyah === 1 && Boolean(initialHighlightQuery)) ? initialTargetAyah : null,
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [surahQuery, setSurahQuery] = useState('');
+  const deferredSurahQuery = useDeferredValue(surahQuery);
   const [focusMode, setFocusMode] = useState(false);
   const [reciterOpen, setReciterOpen] = useState(false);
   // Published tafsir for this surah (loaded lazily; undefined = not fetched, null = none published).
@@ -720,13 +752,18 @@ export default function Reader() {
 
   useEffect(() => {
     if (!ayahs.length) return;
-    const routeKey = `${n}:${initialTargetAyah}`;
+    const routeKey = `${n}:${initialTargetAyah}:${initialHighlightQuery}`;
     if (jumpedRouteRef.current === routeKey) return;
     jumpedRouteRef.current = routeKey;
     const timer = setTimeout(() => {
+      setHighlightQuery(initialHighlightQuery);
       if (initialTargetAyah > 1) {
         setHitAyah(initialTargetAyah);
         jumpToAyah(initialTargetAyah, false);
+      } else if (initialTargetAyah === 1 && initialHighlightQuery) {
+        setHitAyah(1);
+        windowStartRef.current = 0;
+        setWindowStart(0);
       } else {
         setHitAyah(null);
         windowStartRef.current = 0;
@@ -734,7 +771,7 @@ export default function Reader() {
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [n, initialTargetAyah, ayahs.length, jumpToAyah]);
+  }, [n, initialTargetAyah, initialHighlightQuery, ayahs.length, jumpToAyah]);
 
   useEffect(() => {
     const a = pendingModeJumpRef.current;
@@ -746,28 +783,29 @@ export default function Reader() {
     return () => clearTimeout(timer);
   }, [isPageMode, ayahs.length, jumpToAyah]);
 
-  const surahHits = useMemo(() => {
-    const raw = surahQuery.trim();
+  const surahHits = useMemo((): { ayah: number; snippet: AyahSnippet }[] => {
+    const raw = deferredSurahQuery.trim();
     if (!raw || !ayahs.length) return [];
     const numOnly = Number(toLatinDigits(raw));
     if (Number.isInteger(numOnly) && numOnly >= 1 && numOnly <= ayahs.length) {
-      return [{ ayah: numOnly, text: ayahs[numOnly - 1] }];
+      const txt = displayAyahText(n, numOnly, ayahs[numOnly - 1] ?? '');
+      return [{ ayah: numOnly, snippet: { parts: [{ text: txt, highlight: false }], leadingEllipsis: false, trailingEllipsis: false } }];
     }
-    const nq = normalizeArabicQuran(raw, 'strip');
-    const nqa = normalizeArabicQuran(raw, 'alef');
-    if (nq.length < 2 && nqa.length < 2) return [];
-    const matches: { ayah: number; text: string }[] = [];
-    for (let i = 0; i < ayahs.length; i++) {
-      const txt = ayahs[i];
-      const p = normalizeArabicQuran(txt, 'strip');
-      const a = normalizeArabicQuran(txt, 'alef');
-      if (p.includes(nq) || a.includes(nq) || p.includes(nqa) || a.includes(nqa)) {
-        matches.push({ ayah: i + 1, text: txt });
-        if (matches.length >= 15) break;
-      }
+    const allCached = getCachedQuranText();
+    if (allCached) {
+      return searchQuranAyahs(allCached, raw, { surah: n, limit: 20 }).map((h) => ({
+        ayah: h.ayah,
+        snippet: h.snippet,
+      }));
     }
-    return matches;
-  }, [surahQuery, ayahs]);
+    // Fallback for test environments where ayahs are mocked without loadText() cache
+    const synthetic = Array<string>(s.start + ayahs.length).fill('');
+    for (let i = 0; i < ayahs.length; i++) synthetic[s.start + i] = ayahs[i];
+    return searchQuranAyahs(synthetic, raw, { surah: n, limit: 20 }).map((h) => ({
+      ayah: h.ayah,
+      snippet: h.snippet,
+    }));
+  }, [deferredSurahQuery, ayahs, n, s.start]);
 
   // Reset tracked recitation page when surah, mode, or active playback clears.
   useEffect(() => {
@@ -1150,12 +1188,13 @@ export default function Reader() {
             )}
           </View>
           {surahHits.length > 0 && (
-            <ScrollView style={{ maxHeight: 150 }} contentContainerStyle={{ gap: 6 }}>
+            <ScrollView style={{ maxHeight: 200 }} contentContainerStyle={{ gap: 6 }}>
               {surahHits.map((h) => (
                 <Press
                   key={h.ayah}
                   onPress={() => {
                     setHitAyah(h.ayah);
+                    setHighlightQuery(surahQuery.trim());
                     setSearchOpen(false);
                     jumpToAyah(h.ayah);
                   }}
@@ -1171,9 +1210,14 @@ export default function Reader() {
                   <Txt size={12} weight={700} color={gc}>
                     الآية {toArabicDigits(h.ayah)}
                   </Txt>
-                  <Txt font="quran" size={16} color="#FFFFFF" numberOfLines={2}>
-                    {h.text}
-                  </Txt>
+                  <HighlightedQuranText
+                    snippet={h.snippet}
+                    size={16}
+                    lh={1.8}
+                    color="#FFFFFF"
+                    highlightColor={gc}
+                    highlightBg="rgba(196,166,106,0.28)"
+                  />
                 </Press>
               ))}
             </ScrollView>
@@ -1226,7 +1270,7 @@ export default function Reader() {
         key={isPageMode ? 'pages' : 'cards'}
         ref={listRef}
         data={!ayahs.length ? [] : isPageMode ? visiblePages : visibleAyahs}
-        extraData={`${isPageMode}:${sepia}:${sel}:${hitAyah}:${nowAyah}:${playing}`}
+        extraData={`${isPageMode}:${sepia}:${sel}:${hitAyah}:${highlightQuery}:${nowAyah}:${playing}`}
         keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${windowStart + i}`)}
         style={{ flex: 1, width: '100%' }}
         onLayout={(e) => {
@@ -1372,6 +1416,7 @@ export default function Reader() {
             const segment = item as SurahPageSegment;
             const activeSel = sel ?? hitAyah;
             const pageSel = activeSel && activeSel >= segment.startAyah && activeSel <= segment.endAyah ? activeSel : null;
+            const pageHit = hitAyah && hitAyah >= segment.startAyah && hitAyah <= segment.endAyah ? hitAyah : null;
             const pageNow = nowAyah && nowAyah >= segment.startAyah && nowAyah <= segment.endAyah ? nowAyah : null;
             return (
               <MushafPageItem
@@ -1379,6 +1424,8 @@ export default function Reader() {
                 ayahs={ayahs}
                 surahMeta={s}
                 sel={pageSel}
+                hitAyah={pageHit}
+                highlightQuery={highlightQuery}
                 nowAyah={pageNow}
                 playing={!!pageNow && playing}
                 onAyahPress={onAyahCardPress}
@@ -1410,7 +1457,8 @@ export default function Reader() {
           }
 
           const a = windowStart + index + 1;
-          const isSel = sel === a || hitAyah === a;
+          const isHit = hitAyah === a;
+          const isSel = sel === a || isHit;
           const isNow = nowAyah === a && playing;
           return (
             <AyahCardItem
@@ -1418,6 +1466,8 @@ export default function Reader() {
               ayahNum={a}
               text={item as string}
               isSel={isSel}
+              isHit={isHit}
+              highlightQuery={highlightQuery}
               isNow={isNow}
               card={card}
               fontSize={quranFontSize}

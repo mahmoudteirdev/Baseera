@@ -100,6 +100,8 @@ import { MobileAdminDashboard } from '@/features/admin/MobileAdminDashboard';
 import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
 import { AudioCover } from '@/features/library/AudioCover';
 import { BookCover } from '@/features/library/BookCover';
+import { HighlightedQuranText } from '@/features/quran/HighlightedQuranText';
+import { extractAyahMatchSnippet } from '@/features/quran/search';
 import { AdhkarCard } from '@/features/prayer/AdhkarCard';
 import { downloadVolumeOffline } from '@/services/encyclopedia';
 import type { LibraryItem } from '@/state/content-store';
@@ -265,5 +267,16 @@ describe('AdhkarCard', () => {
 
     await fireEvent(screen.getByText('بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي'), 'longPress');
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('HighlightedQuranText', () => {
+  it('renders a centered excerpt around the matched words in long ayahs like 5:41', async () => {
+    const longAyah =
+      '۞ يَٰٓأَيُّهَا ٱلرَّسُولُ لَا يَحْزُنكَ ٱلَّذِينَ يُسَٰرِعُونَ فِى ٱلْكُفْرِ مِنَ ٱلَّذِينَ قَالُوٓا۟ ءَامَنَّا بِأَفْوَٰهِهِمْ وَلَمْ تُؤْمِن قُلُوبُهُمْ ۛ وَمِنَ ٱلَّذِينَ هَادُوا۟ ۛ سَمَّٰعُونَ لِلْكَذِبِ سَمَّٰعُونَ لِقَوْمٍ ءَاخَرِينَ لَمْ يَأْتُوكَ ۖ يُحَرِّفُونَ ٱلْكَلِمَ مِنۢ بَعْدِ مَوَاضِعِهِۦ ۖ يَقُولُونَ إِنْ أُوتِيتُمْ هَٰذَا فَخُذُوهُ وَإِن لَّمْ تُؤْتَوْهُ فَٱحْذَرُوا۟ ۚ وَمَن يُرِدِ ٱللَّهُ فِتْنَتَهُۥ فَلَن تَمْلِكَ لَهُۥ مِنَ ٱللَّهِ شَيْـًٔا ۚ أُو۟لَٰٓئِكَ ٱلَّذِينَ لَمْ يُرِدِ ٱللَّهُ أَن يُطَهِّرَ قُلُوبَهُمْ';
+    const snippet = extractAyahMatchSnippet(longAyah, 'ومن يرد الله');
+    await wrap(<HighlightedQuranText snippet={snippet} />);
+    expect(screen.getByText(/وَمَن يُرِدِ ٱللَّهُ/)).toBeTruthy();
+    expect(screen.queryByText(/يَٰٓأَيُّهَا ٱلرَّسُولُ/)).toBeNull();
   });
 });

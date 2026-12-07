@@ -22,9 +22,26 @@ let loading: Promise<string[]> | null = null;
 export function parseTanzil(raw: string): { text: string[]; copyright: string } {
   const out: string[] = [];
   const notice: string[] = [];
-  for (const line of raw.split(/\r?\n/)) {
-    if (line.startsWith('#')) notice.push(line);
-    else if (line.trim()) out.push(line.split('|').slice(2).join('|'));
+  const len = raw.length;
+  let start = 0;
+
+  while (start < len) {
+    let end = raw.indexOf('\n', start);
+    if (end === -1) end = len;
+    const lineEnd = end > start && raw.charCodeAt(end - 1) === 13 ? end - 1 : end;
+    if (lineEnd > start) {
+      if (raw.charCodeAt(start) === 35) {
+        notice.push(raw.slice(start, lineEnd));
+      } else {
+        const line = raw.slice(start, lineEnd);
+        if (line.trim()) {
+          const p1 = line.indexOf('|');
+          const p2 = p1 >= 0 ? line.indexOf('|', p1 + 1) : -1;
+          out.push(p2 >= 0 ? line.slice(p2 + 1) : '');
+        }
+      }
+    }
+    start = end + 1;
   }
   return { text: out, copyright: notice.join('\n') };
 }
@@ -51,6 +68,10 @@ export function loadText(): Promise<string[]> {
     });
   }
   return loading;
+}
+
+export function getCachedQuranText(): string[] | null {
+  return text;
 }
 
 export function tanzilCopyright(): string {
