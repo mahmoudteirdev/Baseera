@@ -34,6 +34,50 @@
     {
       "source": "/khushu/:code",
       "destination": "/khushu/[code].html"
+    },
+    {
+      "source": "/reader/:surah",
+      "destination": "/reader/[surah].html"
+    },
+    {
+      "source": "/coach/:surah",
+      "destination": "/coach/[surah].html"
+    },
+    {
+      "source": "/tawheed/:id",
+      "destination": "/tawheed/[id].html"
+    },
+    {
+      "source": "/paths/:id",
+      "destination": "/paths/[id].html"
+    },
+    {
+      "source": "/prayer/adhkar/:cat",
+      "destination": "/prayer/adhkar/[cat].html"
+    },
+    {
+      "source": "/sharia/:topic/:sub",
+      "destination": "/sharia/[topic]/[sub].html"
+    },
+    {
+      "source": "/stories/:tab/:i",
+      "destination": "/stories/[tab]/[i].html"
+    },
+    {
+      "source": "/academy/subject/:id",
+      "destination": "/academy/subject/[id].html"
+    },
+    {
+      "source": "/academy/locked/:stage",
+      "destination": "/academy/locked/[stage].html"
+    },
+    {
+      "source": "/library/folder/:id",
+      "destination": "/library/folder/[id].html"
+    },
+    {
+      "source": "/admin/:view",
+      "destination": "/admin/[view].html"
     }
   ],
   "headers": [

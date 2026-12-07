@@ -5,6 +5,7 @@ node_modules/
 
 # Expo
 .expo/
+.vercel/
 dist/
 dist-e2e/
 web-build/
@@ -64,3 +65,6 @@ design-source/extracted-dashboard/
 
 # Temp root screenshots
 /*.png
+
+.vercel
+.env*
