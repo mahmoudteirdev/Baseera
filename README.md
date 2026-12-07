@@ -291,7 +291,7 @@ Staff members access the console from **المزيد ← الإعدادات ← 
 <p align="center">
   <img src="https://img.shields.io/github/languages/top/mahmoudteirdev/Baseera?style=for-the-badge&color=145C4B" alt="Top Language" />
   <img src="https://img.shields.io/github/commit-activity/m/mahmoudteirdev/Baseera?style=for-the-badge&color=C4A66A" alt="Commit Activity" />
-  <img src="https://img.shields.io/github/stars/mahmoudteirdev/Baseera?style=for-the-badge&color=0E2A25" alt="GitHub Stars" />
+  <a href="https://github.com/mahmoudteirdev/Baseera/stargazers"><img src="https://img.shields.io/github/stars/mahmoudteirdev/Baseera.svg?style=for-the-badge&logo=github&color=0E2A25&cacheSeconds=3600" alt="GitHub Stars" /></a>
   <img src="https://img.shields.io/github/repo-size/mahmoudteirdev/Baseera?style=for-the-badge&color=145C4B" alt="Repository Size" />
 </p>
 
