@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://baseera-app.vercel.app"><img src="https://img.shields.io/badge/🌐%20Live%20Web-baseera--app.vercel.app-C4A66A?style=for-the-badge" alt="Live Web App" /></a>
-  <a href="https://github.com/mahmoudteirdev/Baseera/releases"><img src="https://img.shields.io/badge/Version-v1.2.7-145C4B?style=for-the-badge&logo=android&logoColor=white" alt="Version 1.2.7" /></a>
+  <a href="https://github.com/mahmoudteirdev/Baseera/releases"><img src="https://img.shields.io/github/v/release/mahmoudteirdev/Baseera.svg?style=for-the-badge&logo=android&logoColor=white&color=145C4B&label=Release&cacheSeconds=3600" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo SDK 58" />
   <img src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?style=for-the-badge&logo=react&logoColor=0E2A25" alt="React Native 0.88" />
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript strict" />
@@ -80,10 +80,11 @@ flowchart LR
 ```yaml
 project:
   name: بصيرة · Baseerah
-  version: 1.2.7 (versionCode 10207)
+  latest_release: v1.4.9
   author: Mahmoud Teir
   website: https://baseera-app.vercel.app
   repository: https://github.com/mahmoudteirdev/Baseera
+  ships_to: [Web, Android, iOS]
   purpose: >
     Free, ad-free Arabic-first (RTL) platform for studying the Islamic sciences,
     reading and listening to the Noble Quran, and organizing daily worship.
@@ -92,16 +93,15 @@ architecture:
   framework: Expo SDK 58 (React Native 0.88, React 19.3, TypeScript strict, Expo Router)
   database: Supabase PostgreSQL with Row-Level Security + Local-first Zustand persistence
   auth: Supabase Auth (Email, Magic Link, PKCE, Google OAuth)
-  hosting: Vercel Edge (Web) · Android APK (GitHub Releases) · iOS (CI / AltStore)
+  hosting: Vercel Edge (Web) · GitHub Releases (Android APK OTA) · iOS (CI / AltStore)
 
-tracks:
-  academy: Staged curriculum (Foundations, Consolidation, Specialization), quizzes, certificates & SRS
-  tawheed: 7 structured Tawheed & Yaqeen gateways (/tawheed) with interactive progression
-  quran: Tanzil Uthmani text (604-page Madinah layout), instant trigram search, per-ayah audio & multi-tafsir
-  library: Verified classical texts, 20-volume chunked Al-Bidaya wa Al-Nihaya, & typographic leather covers
-  lexicon: Islamic terminology glossary (/terms) & 99 Names of Allah (/names)
-  worship: Prayer times (Adhan + foreground alarm service), Android Home Widget, Qibla (compass, map & 3D Kaaba), Adhkar & Tasbeeh
-  operations: Native Mobile Admin Console (/admin) & In-App Direct APK Auto-Updater
+key_capabilities:
+  - Instant 21-bit trigram search across 6,236 Quran ayahs with centered match highlights
+  - 604-page Madinah Mushaf, multi-tafsir, and atomic resilient offline Juz/Surah audio downloads
+  - Staged Islamic Academy, spaced repetition (SRS), Tawheed gateways, and verified certificates (/verify)
+  - Heritage typographic library covers & 20-volume chunked Al-Bidaya wa Al-Nihaya reader
+  - Worship suite with foreground Adhan service, Android Home Widget, Qibla compass/map & 3D Kaaba
+  - Mobile & Desktop Staff Admin Console (/admin) and GitHub Releases in-app APK updater
 
 golden_rule: >
   Religious accuracy first. Source-verified verses, hadiths, tafsir, adhkar, and texts
