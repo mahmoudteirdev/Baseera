@@ -39,7 +39,67 @@ export const DOWNLOAD_ERRORS: Record<DownloadError, string> = {
 
 export interface DownloadSignal {
   cancelled: boolean;
+  listeners?: Set<() => void>;
 }
+
+const MIN_AUDIO_BYTES = 512;
+const AYAH_CONCURRENCY = 3;
+const AYAH_MAX_ATTEMPTS = 4;
+const AYAH_RETRY_BACKOFF_MS = [600, 1500, 3500];
+
+const RECITER_MB_PER_AYAH: Record<string, number> = {
+  Husary_128kbps: 0.53,
+  Minshawy_Murattal_128kbps: 0.48,
+  Abdul_Basit_Murattal_192kbps: 0.52,
+  Alafasy_128kbps: 0.28,
+  'Abdurrahmaan_As-Sudais_192kbps': 0.30,
+  'Saood_ash-Shuraym_128kbps': 0.22,
+  MaherAlMuaiqly128kbps: 0.22,
+  Ghamadi_40kbps: 0.08,
+};
+
+/** Estimate offline storage needed for a reciter's ayah selection (accounts for slow vs fast reciters). */
+export function estimateAudioDownloadMb(reciterId: string, ayahCount: number): number {
+  const perAyah = RECITER_MB_PER_AYAH[reciterId] ?? 0.28;
+  return Math.max(0.2, Math.round(ayahCount * perAyah * 10) / 10);
+}
+
+/** Cancel a running batch download and immediately abort all in-flight HTTP requests. */
+export function cancelDownloadSignal(signal: DownloadSignal | null | undefined): void {
+  if (!signal || signal.cancelled) return;
+  signal.cancelled = true;
+  if (signal.listeners) {
+    for (const fn of [...signal.listeners]) {
+      try {
+        fn();
+      } catch {}
+    }
+    signal.listeners.clear();
+  }
+}
+
+function addCancelListener(signal: DownloadSignal | undefined, fn: () => void): () => void {
+  if (!signal) return () => {};
+  if (signal.cancelled) {
+    fn();
+    return () => {};
+  }
+  if (!signal.listeners) signal.listeners = new Set();
+  signal.listeners.add(fn);
+  return () => {
+    signal.listeners?.delete(fn);
+  };
+}
+
+export type BatchDownloadResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: DownloadError;
+      completed?: number;
+      total?: number;
+      failedRef?: { s: number; a: number };
+    };
 
 export function usedMb(): number {
   return Math.round(useApp.getState().downloads.reduce((a, d) => a + d.mb, 0) * 10) / 10;
@@ -81,11 +141,11 @@ export function juzDownloadId(reciter: string, juz: number) {
   return `j:${reciter}:${juz}`;
 }
 
-/** Check if a downloaded Surah OR downloaded Juz covers `(reciter, s, a)` offline. */
+/** Check if a downloaded Surah OR downloaded Juz covers `(reciter, s, a)` offline (rejects empty/corrupt remnants). */
 export function localAyahUri(reciter: string, s: number, a: number): string | null {
   if (!downloadsSupported) return null;
   const f = new File(surahDir(reciter, s), ayahFileName(s, a));
-  return f.exists ? f.uri : null;
+  return f.exists && f.size > MIN_AUDIO_BYTES ? f.uri : null;
 }
 
 export interface AyahRange {
@@ -227,37 +287,185 @@ export function buildJuzTracks(reciterId: string, juz: number, quality = 'عال
   });
 }
 
-/** Download any list of `{ s, a }` verses cleanly at High Quality (`عالية`) with cancellation. */
+function waitWithCancel(ms: number, signal?: DownloadSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal?.cancelled) {
+      resolve(false);
+      return;
+    }
+    let settled = false;
+    const detach = addCancelListener(signal, () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(false);
+    });
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      detach();
+      resolve(!signal?.cancelled);
+    }, ms);
+  });
+}
+
+async function downloadAyahWithRetry(
+  reciter: string,
+  s: number,
+  a: number,
+  targetFile: File,
+  dir: Directory,
+  signal?: DownloadSignal,
+): Promise<{ ok: true; size: number } | { ok: false; cancelled: boolean }> {
+  const name = ayahFileName(s, a);
+  const url = ayahAudioUrl(reciter, s, a, 'عالية');
+
+  for (let attempt = 0; attempt < AYAH_MAX_ATTEMPTS; attempt++) {
+    if (signal?.cancelled) return { ok: false, cancelled: true };
+
+    const partFile = new File(dir, `${name}.part`);
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const detach = addCancelListener(signal, () => ac?.abort());
+
+    try {
+      let expectedBytes = -1;
+      const downloaded = await File.downloadFileAsync(url, partFile, {
+        idempotent: true,
+        ...(ac ? { signal: ac.signal } : null),
+        onProgress: (p) => {
+          if (p.totalBytes > 0) expectedBytes = p.totalBytes;
+        },
+      });
+
+      if (signal?.cancelled) {
+        try {
+          if (downloaded.exists) downloaded.delete();
+        } catch {}
+        return { ok: false, cancelled: true };
+      }
+
+      if (!downloaded.exists || downloaded.size <= MIN_AUDIO_BYTES) {
+        throw new Error('empty_or_small_file');
+      }
+      if (expectedBytes > 0 && downloaded.size < expectedBytes) {
+        throw new Error(`incomplete_${downloaded.size}_of_${expectedBytes}`);
+      }
+
+      const finalSize = downloaded.size;
+      if (typeof downloaded.move === 'function') {
+        await downloaded.move(targetFile, { overwrite: true });
+      } else if (typeof targetFile.write === 'function') {
+        await targetFile.write(await downloaded.bytes());
+        try {
+          downloaded.delete();
+        } catch {}
+      }
+      return { ok: true, size: finalSize };
+    } catch {
+      try {
+        if (partFile.exists) partFile.delete();
+      } catch {}
+      if (signal?.cancelled) return { ok: false, cancelled: true };
+      if (attempt < AYAH_MAX_ATTEMPTS - 1) {
+        const cont = await waitWithCancel(AYAH_RETRY_BACKOFF_MS[attempt] ?? 3000, signal);
+        if (!cont) return { ok: false, cancelled: true };
+      }
+    } finally {
+      detach();
+    }
+  }
+
+  return { ok: false, cancelled: false };
+}
+
+/**
+ * Download any list of `{ s, a }` verses at High Quality (`عالية`) using a 3-worker pool,
+ * atomic `.part` files with `idempotent: true`, automatic 4x backoff retries, and instant resume.
+ */
 async function downloadAyahBatch(
   reciter: string,
   ayahs: { s: number; a: number }[],
   onProgress?: (done: number, total: number) => void,
   signal?: DownloadSignal,
-): Promise<{ ok: true; mb: number } | { ok: false; error: DownloadError }> {
-  const pre = await preflight(ayahs.length * 0.08);
+): Promise<{ ok: true; mb: number } | Extract<BatchDownloadResult, { ok: false }>> {
+  const pre = await preflight(estimateAudioDownloadMb(reciter, ayahs.length));
   if (pre) return { ok: false, error: pre };
+
+  const dirsBySurah = new Map<number, Directory>();
   try {
-    let bytes = 0;
-    const dirsCreated = new Set<number>();
     for (let i = 0; i < ayahs.length; i++) {
-      if (signal?.cancelled) return { ok: false, error: 'cancelled' };
-      const { s, a } = ayahs[i];
-      const dir = surahDir(reciter, s);
-      if (!dirsCreated.has(s)) {
-        dir.create({ intermediates: true, idempotent: true });
-        dirsCreated.add(s);
+      const { s } = ayahs[i];
+      if (!dirsBySurah.has(s)) {
+        const d = surahDir(reciter, s);
+        d.create({ intermediates: true, idempotent: true });
+        dirsBySurah.set(s, d);
       }
-      let f = new File(dir, ayahFileName(s, a));
-      if (!f.exists || f.size === 0) {
-        f = await File.downloadFileAsync(ayahAudioUrl(reciter, s, a, 'عالية'), f);
-      }
-      bytes += f.size;
-      onProgress?.(i + 1, ayahs.length);
     }
-    return { ok: true, mb: Math.max(0.1, Math.round((bytes / 1e6) * 10) / 10) };
   } catch {
-    return { ok: false, error: 'network' };
+    return { ok: false, error: 'network', completed: 0, total: ayahs.length };
   }
+
+  const batchSignal: DownloadSignal = { cancelled: Boolean(signal?.cancelled) };
+  const detachExternal = addCancelListener(signal, () => cancelDownloadSignal(batchSignal));
+
+  let cursor = 0;
+  let bytes = 0;
+  let completed = 0;
+  let failedRef: { s: number; a: number } | undefined;
+  let stopped = false;
+
+  const runWorker = async () => {
+    while (!stopped && !batchSignal.cancelled) {
+      const idx = cursor++;
+      if (idx >= ayahs.length) break;
+      const { s, a } = ayahs[idx];
+      const dir = dirsBySurah.get(s)!;
+      const targetFile = new File(dir, ayahFileName(s, a));
+
+      if (targetFile.exists && targetFile.size > MIN_AUDIO_BYTES) {
+        bytes += targetFile.size;
+        completed++;
+        onProgress?.(completed, ayahs.length);
+        continue;
+      }
+
+      // Remove empty or corrupt leftovers before clean `.part` download
+      if (targetFile.exists && targetFile.size <= MIN_AUDIO_BYTES) {
+        try {
+          targetFile.delete();
+        } catch {}
+      }
+
+      const res = await downloadAyahWithRetry(reciter, s, a, targetFile, dir, batchSignal);
+      if (res.ok) {
+        bytes += res.size;
+        completed++;
+        onProgress?.(completed, ayahs.length);
+      } else {
+        stopped = true;
+        if (!res.cancelled && !failedRef) {
+          failedRef = { s, a };
+        }
+        cancelDownloadSignal(batchSignal);
+        break;
+      }
+    }
+  };
+
+  try {
+    const workerCount = Math.min(AYAH_CONCURRENCY, Math.max(1, ayahs.length));
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  } finally {
+    detachExternal();
+  }
+
+  if (signal?.cancelled) {
+    return { ok: false, error: 'cancelled', completed, total: ayahs.length };
+  }
+  if (failedRef || completed < ayahs.length) {
+    return { ok: false, error: 'network', completed, total: ayahs.length, failedRef };
+  }
+  return { ok: true, mb: Math.max(0.1, Math.round((bytes / 1e6) * 10) / 10) };
 }
 
 export async function downloadSurah(
@@ -265,7 +473,7 @@ export async function downloadSurah(
   n: number,
   onProgress?: (done: number, total: number) => void,
   signal?: DownloadSignal,
-): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
+): Promise<BatchDownloadResult> {
   const s = surah(n);
   const ayahs = Array.from({ length: s.ayas }, (_, i) => ({ s: n, a: i + 1 }));
   const res = await downloadAyahBatch(reciter, ayahs, onProgress, signal);
@@ -287,7 +495,7 @@ export async function downloadJuz(
   juz: number,
   onProgress?: (done: number, total: number) => void,
   signal?: DownloadSignal,
-): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
+): Promise<BatchDownloadResult> {
   const ayahs = getJuzAyahs(juz);
   if (!ayahs.length) return { ok: false, error: 'network' };
   const res = await downloadAyahBatch(reciter, ayahs, onProgress, signal);
@@ -404,8 +612,12 @@ export function deleteDownload(id: string) {
           if (keep.has(`${sNum}:${a}`)) {
             keptAny = true;
           } else {
-            const f = new File(surahDir(reciter, sNum), ayahFileName(sNum, a));
+            const dir = surahDir(reciter, sNum);
+            const name = ayahFileName(sNum, a);
+            const f = new File(dir, name);
             if (f.exists) f.delete();
+            const part = new File(dir, `${name}.part`);
+            if (part.exists) part.delete();
           }
         }
         if (!keptAny && d.uri) {
@@ -418,8 +630,12 @@ export function deleteDownload(id: string) {
         const keep = protectedAyahKeys(reciter, id);
         for (const ref of getJuzAyahs(jNum)) {
           if (!keep.has(`${ref.s}:${ref.a}`)) {
-            const f = new File(surahDir(reciter, ref.s), ayahFileName(ref.s, ref.a));
+            const dir = surahDir(reciter, ref.s);
+            const name = ayahFileName(ref.s, ref.a);
+            const f = new File(dir, name);
             if (f.exists) f.delete();
+            const part = new File(dir, `${name}.part`);
+            if (part.exists) part.delete();
           }
         }
       } else if (d.uri) {

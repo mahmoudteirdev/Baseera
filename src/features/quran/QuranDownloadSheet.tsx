@@ -1,6 +1,7 @@
 /** BottomSheet to download a full Surah or full Juz at High Quality by any chosen reciter. */
-import { useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
@@ -12,6 +13,7 @@ import { BottomSheet } from '@/components/overlays/BottomSheet';
 import { getJuzAyahs, juzName, RECITERS, reciterName, surah, toArabicDigits } from '@/data/quran';
 import { ICON } from '@/data/structural';
 import {
+  cancelDownloadSignal,
   deleteDownload,
   DOWNLOAD_ERRORS,
   downloadErrorMessage,
@@ -19,6 +21,7 @@ import {
   downloadJuz,
   downloadsSupported,
   downloadSurah,
+  estimateAudioDownloadMb,
   formatAyahRanges,
   juzDownloadId,
   surahDownloadId,
@@ -69,7 +72,6 @@ export function QuranDownloadSheet({
       return {
         title: `سورة ${s.name}`,
         ayahCount: s.ayas,
-        estMb: Math.max(0.2, Math.round(s.ayas * 0.08 * 10) / 10),
         dlIdFor: (recId: string) => surahDownloadId(recId, target.surah),
       };
     }
@@ -77,10 +79,11 @@ export function QuranDownloadSheet({
     return {
       title: juzName(target.juz),
       ayahCount: ayahs.length,
-      estMb: Math.max(0.5, Math.round(ayahs.length * 0.08 * 10) / 10),
       dlIdFor: (recId: string) => juzDownloadId(recId, target.juz),
     };
   }, [target]);
+
+  const estimatedMb = meta ? estimateAudioDownloadMb(pickedReciter, meta.ayahCount) : 0;
 
   const surahCovByReciter = useMemo(() => {
     const map = new Map<string, ReturnType<typeof downloadedRecitersForSurah>[number]>();
@@ -105,9 +108,18 @@ export function QuranDownloadSheet({
   const pickedPartialCov = !pickedFullyAvailable ? surahCovByReciter.get(pickedReciter) : undefined;
   const busy = dlProgress !== null;
 
+  // Prevent screen sleep and Android background network throttling during large Juz downloads
+  useEffect(() => {
+    if (!busy || Platform.OS === 'web') return;
+    activateKeepAwakeAsync('quran-download').catch(() => {});
+    return () => {
+      deactivateKeepAwake('quran-download').catch(() => {});
+    };
+  }, [busy]);
+
   const handleClose = () => {
     if (busy && signalRef.current) {
-      signalRef.current.cancelled = true;
+      cancelDownloadSignal(signalRef.current);
     }
     setCustomReciter(null);
     onClose();
@@ -130,13 +142,20 @@ export function QuranDownloadSheet({
     setDlProgress(null);
     if (res.ok) {
       flash(`تم تنزيل ${meta.title} بصوت ${reciterName(pickedReciter)} (جودة عالية ✓)`);
+    } else if (res.error === 'network' && res.completed && res.completed > 0 && res.total) {
+      const refNote = res.failedRef
+        ? ` عند سورة ${surah(res.failedRef.s).name} (الآية ${toArabicDigits(res.failedRef.a)})`
+        : '';
+      flash(
+        `انقطع الاتصال${refNote} — تم حفظ ${toArabicDigits(res.completed)} من ${toArabicDigits(res.total)} آية؛ اضغط تنزيل مجدداً للاستكمال.`,
+      );
     } else {
       flash(downloadErrorMessage(res.error));
     }
   };
 
   const cancelDownload = () => {
-    if (signalRef.current) signalRef.current.cancelled = true;
+    cancelDownloadSignal(signalRef.current);
   };
 
   const handleDelete = (recId: string) => {
@@ -155,7 +174,7 @@ export function QuranDownloadSheet({
                 تنزيل {meta.title}
               </Txt>
               <Txt size={13} color={t.muted}>
-                {toArabicDigits(meta.ayahCount)} آية · جودة عالية · نحو {meta.estMb} MB
+                {toArabicDigits(meta.ayahCount)} آية · جودة عالية · نحو {estimatedMb} MB
               </Txt>
             </View>
             <View style={{ backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 }}>

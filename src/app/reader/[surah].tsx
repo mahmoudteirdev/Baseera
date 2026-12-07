@@ -573,8 +573,20 @@ export default function Reader() {
   const playingTrack = useAudio((st) => st.queue[st.index]);
   const playingId = playingTrack?.id;
   const playing = useAudio((st) => st.playing);
+  const audioError = useAudio((st) => st.error);
   const repeat = useAudio((st) => st.repeat);
   const rate = useAudio((st) => st.rate);
+  const lastShownAudioErrRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!audioError || !playingId?.startsWith('ayah:')) {
+      lastShownAudioErrRef.current = null;
+      return;
+    }
+    const key = `${playingId}:${audioError}`;
+    if (lastShownAudioErrRef.current === key) return;
+    lastShownAudioErrRef.current = key;
+    flash('تعذّر تشغيل الآية. تحقّق من الاتصال أو أنزل السورة للاستماع بدون نت.');
+  }, [audioError, flash, playingId]);
   const nowAyah = playingId?.startsWith(`ayah:${n}:`) ? Number(playingId.split(':')[2]) : null;
   const playingMetaSurah = typeof playingTrack?.meta?.surah === 'number' ? playingTrack.meta.surah : null;
   const playingMetaAyah = typeof playingTrack?.meta?.ayah === 'number' ? playingTrack.meta.ayah : 1;

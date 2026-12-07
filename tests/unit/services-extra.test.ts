@@ -5,7 +5,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Platform } from 'react-native';
 
-import { activeDownloadQuotaMb, checkDownloadPreflight, downloadErrorMessage } from '@/services/downloads';
+import {
+  activeDownloadQuotaMb,
+  cancelDownloadSignal,
+  checkDownloadPreflight,
+  downloadErrorMessage,
+  downloadJuz,
+  downloadsSupported,
+  estimateAudioDownloadMb,
+  localAyahUri,
+} from '@/services/downloads';
 import { SETTINGS_DEFAULTS, useApp } from '@/state/app-store';
 import { stripBookBodies, type LibraryItem } from '@/state/content-store';
 
@@ -71,9 +80,19 @@ jest.mock('expo-file-system', () => {
     async write(content: string) {
       mockFiles.set(this.uri, content);
     }
+    async move(dest: MockFile) {
+      const content = mockFiles.get(this.uri) ?? '';
+      mockFiles.set(dest.uri, content);
+      mockFiles.delete(this.uri);
+      this.uri = dest.uri;
+    }
     delete() {
       mockFiles.delete(this.uri);
     }
+    static downloadFileAsync = jest.fn(async (_url: string, to: MockFile) => {
+      mockFiles.set(to.uri, 'x'.repeat(1024));
+      return to;
+    });
     static createDownloadTask = jest.fn();
   }
   return {
@@ -508,5 +527,128 @@ describe('configurable download quota & unlimited default', () => {
       Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
       Object.defineProperty(globalThis, 'navigator', { value: prevNav, configurable: true });
     }
+  });
+});
+
+describe('resilient Juz audio downloader (Husary Juz 1 late-ayah protection)', () => {
+  const { File } = jest.requireMock('expo-file-system') as {
+    File: { downloadFileAsync: jest.Mock };
+  };
+
+  it('estimates reciter-specific sizes and rejects corrupt/empty local files', () => {
+    expect(estimateAudioDownloadMb('Husary_128kbps', 148)).toBeGreaterThan(70);
+    expect(estimateAudioDownloadMb('Ghamadi_40kbps', 148)).toBeLessThan(15);
+
+    if (!downloadsSupported) return;
+    // Empty/corrupt 0-byte or tiny file must not be treated as playable offline audio
+    mockFiles.set('file:///doc/audio/Husary_128kbps/2/002140.mp3', '');
+    expect(localAyahUri('Husary_128kbps', 2, 140)).toBeNull();
+
+    mockFiles.set('file:///doc/audio/Husary_128kbps/2/002140.mp3', 'x'.repeat(200));
+    expect(localAyahUri('Husary_128kbps', 2, 140)).toBeNull();
+
+    mockFiles.set('file:///doc/audio/Husary_128kbps/2/002140.mp3', 'x'.repeat(1024));
+    expect(localAyahUri('Husary_128kbps', 2, 140)).toBe('file:///doc/audio/Husary_128kbps/2/002140.mp3');
+  });
+
+  it('recovers from transient network drops & truncated files near the end of Husary Juz 1 via .part + idempotent retries', async () => {
+    useApp.setState({ downloads: [], sv: {} });
+    // Pre-seed ayahs 1..144 as valid files (1..7 Al-Fatihah + 1..137 Al-Baqarah) to verify instant resume
+    for (let a = 1; a <= 7; a++) {
+      mockFiles.set(`file:///doc/audio/Husary_128kbps/1/001${String(a).padStart(3, '0')}.mp3`, 'x'.repeat(1024));
+    }
+    for (let a = 1; a <= 137; a++) {
+      mockFiles.set(`file:///doc/audio/Husary_128kbps/2/002${String(a).padStart(3, '0')}.mp3`, 'x'.repeat(1024));
+    }
+    // Leave a broken 0-byte file on 2:140 from a prior crash (would trigger DestinationAlreadyExistsException without idempotent + .part)
+    mockFiles.set('file:///doc/audio/Husary_128kbps/2/002140.mp3', '');
+
+    let attempt2141 = 0;
+    File.downloadFileAsync.mockImplementation(
+      async (url: string, to: { uri: string }, opts?: { idempotent?: boolean; onProgress?: (p: { bytesWritten: number; totalBytes: number }) => void }) => {
+        expect(opts?.idempotent).toBe(true);
+        expect(to.uri.endsWith('.part')).toBe(true);
+
+        if (url.endsWith('002141.mp3')) {
+          attempt2141++;
+          if (attempt2141 === 1) {
+            throw new Error('socket reset');
+          }
+          if (attempt2141 === 2) {
+            // Simulate truncated body smaller than server Content-Length
+            opts?.onProgress?.({ bytesWritten: 600, totalBytes: 5000 });
+            mockFiles.set(to.uri, 'x'.repeat(600));
+            return to;
+          }
+        }
+        opts?.onProgress?.({ bytesWritten: 2048, totalBytes: 2048 });
+        mockFiles.set(to.uri, 'x'.repeat(2048));
+        return to;
+      },
+    );
+
+    jest.useFakeTimers();
+    try {
+      const progressCalls: number[] = [];
+      const promise = downloadJuz('Husary_128kbps', 1, (done) => progressCalls.push(done));
+      await jest.advanceTimersByTimeAsync(10_000);
+      const res = await promise;
+
+      expect(res).toEqual({ ok: true });
+      expect(attempt2141).toBe(3);
+      // Instant resume skipped all 144 already-cached files, only downloading 138..141 (plus 2 retries on 2:141)
+      expect(File.downloadFileAsync).toHaveBeenCalledTimes(6);
+      expect(localAyahUri('Husary_128kbps', 2, 140)).toBe('file:///doc/audio/Husary_128kbps/2/002140.mp3');
+      expect(localAyahUri('Husary_128kbps', 2, 141)).toBe('file:///doc/audio/Husary_128kbps/2/002141.mp3');
+      // Zero leftover .part files
+      expect([...mockFiles.keys()].some((k) => k.endsWith('.part'))).toBe(false);
+      expect(progressCalls[progressCalls.length - 1]).toBe(148);
+      expect(useApp.getState().downloads.some((d) => d.id === 'j:Husary_128kbps:1')).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('preserves completed ayahs and reports failed ayah & saved count when outage persists across all 4 attempts', async () => {
+    useApp.setState({ downloads: [], sv: {} });
+    for (let a = 1; a <= 7; a++) {
+      mockFiles.set(`file:///doc/audio/Husary_128kbps/1/001${String(a).padStart(3, '0')}.mp3`, 'x'.repeat(1024));
+    }
+    for (let a = 1; a <= 139; a++) {
+      mockFiles.set(`file:///doc/audio/Husary_128kbps/2/002${String(a).padStart(3, '0')}.mp3`, 'x'.repeat(1024));
+    }
+
+    File.downloadFileAsync.mockImplementation(async (url: string, to: { uri: string }) => {
+      if (url.endsWith('002140.mp3')) throw new Error('offline');
+      mockFiles.set(to.uri, 'x'.repeat(2048));
+      return to;
+    });
+
+    jest.useFakeTimers();
+    try {
+      const promise = downloadJuz('Husary_128kbps', 1);
+      await jest.advanceTimersByTimeAsync(15_000);
+      const res = await promise;
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error).toBe('network');
+        expect(res.failedRef).toEqual({ s: 2, a: 140 });
+        expect(res.total).toBe(148);
+        expect(res.completed).toBeGreaterThanOrEqual(146);
+      }
+      // Valid completed file (2:141) was kept cleanly without corrupting 2:140
+      expect(localAyahUri('Husary_128kbps', 2, 140)).toBeNull();
+      expect([...mockFiles.keys()].some((k) => k.endsWith('.part'))).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels immediately via cancelDownloadSignal', () => {
+    const fn = jest.fn();
+    const sig = { cancelled: false, listeners: new Set([fn]) };
+    cancelDownloadSignal(sig);
+    expect(sig.cancelled).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });

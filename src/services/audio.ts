@@ -57,6 +57,9 @@ export const useAudio = create<AudioState>()(() => ({
 
 let player: AudioPlayer | null = null;
 let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryState: { trackId: string; attempt: number } | null = null;
+let loadSeq = 0;
 let modeSet = false;
 
 function ensurePlayer(): AudioPlayer | null {
@@ -74,6 +77,24 @@ function ensurePlayer(): AudioPlayer | null {
 
 function onStatus(s: AudioStatus) {
   const st = useAudio.getState();
+  const tr = st.queue[st.index];
+  if (s.playing && tr && retryState?.trackId === tr.id) {
+    retryState = null;
+  }
+  if (s.error && tr && !tr.source && tr.uri.startsWith('http')) {
+    const attempt = retryState?.trackId === tr.id ? retryState.attempt : 0;
+    if (attempt < 2) {
+      const nextAttempt = attempt + 1;
+      retryState = { trackId: tr.id, attempt: nextAttempt };
+      clearTimeout(retryTimer);
+      const seq = loadSeq;
+      useAudio.setState({ playing: false, loading: true, error: null });
+      retryTimer = setTimeout(() => {
+        if (loadSeq === seq) loadIndex(st.index, true, true);
+      }, nextAttempt === 1 ? 700 : 1600);
+      return;
+    }
+  }
   useAudio.setState({
     playing: s.playing,
     loading: s.error ? false : (!s.isLoaded || s.isBuffering),
@@ -103,11 +124,14 @@ function handleFinish() {
   useAudio.setState({ playing: false, position: 0 });
 }
 
-function loadIndex(i: number, autoplay: boolean): boolean {
+function loadIndex(i: number, autoplay: boolean, isRetry = false): boolean {
   const p = ensurePlayer();
   const st = useAudio.getState();
   const tr = st.queue[i];
   if (!p || !tr) return false;
+  loadSeq++;
+  clearTimeout(retryTimer);
+  if (!isRetry) retryState = null;
   useAudio.setState({ index: i, repeatLeft: st.repeat, position: 0, duration: 0, loading: true, error: null });
   try {
     p.replace(tr.source ?? { uri: tr.uri });
@@ -174,11 +198,14 @@ export function pause() {
 }
 
 export function stop() {
+  loadSeq++;
+  clearTimeout(retryTimer);
+  retryState = null;
   try {
     player?.pause();
     player?.clearLockScreenControls();
   } catch {}
-  useAudio.setState({ playing: false, queue: [], index: 0, position: 0, duration: 0 });
+  useAudio.setState({ playing: false, loading: false, error: null, queue: [], index: 0, position: 0, duration: 0 });
 }
 
 export function seekBy(seconds: number) {
