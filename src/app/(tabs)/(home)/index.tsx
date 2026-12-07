@@ -104,14 +104,16 @@ export default function Home() {
             أهلًا بك يا طالب العلم
           </Txt>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Press
-            onPress={() => set({ dark: !dark })}
-            label={dark ? 'الوضع النهاري' : 'الوضع الليلي'}
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
-            <DayNightGlyph dark={dark} color={t.primary} background={t.soft} size={22} />
-          </Press>
-        </View>
+        {!isWebWide && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Press
+              onPress={() => set({ dark: !dark })}
+              label={dark ? 'الوضع النهاري' : 'الوضع الليلي'}
+              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <DayNightGlyph dark={dark} color={t.primary} background={t.soft} size={22} />
+            </Press>
+          </View>
+        )}
       </View>
 
       <WebGrid cols={2} gap={16}>
