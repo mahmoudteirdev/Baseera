@@ -34,7 +34,8 @@ const css = `
 html, body { background-color: #FAF8F2; }
 @media (prefers-color-scheme: dark) { html, body { background-color: #0E2A25; } }
 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-input, textarea { font-family: inherit; }
+input, textarea { font-family: inherit; outline: none; }
+input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none; }
 *:focus:not(:focus-visible) { outline: none; }
 [role="button"]:focus-visible, [role="tab"]:focus-visible, a:focus-visible { outline: 2px solid #145C4B; outline-offset: 2px; }
 @media (prefers-color-scheme: dark) {

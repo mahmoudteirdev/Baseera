@@ -12,7 +12,7 @@ import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
-import { Column, useTopPad } from '@/components/layout/Screen';
+import { Column, WebGrid, useTopPad } from '@/components/layout/Screen';
 import {
   getCachedQuranText,
   getJuzList,
@@ -72,36 +72,35 @@ const AyahHitCard = memo(function AyahHitCard({
   onPress: (hit: QuranSearchHit) => void;
 }) {
   const { t, pc } = useTheme();
-  return (
-    <View style={cellStyle}>
-      <Card
-        variant="app"
-        radius={16}
-        pad={12}
-        onPress={() => onPress(hit)}
-        label={`سورة ${hit.surahName} آية ${hit.ayah}`}
-        style={{ gap: 6, borderWidth: 1, borderColor: t.line }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <Txt size={13} weight={700} color={pc} style={{ flex: 1 }}>
-            سورة {hit.surahName} · الآية {toArabicDigits(hit.ayah)}
+  const card = (
+    <Card
+      variant="app"
+      radius={16}
+      pad={12}
+      onPress={() => onPress(hit)}
+      label={`سورة ${hit.surahName} آية ${hit.ayah}`}
+      style={{ gap: 6, borderWidth: 1, borderColor: t.line }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Txt size={13} weight={700} color={pc} style={{ flex: 1 }}>
+          سورة {hit.surahName} · الآية {toArabicDigits(hit.ayah)}
+        </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {hit.matchKind === 'words' && (
+            <View style={{ backgroundColor: t.goldSoft, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
+              <Txt size={10} weight={700} color={t.goldInk}>
+                كلمات متفرقة
+              </Txt>
+            </View>
+          )}
+          <Txt size={11} color={t.muted} weight={600}>
+            ص {toArabicDigits(hit.page)}
           </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {hit.matchKind === 'words' && (
-              <View style={{ backgroundColor: t.goldSoft, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
-                <Txt size={10} weight={700} color={t.goldInk}>
-                  كلمات متفرقة
-                </Txt>
-              </View>
-            )}
-            <Txt size={11} color={t.muted} weight={600}>
-              ص {toArabicDigits(hit.page)}
-            </Txt>
-          </View>
         </View>
-        <HighlightedQuranText snippet={hit.snippet} size={20} lh={1.9} color={t.ink} />
-      </Card>
-    </View>
+      </View>
+      <HighlightedQuranText snippet={hit.snippet} size={20} lh={1.9} color={t.ink} />
+    </Card>
   );
+  return cellStyle ? <View style={cellStyle}>{card}</View> : card;
 });
 
 const JuzCard = memo(function JuzCard({
@@ -315,15 +314,16 @@ const SurahCard = memo(function SurahCard({
 });
 
 export default function Quran() {
-  const { t, gc, pc, r, cs, font } = useTheme();
+  const { t, gc, pc, r, cs, font, dark } = useTheme();
   const { isWebWide, isWebDesktop, colW } = useLayout();
   const numCols = isWebDesktop ? 3 : isWebWide ? 2 : 1;
-  const searchCols = isWebWide ? 2 : 1;
   const router = useRouter();
   const top = useTopPad();
   const [tab, setTab] = useState<Tab>('surah');
   const [folder, setFolder] = useState<'الكل' | FolderName | 'الآيات'>('الكل');
   const [q, setQ] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [expandedSurahsForQ, setExpandedSurahsForQ] = useState<string | null>(null);
   const deferredQ = useDeferredValue(q);
   const [pageJump, setPageJump] = useState('');
   const [allQuranText, setAllQuranText] = useState<string[] | null>(() => getCachedQuranText());
@@ -419,14 +419,20 @@ export default function Quran() {
     return filterSurahsByQuery(trimmedSearchQ);
   }, [trimmedSearchQ]);
 
+  const showAllMatchedSurahs = expandedSurahsForQ === trimmedSearchQ;
+  const shownMatchedSurahs = showAllMatchedSurahs || filteredSurahs.length <= 6 ? filteredSurahs : filteredSurahs.slice(0, 6);
+
   const data: QuranListItem[] = useMemo(() => {
-    if (isSearching) return ayahHits;
+    // 1-char search without quickJump delegates all matching Surahs to FlatList cleanly.
+    // On wide web full-text search, ayahHits render in a responsive WebGrid inside ListHeaderComponent.
+    if (isSearching) {
+      if (!needsFullText) return quickJump ? [] : filteredSurahs;
+      return isWebWide ? [] : ayahHits;
+    }
     if (tab === 'juz') return JUZ_LIST;
     if (tab === 'marks') return SURAHS.filter((s) => fold[s.n] && (folder === 'الكل' || fold[s.n] === folder));
     return SURAHS;
-  }, [isSearching, ayahHits, tab, fold, folder]);
-
-  const activeCols = isSearching ? searchCols : numCols;
+  }, [isSearching, needsFullText, quickJump, filteredSurahs, isWebWide, ayahHits, tab, fold, folder]);
 
   const onOpenAyahHit = useCallback(
     (hit: QuranSearchHit) => {
@@ -440,13 +446,13 @@ export default function Quran() {
 
   const onOpenSurah = useCallback(
     (surahNum: number) => {
-      if (tab === 'hifz') {
+      if (!isSearching && tab === 'hifz') {
         router.push({ pathname: '/coach/[surah]', params: { surah: String(surahNum) } });
       } else {
         router.push({ pathname: '/reader/[surah]', params: { surah: String(surahNum) } });
       }
     },
-    [router, tab],
+    [isSearching, router, tab],
   );
 
   const onOpenJuz = useCallback(
@@ -463,6 +469,62 @@ export default function Quran() {
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Txt font="display" size={32} weight={700} accessibilityRole="header">
+          القرآن الكريم
+        </Txt>
+        <Txt size={14} color={t.muted}>
+          114 سورة · متاح للجميع
+        </Txt>
+      </View>
+
+      {/* شريط البحث في السور والآيات والأجزاء والصفحات */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: cs.backgroundColor,
+          borderColor: searchFocused ? pc : cs.borderColor,
+          borderWidth: searchFocused ? 1.5 : cs.borderWidth,
+          boxShadow: searchFocused
+            ? dark
+              ? '0px 0px 0px 3px rgba(111,208,179,0.22)'
+              : '0px 0px 0px 3px rgba(20,92,75,0.12)'
+            : cs.boxShadow,
+          borderRadius: r(16),
+          paddingHorizontal: 14,
+          height: 48,
+        }}>
+        <Icon d={ICON.search} size={17} color={searchFocused ? pc : t.muted} />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          onFocus={() => {
+            setSearchFocused(true);
+            startPreload();
+          }}
+          onBlur={() => setSearchFocused(false)}
+          placeholder="ابحث عن آية أو سورة، أو اكتب 2:255 / ص 50 / جزء 30"
+          placeholderTextColor={t.muted}
+          accessibilityLabel="ابحث في القرآن الكريم"
+          style={{
+            flex: 1,
+            fontFamily: font('ui'),
+            fontSize: 15,
+            color: t.ink,
+            height: 44,
+            textAlign: 'right',
+            ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+          }}
+        />
+        {!!q && (
+          <Press onPress={() => setQ('')} label="مسح البحث" style={{ padding: 4 }}>
+            <Icon d={ICON.close} size={16} color={t.muted} />
+          </Press>
+        )}
+      </View>
+
       {/* مختصرات قرآنية سريعة عند عدم البحث */}
       {!isSearching && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -517,49 +579,87 @@ export default function Quran() {
       {/* نتائج البحث في السور والآيات */}
       {isSearching && (
         <View style={{ gap: 10 }}>
-          {filteredSurahs.length > 0 && (
-            <View style={{ gap: 6 }}>
+          {filteredSurahs.length > 0 && !needsFullText && !quickJump && (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <Txt size={13} weight={700} color={pc}>
                 السور المطابقة ({filteredSurahs.length})
               </Txt>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {filteredSurahs.slice(0, 8).map((sItem) => (
+              <Txt size={11.5} color={t.muted}>
+                اكتب حرفاً إضافياً للبحث في الآيات
+              </Txt>
+            </View>
+          )}
+
+          {filteredSurahs.length > 0 && needsFullText && (
+            <View style={{ gap: 8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <Txt size={13} weight={700} color={pc}>
+                  السور المطابقة ({filteredSurahs.length})
+                </Txt>
+                {filteredSurahs.length > 6 && (
+                  <Press
+                    onPress={() => setExpandedSurahsForQ((prev) => (prev === trimmedSearchQ ? null : trimmedSearchQ))}
+                    label={showAllMatchedSurahs ? 'عرض أقل' : `عرض الكل (${filteredSurahs.length})`}
+                    style={{ paddingVertical: 2, paddingHorizontal: 6 }}>
+                    <Txt size={12} weight={700} color={t.primary}>
+                      {showAllMatchedSurahs ? 'عرض أقل' : `عرض الكل (${toArabicDigits(filteredSurahs.length)})`}
+                    </Txt>
+                  </Press>
+                )}
+              </View>
+              <WebGrid
+                cols={shownMatchedSurahs.length === 1 ? 1 : isWebDesktop ? Math.min(shownMatchedSurahs.length, 3) : 2}
+                tabletCols={shownMatchedSurahs.length === 1 ? 1 : 2}
+                gap={8}>
+                {shownMatchedSurahs.map((sItem) => (
                   <Press
                     key={sItem.n}
                     onPress={() => router.push({ pathname: '/reader/[surah]', params: { surah: String(sItem.n) } })}
                     label={`سورة ${sItem.name}`}
                     style={{
+                      width: '100%',
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 8,
+                      gap: 10,
                       paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: r(14),
-                      backgroundColor: t.card,
-                      borderWidth: 1,
-                      borderColor: t.line,
+                      paddingVertical: 10,
+                      borderRadius: r(16),
+                      backgroundColor: cs.backgroundColor,
+                      borderWidth: cs.borderWidth,
+                      borderColor: cs.borderWidth ? cs.borderColor : t.line,
+                      boxShadow: cs.boxShadow,
                     }}>
-                    <Diamond n={sItem.n} size={28} color={gc} />
-                    <View>
-                      <Txt font="display" size={17} weight={700} color={t.ink}>
+                    <Diamond n={sItem.n} size={32} color={gc} />
+                    <View style={{ flex: 1 }}>
+                      <Txt font="display" size={19} weight={700} color={t.ink} lh={1.3}>
                         سورة {sItem.name}
                       </Txt>
-                      <Txt size={11} color={t.muted}>
+                      <Txt size={12} color={t.muted}>
                         {sItem.type} · {sItem.ayas} آية
                       </Txt>
                     </View>
+                    <Icon d={ICON.forward} size={15} color={t.muted} sw={2} directional />
                   </Press>
                 ))}
-              </View>
+              </WebGrid>
             </View>
           )}
 
           {needsFullText && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Txt size={14} weight={700} color={pc}>
-                نتائج الآيات ({ayahHits.length}{ayahHits.length >= 40 ? '+' : ''})
-              </Txt>
-              {!allQuranText && <ActivityIndicator size="small" color={pc} />}
+            <View style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Txt size={14} weight={700} color={pc}>
+                  نتائج الآيات ({ayahHits.length}{ayahHits.length >= 40 ? '+' : ''})
+                </Txt>
+                {!allQuranText && <ActivityIndicator size="small" color={pc} />}
+              </View>
+              {isWebWide && ayahHits.length > 0 && (
+                <WebGrid cols={ayahHits.length <= 1 ? 1 : 2} tabletCols={ayahHits.length <= 1 ? 1 : 2} gap={12}>
+                  {ayahHits.map((hit) => (
+                    <AyahHitCard key={`hit-${hit.surah}:${hit.ayah}`} hit={hit} onPress={onOpenAyahHit} />
+                  ))}
+                </WebGrid>
+              )}
             </View>
           )}
 
@@ -923,61 +1023,10 @@ export default function Quran() {
 
   return (
     <Column fullWidth={isWebWide}>
-      {/* ترويسة وشريط البحث الثابتة أعلى القائمة لضمان استقرار الإدخال وعدم فقدان التركيز */}
-      <View
-        style={{
-          width: '100%',
-          maxWidth: isWebWide ? colW : undefined,
-          alignSelf: 'center',
-          paddingTop: top,
-          paddingHorizontal: isWebWide ? 32 : 20,
-          paddingBottom: 10,
-          gap: 10,
-        }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Txt font="display" size={32} weight={700} accessibilityRole="header">
-            القرآن الكريم
-          </Txt>
-          <Txt size={14} color={t.muted}>
-            114 سورة · متاح للجميع
-          </Txt>
-        </View>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            backgroundColor: cs.backgroundColor,
-            borderColor: cs.borderColor,
-            borderWidth: cs.borderWidth,
-            boxShadow: cs.boxShadow,
-            borderRadius: r(16),
-            paddingHorizontal: 14,
-            height: 48,
-          }}>
-          <Icon d={ICON.search} size={17} color={t.muted} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            onFocus={startPreload}
-            placeholder="ابحث عن آية أو سورة، أو اكتب 2:255 / ص 50 / جزء 30"
-            placeholderTextColor={t.muted}
-            accessibilityLabel="ابحث في القرآن الكريم"
-            style={{ flex: 1, fontFamily: font('ui'), fontSize: 15, color: t.ink, height: 44, textAlign: 'right' }}
-          />
-          {!!q && (
-            <Press onPress={() => setQ('')} label="مسح البحث" style={{ padding: 4 }}>
-              <Icon d={ICON.close} size={16} color={t.muted} />
-            </Press>
-          )}
-        </View>
-      </View>
-
       <FlatList
-        key={`quran-${isSearching ? 'search' : tab}-cols-${activeCols}`}
-        numColumns={activeCols}
-        columnWrapperStyle={activeCols > 1 ? { gap: 12 } : undefined}
+        key={`quran-cols-${numCols}`}
+        numColumns={numCols}
+        columnWrapperStyle={numCols > 1 ? { gap: 12 } : undefined}
         style={{ flex: 1, width: '100%' }}
         data={data}
         keyExtractor={(item) =>
@@ -990,7 +1039,7 @@ export default function Quran() {
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingTop: 4,
+          paddingTop: top,
           paddingHorizontal: isWebWide ? 32 : 20,
           paddingBottom: isWebWide ? 40 : 20,
           width: '100%',
@@ -1004,7 +1053,7 @@ export default function Quran() {
         removeClippedSubviews={Platform.OS === 'android'}
         renderItem={({ item }) => {
           const cellStyle =
-            activeCols > 1 ? { flex: 1, maxWidth: activeCols === 3 ? ('33%' as const) : ('49.5%' as const) } : undefined;
+            numCols > 1 ? { flex: 1, maxWidth: numCols === 3 ? ('33%' as const) : ('49.5%' as const) } : undefined;
           if (isAyahHit(item)) {
             return <AyahHitCard hit={item} cellStyle={cellStyle} onPress={onOpenAyahHit} />;
           }
@@ -1026,7 +1075,7 @@ export default function Quran() {
             <SurahCard
               s={item}
               cellStyle={cellStyle}
-              isHifzTab={tab === 'hifz'}
+              isHifzTab={!isSearching && tab === 'hifz'}
               hifzVal={hv}
               hifzColor={hifzColors[hv]}
               foldLabel={fold[item.n]}

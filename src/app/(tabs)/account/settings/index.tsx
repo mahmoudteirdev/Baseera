@@ -6,8 +6,8 @@ import { getMuadhinInfo } from '@/services/muadhin';
  */
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Linking, Platform, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
 import { ChoiceChips, IconTile, Segmented, Toggle } from '@/components/core/parts';
@@ -57,17 +57,10 @@ export default function Settings() {
   const { session } = useSession();
   const staffRole = useStaffRole();
   const { locate } = useLocateAction();
-  const [open, setOpen] = useState<number | null>(0);
+  const [openSections, setOpenSections] = useState<Record<number, boolean>>({ 0: true });
   const [confirm, setConfirm] = useState<string | null>(null);
   const [pick, setPick] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const scrollYRef = useRef(0);
-  const viewportHRef = useRef(0);
-  const sectionsWrapTopRef = useRef(0);
-  const sectionYRefs = useRef<Record<number, number>>({});
-  const pendingAnchorRef = useRef<{ index: number; prevScreenY: number } | null>(null);
-  const anchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ac = useAcademy();
   const activeStageLabel = !ac.stages[0].complete ? ac.stages[0].label : !ac.stages[1].complete ? ac.stages[1].label : ac.stages[2].label;
 
@@ -320,51 +313,12 @@ export default function Settings() {
     </Press>
   );
 
-  useEffect(() => {
-    return () => {
-      if (anchorTimerRef.current) clearTimeout(anchorTimerRef.current);
-    };
-  }, []);
-
-  const adjustSectionScroll = () => {
-    const anchor = pendingAnchorRef.current;
-    if (!anchor) return;
-    const cardY = sectionYRefs.current[anchor.index];
-    if (cardY === undefined) return;
-    const cardDocY = sectionsWrapTopRef.current + cardY;
-    const desiredScreenY = Math.max(12, Math.min(anchor.prevScreenY, Math.max(80, viewportHRef.current * 0.45)));
-    const targetY = Math.max(0, Math.round(cardDocY - desiredScreenY));
-    scrollYRef.current = targetY;
-    const apply = () => scrollRef.current?.scrollTo({ y: targetY, animated: false });
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
-    else apply();
-  };
-
   const toggleSection = (i: number) => {
-    if (anchorTimerRef.current) clearTimeout(anchorTimerRef.current);
-    const next = open === i ? null : i;
-    if (next !== null) {
-      const cardY = sectionYRefs.current[i] ?? 0;
-      const prevScreenY = sectionsWrapTopRef.current + cardY - scrollYRef.current;
-      pendingAnchorRef.current = { index: i, prevScreenY };
-      anchorTimerRef.current = setTimeout(() => {
-        pendingAnchorRef.current = null;
-      }, 340);
-    } else {
-      pendingAnchorRef.current = null;
-    }
-    setOpen(next);
+    setOpenSections((prev) => ({ ...prev, [i]: !prev[i] }));
   };
 
   return (
     <Screen
-      scrollRef={scrollRef}
-      onScroll={(e) => {
-        scrollYRef.current = e.nativeEvent.contentOffset.y;
-        const vh = e.nativeEvent.layoutMeasurement?.height;
-        if (vh > 0) viewportHRef.current = vh;
-      }}
-      onContentSizeChange={() => adjustSectionScroll()}
       gap={18}
       padBottom={32}
       overlay={
@@ -405,40 +359,35 @@ export default function Settings() {
         {tile('تنبيهات الصلاة', gv('prayNotif') ? 'مفعّلة' : 'متوقفة', ICON.bell, !!gv('prayNotif'), () => sv('prayNotif', !gv('prayNotif')))}
         {tile('المزامنة', gv('sync') ? 'مفعّلة' : 'متوقفة', ICON.sync, !!gv('sync'), () => sv('sync', !gv('sync')))}
       </View>
-      <View
-        onLayout={(e) => {
-          sectionsWrapTopRef.current = e.nativeEvent.layout.y;
-        }}
-        style={{ gap: 10 }}>
-        {SECTIONS.map((sec, i) => (
-          <View
-            key={sec.title}
-            onLayout={(e) => {
-              sectionYRefs.current[i] = e.nativeEvent.layout.y;
-              if (pendingAnchorRef.current?.index === i) adjustSectionScroll();
-            }}
-            style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(22), overflow: 'hidden' }}>
-            <Press
-              onPress={() => toggleSection(i)}
-              accessibilityState={{ expanded: open === i }}
-              label={`${sec.title} · ${sec.sum}`}
-              style={{ paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <IconTile d={sec.icon} bg={t.soft} color={t.primary} iconSize={22} sw={1.9} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={18} weight={700}>
-                  {sec.title}
-                </Txt>
-                <Txt size={13} color={t.muted}>
-                  {sec.sum}
-                </Txt>
-              </View>
-              <View style={{ transform: [{ rotate: open === i ? '180deg' : '0deg' }] }}>
-                <Icon d={ICON.chevronDown} size={22} color={t.muted} sw={2.2} />
-              </View>
-            </Press>
-            {open === i && <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 4, paddingHorizontal: 16, paddingBottom: 8 }}>{sections[i].map(renderRow)}</View>}
-          </View>
-        ))}
+      <View style={{ gap: 10 }}>
+        {SECTIONS.map((sec, i) => {
+          const isOpen = !!openSections[i];
+          return (
+            <View
+              key={sec.title}
+              style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: r(22), overflow: 'hidden' }}>
+              <Press
+                onPress={() => toggleSection(i)}
+                accessibilityState={{ expanded: isOpen }}
+                label={`${sec.title} · ${sec.sum}`}
+                style={{ paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <IconTile d={sec.icon} bg={t.soft} color={t.primary} iconSize={22} sw={1.9} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt size={18} weight={700}>
+                    {sec.title}
+                  </Txt>
+                  <Txt size={13} color={t.muted}>
+                    {sec.sum}
+                  </Txt>
+                </View>
+                <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}>
+                  <Icon d={ICON.chevronDown} size={22} color={t.muted} sw={2.2} />
+                </View>
+              </Press>
+              {isOpen && <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 4, paddingHorizontal: 16, paddingBottom: 8 }}>{sections[i].map(renderRow)}</View>}
+            </View>
+          );
+        })}
       </View>
       <Txt size={13} color={t.muted} lh={1.9} align="center" style={{ marginTop: 4 }}>
         بصيرة · مشروع تعليمي مجاني غير ربحي{'\n'}الإصدار {Constants.expoConfig?.version ?? '1.0.0'}
