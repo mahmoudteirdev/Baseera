@@ -2,7 +2,7 @@
  * مسار بوابات التوحيد واليقين — Tawheed & Sunnah Gateways Roadmap
  * عرض تفاعلي للبوابات السبع مع الأقفال ومعدل التقدم والأوسمة
  */
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 
@@ -121,6 +121,34 @@ export default function TawheedRoadmapScreen() {
             </View>
           )}
         </Card>
+
+        <Press
+          onPress={() => router.push('/quran/tawheed-verses' as Href)}
+          label="بصائر التوحيد في القرآن"
+          style={{ marginBottom: 18 }}>
+          <Card variant="tint" pad={16} radius={18} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                backgroundColor: t.card,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <Icon d={ICON.tabQuran} size={20} color={t.primary} sw={2} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={15} weight={700} color={t.primary}>
+                بصائر التوحيد في القرآن
+              </Txt>
+              <Txt size={12} color={t.muted} lh={1.5}>
+                ١٣٨ آية مصنّفةً في النفي والإثبات والبراهين العقلية والحصر والتنزيه وإبطال الشرك
+              </Txt>
+            </View>
+            <Icon d={ICON.forward} size={18} color={t.primary} sw={2.2} directional />
+          </Card>
+        </Press>
 
         {/* قائمة البوابات السبع التفاعلية */}
         <View style={{ gap: 14 }}>

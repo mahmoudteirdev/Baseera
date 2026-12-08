@@ -1,5 +1,5 @@
 /** القرآن الكريم — `s.quran`: pinned instant search, quick picks/jump, continue card, tabs السور / الأجزاء / المحفوظات / الحفظ. */
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, TextInput, View } from 'react-native';
 
@@ -786,6 +786,21 @@ export default function Quran() {
               </Txt>
               <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
                 بيان الكلمات المركزية بالآيات والتفاسير وأقوال السلف
+              </Txt>
+            </View>
+            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
+          </Press>
+          <Press
+            onPress={() => router.navigate('/quran/tawheed-verses' as Href)}
+            label="بصائر التوحيد في القرآن"
+            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <DiamondBullet color={gc} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Txt size={17} weight={700} color={t.goldInk}>
+                بصائر التوحيد في القرآن
+              </Txt>
+              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
+                النفي والإثبات، البراهين العقلية، الحصر، التنزيه، وإبطال الشرك
               </Txt>
             </View>
             <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />

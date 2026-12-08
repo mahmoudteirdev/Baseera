@@ -55,6 +55,14 @@ const SECTIONS: MoreSection[] = [
         badge: '٧ بوابات',
       },
       {
+        id: 'tawheed-verses',
+        label: 'بصائر التوحيد في القرآن',
+        desc: 'آيات التوحيد مصنفةً: النفي والإثبات، البراهين العقلية، الحصر، التنزيه، وإبطال الشرك',
+        href: '/quran/tawheed-verses' as Href,
+        icon: ICON.tabQuran,
+        badge: '١٣٨ آية',
+      },
+      {
         id: 'names',
         label: 'أسماء الله الحسنى الـ 99',
         desc: 'الأسماء الحسنى كاملة مع البحث والتفسير العقدي المؤصل والأدلة الشرعية',
