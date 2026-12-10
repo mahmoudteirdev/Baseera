@@ -75,6 +75,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withExtraProguardRules',
     './plugins/withBuildOptimizations',
     './plugins/withAdhanAlarmService',
+    './plugins/withBackgroundApkUpdater',
+    './plugins/withBackgroundDownloadService',
+    './plugins/withAudioCloseControl',
     ['expo-localization', { supportsRTL: true, forcesRTL: true, supportedLocales: ['ar', 'en'] }],
     [
       'expo-splash-screen',

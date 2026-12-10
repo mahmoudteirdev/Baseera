@@ -95,6 +95,17 @@ function onStatus(s: AudioStatus) {
       return;
     }
   }
+  const nativePlaybackState = (s as AudioStatus & { playbackState?: string }).playbackState;
+  if (
+    nativePlaybackState === 'idle' &&
+    !st.loading &&
+    st.queue.length > 0 &&
+    st.duration > 0 &&
+    !s.didJustFinish
+  ) {
+    stop();
+    return;
+  }
   useAudio.setState({
     playing: s.playing,
     loading: s.error ? false : (!s.isLoaded || s.isBuffering),

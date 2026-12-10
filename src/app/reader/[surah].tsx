@@ -1676,7 +1676,7 @@ export default function Reader() {
               {rate}×
             </Txt>
           </Press>
-          {(playing || nowAyah !== null) && (
+          {(playing || nowAyah !== null || Boolean(playingTrack)) && (
             <Press
               onPress={() => stop()}
               label="إغلاق المشغل"

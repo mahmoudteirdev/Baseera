@@ -25,6 +25,7 @@ import { useApp, type Download } from '@/state/app-store';
 import type { LibraryItem } from '@/state/content-store';
 
 import { isOnWifi } from './network';
+import { runProtectedDownload } from './backgroundDownloadBridge';
 
 export const downloadsSupported = Platform.OS !== 'web';
 
@@ -476,11 +477,32 @@ export async function downloadSurah(
 ): Promise<BatchDownloadResult> {
   const s = surah(n);
   const ayahs = Array.from({ length: s.ayas }, (_, i) => ({ s: n, a: i + 1 }));
-  const res = await downloadAyahBatch(reciter, ayahs, onProgress, signal);
+  const sig = signal ?? { cancelled: false };
+  const dlId = surahDownloadId(reciter, n);
+  const label = `سورة ${s.name} · ${reciterName(reciter)}`;
+  const res = await runProtectedDownload(
+    {
+      id: dlId,
+      title: label,
+      total: s.ayas,
+      onCancel: () => cancelDownloadSignal(sig),
+    },
+    (update) =>
+      downloadAyahBatch(
+        reciter,
+        ayahs,
+        (done, total) => {
+          update(done, total);
+          onProgress?.(done, total);
+        },
+        sig,
+      ),
+    (r) => r.ok,
+  );
   if (!res.ok) return res;
   const d: Omit<Download, 'at'> = {
-    id: surahDownloadId(reciter, n),
-    name: `سورة ${s.name} · ${reciterName(reciter)}`,
+    id: dlId,
+    name: label,
     kind: 'سورة',
     mb: res.mb,
     uri: surahDir(reciter, n).uri,
@@ -498,11 +520,32 @@ export async function downloadJuz(
 ): Promise<BatchDownloadResult> {
   const ayahs = getJuzAyahs(juz);
   if (!ayahs.length) return { ok: false, error: 'network' };
-  const res = await downloadAyahBatch(reciter, ayahs, onProgress, signal);
+  const sig = signal ?? { cancelled: false };
+  const dlId = juzDownloadId(reciter, juz);
+  const label = `${juzName(juz)} · ${reciterName(reciter)}`;
+  const res = await runProtectedDownload(
+    {
+      id: dlId,
+      title: label,
+      total: ayahs.length,
+      onCancel: () => cancelDownloadSignal(sig),
+    },
+    (update) =>
+      downloadAyahBatch(
+        reciter,
+        ayahs,
+        (done, total) => {
+          update(done, total);
+          onProgress?.(done, total);
+        },
+        sig,
+      ),
+    (r) => r.ok,
+  );
   if (!res.ok) return res;
   const d: Omit<Download, 'at'> = {
-    id: juzDownloadId(reciter, juz),
-    name: `${juzName(juz)} · ${reciterName(reciter)}`,
+    id: dlId,
+    name: label,
     kind: 'جزء',
     mb: res.mb,
     uri: new Directory(Paths.document, 'audio', reciter).uri,
@@ -522,15 +565,43 @@ export async function downloadFile(
 ): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
   const pre = await preflight(estimateMb);
   if (pre) return { ok: false, error: pre };
-  try {
-    const dir = new Directory(Paths.document, 'library');
-    dir.create({ intermediates: true, idempotent: true });
-    const f = await File.downloadFileAsync(url, new File(dir, id.replace(/[^a-z0-9_-]/gi, '_')));
-    useApp.getState().toggleDownload({ id, name, kind, mb: Math.round((f.size / 1e6) * 10) / 10, uri: f.uri });
-    return { ok: true };
-  } catch {
-    return { ok: false, error: 'network' };
-  }
+
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let cancelled = false;
+
+  return runProtectedDownload(
+    {
+      id,
+      title: name,
+      total: 100,
+      onCancel: () => {
+        cancelled = true;
+        ac?.abort();
+      },
+    },
+    async (update) => {
+      try {
+        const dir = new Directory(Paths.document, 'library');
+        dir.create({ intermediates: true, idempotent: true });
+        const target = new File(dir, id.replace(/[^a-z0-9_-]/gi, '_'));
+        const f = await File.downloadFileAsync(url, target, {
+          idempotent: true,
+          ...(ac ? { signal: ac.signal } : null),
+          onProgress: (p) => {
+            if (p.totalBytes > 0) {
+              const pct = Math.min(100, Math.round((p.bytesWritten / p.totalBytes) * 100));
+              update(pct, 100, `تم تنزيل ${pct}% في الخلفية...`);
+            }
+          },
+        });
+        useApp.getState().toggleDownload({ id, name, kind, mb: Math.round((f.size / 1e6) * 10) / 10, uri: f.uri });
+        return { ok: true as const };
+      } catch {
+        return { ok: false as const, error: (cancelled ? 'cancelled' : 'network') as DownloadError };
+      }
+    },
+    (r) => r.ok,
+  );
 }
 
 /** Check download constraints (platform, wifi-only, quota). */

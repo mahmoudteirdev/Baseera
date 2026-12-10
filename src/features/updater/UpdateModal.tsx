@@ -21,11 +21,17 @@ export function UpdateModal() {
   const modalVisible = useAppUpdater((s) => s.modalVisible);
   const updateData = useAppUpdater((s) => s.updateData);
   const isDownloading = useAppUpdater((s) => s.isDownloading);
+  const downloadReady = useAppUpdater((s) => s.downloadReady);
+  const needsInstallPermission = useAppUpdater((s) => s.needsInstallPermission);
   const downloadProgress = useAppUpdater((s) => s.downloadProgress);
   const downloadedBytes = useAppUpdater((s) => s.downloadedBytes);
   const totalBytes = useAppUpdater((s) => s.totalBytes);
   const dismissModal = useAppUpdater((s) => s.dismissModal);
+  const minimizeDuringDownload = useAppUpdater((s) => s.minimizeDuringDownload);
   const startDownloadAndInstall = useAppUpdater((s) => s.startDownloadAndInstall);
+  const installReadyUpdate = useAppUpdater((s) => s.installReadyUpdate);
+  const openInstallSettings = useAppUpdater((s) => s.openInstallSettings);
+  const cancelDownload = useAppUpdater((s) => s.cancelDownload);
 
   if (Platform.OS !== 'android' || !modalVisible || !updateData) return null;
 
@@ -42,7 +48,7 @@ export function UpdateModal() {
       visible={modalVisible}
       transparent
       animationType="fade"
-      onRequestClose={dismissModal}>
+      onRequestClose={isDownloading && !updateData.isMandatory ? minimizeDuringDownload : dismissModal}>
       <View
         style={{
           flex: 1,
@@ -178,7 +184,7 @@ export function UpdateModal() {
                 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Txt size={13} weight={700} color={t.goldInk}>
-                    جارٍ تنزيل حزمة التحديث...
+                    جارٍ تنزيل حزمة التحديث في الخلفية...
                   </Txt>
                   <Txt size={14} weight={700} color={t.primary} ltr>
                     {`${pct}%`}
@@ -192,9 +198,49 @@ export function UpdateModal() {
                     {totalMb ? `${downloadedMb} MB / ${totalMb} MB` : `${downloadedMb} MB`}
                   </Txt>
                   <Txt size={11} color={t.muted}>
-                    سيفتح التثبيت فور الانتهاء
+                    يستمر التنزيل عند الخروج من التطبيق
                   </Txt>
                 </View>
+              </View>
+            )}
+
+            {/* Ready / Unknown-Apps Permission Notice */}
+            {downloadReady && !isDownloading && (
+              <View
+                style={{
+                  backgroundColor: needsInstallPermission ? t.goldSoft : dark ? '#0C1E18' : '#ECFDF5',
+                  borderRadius: r(14),
+                  padding: 12,
+                  borderWidth: 1.5,
+                  borderColor: needsInstallPermission ? gc : t.primary,
+                  gap: 6,
+                }}>
+                <Txt size={13} weight={700} color={needsInstallPermission ? t.goldInk : t.primary}>
+                  {needsInstallPermission
+                    ? 'التحديث جاهز — يلزم السماح بالتثبيت مرة واحدة ✓'
+                    : 'اكتمل تنزيل حزمة التحديث وجاهز للتثبيت ✓'}
+                </Txt>
+                <Txt size={12} color={t.body} lh={1.65}>
+                  {needsInstallPermission
+                    ? 'اضغط «تفعيل إذن التثبيت» أدناه وفعّل «السماح بتثبيت التطبيقات من هذا المصدر» لتطبيق بصيرة، ثم ارجع لإتمام التثبيت تلقائياً.'
+                    : 'اضغط «تثبيت التحديث الآن» لإكمال الترقية بأمان.'}
+                </Txt>
+              </View>
+            )}
+
+            {!downloadReady && (
+              <View
+                style={{
+                  backgroundColor: t.soft,
+                  borderRadius: r(12),
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  borderWidth: 1,
+                  borderColor: t.line,
+                }}>
+                <Txt size={11.5} color={t.muted} lh={1.65}>
+                  ملاحظة: يستمر تنزيل التحديث في شريط إشعارات أندرويد حتى عند إخفاء النافذة أو الخروج من التطبيق. قد يطلب النظام تفعيل إذن «تثبيت التطبيقات من هذا المصدر» مرة واحدة قبل التثبيت.
+                </Txt>
               </View>
             )}
           </ScrollView>
@@ -208,60 +254,139 @@ export function UpdateModal() {
               borderTopColor: t.line,
               backgroundColor: t.card,
             }}>
-            <Press
-              onPress={startDownloadAndInstall}
-              disabled={isDownloading}
-              label="تنزيل وتثبيت التحديث"
-              style={{
-                height: 48,
-                borderRadius: r(14),
-                backgroundColor: isDownloading ? t.soft : pc,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexDirection: 'row',
-                gap: 8,
-              }}>
-              <Icon d={ICON.download} size={18} color="#FFFFFF" sw={2.2} />
-              <Txt size={15} weight={700} color="#FFFFFF">
-                {isDownloading ? `جارٍ التنزيل (${pct}%)…` : 'تنزيل وتثبيت التحديث الآن ⬇️'}
-              </Txt>
-            </Press>
-
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            {needsInstallPermission && downloadReady && !isDownloading ? (
               <Press
-                onPress={() => Linking.openURL(updateData.apkUrl)}
-                label="التحميل عبر المتصفح"
+                onPress={openInstallSettings}
+                label="تفعيل إذن التثبيت من الإعدادات"
                 style={{
-                  flex: 1,
-                  height: 40,
-                  borderRadius: r(12),
-                  backgroundColor: t.soft,
-                  borderWidth: 1,
-                  borderColor: t.line,
+                  height: 48,
+                  borderRadius: r(14),
+                  backgroundColor: pc,
                   alignItems: 'center',
                   justifyContent: 'center',
+                  flexDirection: 'row',
+                  gap: 8,
                 }}>
-                <Txt size={13} weight={600} color={t.primary}>
-                  التحميل عبر المتصفح 🌐
+                <Icon d={ICON.shield} size={18} color="#FFFFFF" sw={2.2} />
+                <Txt size={15} weight={700} color="#FFFFFF">
+                  تفعيل إذن التثبيت من الإعدادات ⚙️
                 </Txt>
               </Press>
+            ) : downloadReady && !isDownloading ? (
+              <Press
+                onPress={installReadyUpdate}
+                label="تثبيت التحديث الآن"
+                style={{
+                  height: 48,
+                  borderRadius: r(14),
+                  backgroundColor: pc,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexDirection: 'row',
+                  gap: 8,
+                }}>
+                <Icon d={ICON.check} size={18} color="#FFFFFF" sw={2.2} />
+                <Txt size={15} weight={700} color="#FFFFFF">
+                  تثبيت التحديث الآن 📲
+                </Txt>
+              </Press>
+            ) : (
+              <Press
+                onPress={startDownloadAndInstall}
+                disabled={isDownloading}
+                label="تنزيل وتثبيت التحديث"
+                style={{
+                  height: 48,
+                  borderRadius: r(14),
+                  backgroundColor: isDownloading ? t.soft : pc,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexDirection: 'row',
+                  gap: 8,
+                }}>
+                <Icon d={ICON.download} size={18} color={isDownloading ? t.muted : '#FFFFFF'} sw={2.2} />
+                <Txt size={15} weight={700} color={isDownloading ? t.muted : '#FFFFFF'}>
+                  {isDownloading ? `جارٍ التنزيل (${pct}%)…` : 'تنزيل وتثبيت التحديث الآن ⬇️'}
+                </Txt>
+              </Press>
+            )}
 
-              {!updateData.isMandatory && !isDownloading && (
-                <Press
-                  onPress={dismissModal}
-                  label="تذكيري لاحقاً"
-                  style={{
-                    flex: 1,
-                    height: 40,
-                    borderRadius: r(12),
-                    backgroundColor: t.soft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                  <Txt size={13} color={t.muted}>
-                    تذكيري لاحقاً ✕
-                  </Txt>
-                </Press>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {isDownloading ? (
+                <>
+                  {!updateData.isMandatory && (
+                    <Press
+                      onPress={minimizeDuringDownload}
+                      label="متابعة في الخلفية"
+                      style={{
+                        flex: 1,
+                        height: 40,
+                        borderRadius: r(12),
+                        backgroundColor: t.soft,
+                        borderWidth: 1,
+                        borderColor: t.line,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Txt size={13} weight={600} color={t.primary}>
+                        متابعة في الخلفية 📥
+                      </Txt>
+                    </Press>
+                  )}
+                  <Press
+                    onPress={cancelDownload}
+                    label="إلغاء التنزيل"
+                    style={{
+                      flex: 1,
+                      height: 40,
+                      borderRadius: r(12),
+                      backgroundColor: t.soft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <Txt size={13} color="#DC2626" weight={600}>
+                      إلغاء التنزيل ✕
+                    </Txt>
+                  </Press>
+                </>
+              ) : (
+                <>
+                  <Press
+                    onPress={() => Linking.openURL(updateData.apkUrl)}
+                    label="التحميل عبر المتصفح"
+                    style={{
+                      flex: 1,
+                      height: 40,
+                      borderRadius: r(12),
+                      backgroundColor: t.soft,
+                      borderWidth: 1,
+                      borderColor: t.line,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <Txt size={13} weight={600} color={t.primary}>
+                      التحميل عبر المتصفح 🌐
+                    </Txt>
+                  </Press>
+
+                  {!updateData.isMandatory && (
+                    <Press
+                      onPress={dismissModal}
+                      label="تذكيري لاحقاً"
+                      style={{
+                        flex: 1,
+                        height: 40,
+                        borderRadius: r(12),
+                        backgroundColor: t.soft,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Txt size={13} color={t.muted}>
+                        تذكيري لاحقاً ✕
+                      </Txt>
+                    </Press>
+                  )}
+                </>
               )}
             </View>
           </View>

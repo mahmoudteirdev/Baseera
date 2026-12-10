@@ -13,6 +13,10 @@ import { BottomSheet } from '@/components/overlays/BottomSheet';
 import { getJuzAyahs, juzName, RECITERS, reciterName, surah, toArabicDigits } from '@/data/quran';
 import { ICON } from '@/data/structural';
 import {
+  cancelActiveBatchDownload,
+  useActiveBatchDownload,
+} from '@/services/backgroundDownloadBridge';
+import {
   cancelDownloadSignal,
   deleteDownload,
   DOWNLOAD_ERRORS,
@@ -64,6 +68,7 @@ export function QuranDownloadSheet({
   const pickedReciter = customReciter ?? defaultReciter;
   const [dlProgress, setDlProgress] = useState<{ done: number; total: number } | null>(null);
   const signalRef = useRef<DownloadSignal | null>(null);
+  const activeJob = useActiveBatchDownload((s) => s.activeJob);
 
   const meta = useMemo(() => {
     if (!target) return null;
@@ -106,7 +111,8 @@ export function QuranDownloadSheet({
 
   const pickedFullyAvailable = isFullyAvailable(pickedReciter);
   const pickedPartialCov = !pickedFullyAvailable ? surahCovByReciter.get(pickedReciter) : undefined;
-  const busy = dlProgress !== null;
+  const liveProgress = dlProgress ?? (activeJob ? { done: activeJob.done, total: activeJob.total } : null);
+  const busy = liveProgress !== null;
 
   // Prevent screen sleep and Android background network throttling during large Juz downloads
   useEffect(() => {
@@ -118,8 +124,8 @@ export function QuranDownloadSheet({
   }, [busy]);
 
   const handleClose = () => {
-    if (busy && signalRef.current) {
-      cancelDownloadSignal(signalRef.current);
+    if (busy) {
+      flash('يستمر التنزيل في الخلفية عبر شريط الإشعارات 📥');
     }
     setCustomReciter(null);
     onClose();
@@ -155,7 +161,11 @@ export function QuranDownloadSheet({
   };
 
   const cancelDownload = () => {
-    cancelDownloadSignal(signalRef.current);
+    if (signalRef.current) {
+      cancelDownloadSignal(signalRef.current);
+    } else {
+      cancelActiveBatchDownload();
+    }
   };
 
   const handleDelete = (recId: string) => {
@@ -277,22 +287,32 @@ export function QuranDownloadSheet({
             })}
           </ScrollView>
 
-          {busy ? (
+          {busy && liveProgress ? (
             <View style={{ gap: 10, backgroundColor: t.soft, borderRadius: r(16), padding: 14 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Txt size={14} weight={700} color={t.primary}>
-                  جارٍ تنزيل {meta.title}...
+                  {activeJob?.title ? `جارٍ تنزيل ${activeJob.title}...` : `جارٍ تنزيل ${meta.title}...`}
                 </Txt>
                 <Txt size={13} weight={600} color={t.muted}>
-                  {toArabicDigits(dlProgress.done)} / {toArabicDigits(dlProgress.total)} آية
+                  {toArabicDigits(liveProgress.done)} / {toArabicDigits(liveProgress.total)} آية
                 </Txt>
               </View>
-              <ProgressBar value={dlProgress.total ? (dlProgress.done / dlProgress.total) * 100 : 0} height={7} />
-              <Button variant="secondary" onPress={cancelDownload} style={{ borderColor: gc }}>
-                <Txt size={14} weight={700} color={t.ink}>
-                  إلغاء التنزيل
-                </Txt>
-              </Button>
+              <ProgressBar value={liveProgress.total ? (liveProgress.done / liveProgress.total) * 100 : 0} height={7} />
+              <Txt size={11.5} color={t.muted} lh={1.6}>
+                يستمر التنزيل في الخلفية عبر شريط الإشعارات حتى عند الخروج من التطبيق أو إغلاق النافذة.
+              </Txt>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button variant="secondary" onPress={handleClose} style={{ flex: 1, borderColor: t.line }}>
+                  <Txt size={13} weight={700} color={t.primary}>
+                    متابعة في الخلفية 📥
+                  </Txt>
+                </Button>
+                <Button variant="secondary" onPress={cancelDownload} style={{ flex: 1, borderColor: gc }}>
+                  <Txt size={13} weight={700} color="#DC2626">
+                    إلغاء التنزيل ✕
+                  </Txt>
+                </Button>
+              </View>
             </View>
           ) : pickedFullyAvailable ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>

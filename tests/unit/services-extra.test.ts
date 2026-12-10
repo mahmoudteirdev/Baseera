@@ -2,8 +2,16 @@
  * Unit tests for updater, encyclopedia chunking/offline storage, and book-index stripping.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
+
+import { useAppUpdater } from '@/features/updater/useAppUpdater';
+import {
+  cancelActiveBatchDownload,
+  runProtectedDownload,
+  useActiveBatchDownload,
+} from '@/services/backgroundDownloadBridge';
 
 import {
   activeDownloadQuotaMb,
@@ -650,5 +658,159 @@ describe('resilient Juz audio downloader (Husary Juz 1 late-ayah protection)', (
     cancelDownloadSignal(sig);
     expect(sig.cancelled).toBe(true);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('background protection & audio close control', () => {
+  it('tracks protected download progress and supports external cancellation', async () => {
+    let cancelled = false;
+    const jobPromise = runProtectedDownload(
+      {
+        id: 'test-dl',
+        title: 'سورة البقرة',
+        total: 10,
+        onCancel: () => {
+          cancelled = true;
+        },
+      },
+      async (update) => {
+        update(4, 10);
+        expect(useActiveBatchDownload.getState().activeJob).toEqual({
+          id: 'test-dl',
+          title: 'سورة البقرة',
+          done: 4,
+          total: 10,
+        });
+        cancelActiveBatchDownload();
+        expect(cancelled).toBe(true);
+        return { ok: false };
+      },
+      (r) => r.ok,
+    );
+    await jobPromise;
+    expect(useActiveBatchDownload.getState().activeJob).toBeNull();
+  });
+
+  it('syncs native DownloadManager progress & ready state across background transitions', async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    const mockUpdater = {
+      startApkDownload: jest.fn(async () => 42),
+      getDownloadStatus: jest.fn(async () => ({
+        downloadId: 42,
+        status: 'running',
+        reason: 0,
+        bytesWritten: 5_000_000,
+        totalBytes: 10_000_000,
+        version: '9.9.0',
+        apkUrl: 'https://example.com/app.apk',
+        fileExists: false,
+        autoOpened: false,
+        canInstall: true,
+      })),
+      installDownloadedApk: jest.fn(async () => ({ started: true, needsPermission: false })),
+      canRequestPackageInstalls: jest.fn(async () => true),
+      openInstallPermissionSettings: jest.fn(async () => true),
+      cancelDownload: jest.fn(async () => true),
+      cleanupOldUpdates: jest.fn(async () => true),
+    };
+    (NativeModules as Record<string, unknown>).BackgroundApkUpdater = mockUpdater;
+
+    try {
+      await useAppUpdater.getState().syncNativeDownload(false);
+      let state = useAppUpdater.getState();
+      expect(state.isDownloading).toBe(true);
+      expect(state.downloadProgress).toBeCloseTo(0.5);
+
+      mockUpdater.getDownloadStatus.mockResolvedValueOnce({
+        downloadId: 42,
+        status: 'successful',
+        reason: 0,
+        bytesWritten: 10_000_000,
+        totalBytes: 10_000_000,
+        version: '9.9.0',
+        apkUrl: 'https://example.com/app.apk',
+        fileExists: true,
+        autoOpened: false,
+        canInstall: false,
+      });
+
+      await useAppUpdater.getState().syncNativeDownload(true);
+      state = useAppUpdater.getState();
+      expect(state.isDownloading).toBe(false);
+      expect(state.downloadReady).toBe(true);
+      expect(state.needsInstallPermission).toBe(true);
+      expect(state.modalVisible).toBe(true);
+
+      await useAppUpdater.getState().cancelDownload();
+      expect(mockUpdater.cancelDownload).toHaveBeenCalled();
+      expect(useAppUpdater.getState().downloadReady).toBe(false);
+    } finally {
+      delete (NativeModules as Record<string, unknown>).BackgroundApkUpdater;
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+    }
+  });
+
+  it('patches expo-audio AudioControlsService & AudioMediaSessionCallback idempotently with close & detach control', () => {
+    const serviceSrc = path.join(
+      process.cwd(),
+      'node_modules',
+      'expo-audio',
+      'android',
+      'src',
+      'main',
+      'java',
+      'expo',
+      'modules',
+      'audio',
+      'service',
+      'AudioControlsService.kt',
+    );
+    const cbSrc = path.join(
+      process.cwd(),
+      'node_modules',
+      'expo-audio',
+      'android',
+      'src',
+      'main',
+      'java',
+      'expo',
+      'modules',
+      'audio',
+      'service',
+      'AudioMediaSessionCallback.kt',
+    );
+    expect(fs.existsSync(serviceSrc)).toBe(true);
+    expect(fs.existsSync(cbSrc)).toBe(true);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baseerah-audio-patch-'));
+    try {
+      const tmpService = path.join(tmpDir, 'AudioControlsService.kt');
+      const tmpCb = path.join(tmpDir, 'AudioMediaSessionCallback.kt');
+      fs.copyFileSync(serviceSrc, tmpService);
+      fs.copyFileSync(cbSrc, tmpCb);
+
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const plugin = require('../../plugins/withAudioCloseControl');
+      const alreadyPatched = fs.readFileSync(tmpService, 'utf8').includes('// baseerah: audio-close-control-v1');
+      if (!alreadyPatched) {
+        expect(plugin.patchAudioControlsService(tmpService)).toBe(true);
+        expect(plugin.patchAudioMediaSessionCallback(tmpCb)).toBe(true);
+      }
+      // Re-running must be idempotent and never double-patch
+      expect(plugin.patchAudioControlsService(tmpService)).toBe(false);
+      expect(plugin.patchAudioMediaSessionCallback(tmpCb)).toBe(false);
+
+      const patchedService = fs.readFileSync(tmpService, 'utf8');
+      const patchedCb = fs.readFileSync(tmpCb, 'utf8');
+      expect(patchedService).toContain('ACTION_STOP_CLOSE');
+      expect(patchedService).toContain('STOP_FOREGROUND_DETACH');
+      expect(patchedService).toContain('CommandButton.ICON_STOP');
+      expect(patchedService).toContain('setDeleteIntent(');
+      expect(patchedService).toContain('fun stopAndClose()');
+      expect(patchedCb).toContain('AudioControlsService.ACTION_STOP_CLOSE');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

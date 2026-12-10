@@ -9,7 +9,7 @@ import { File, Paths } from 'expo-file-system';
 import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Linking from 'expo-linking';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 
 export interface AppUpdateData {
   latestVersion: string; // e.g. "1.4.4"
@@ -19,6 +19,101 @@ export interface AppUpdateData {
   isMandatory: boolean; // Must update to proceed
   releasedAt?: string; // ISO date
   fileSizeBytes?: number; // APK asset size in bytes
+}
+
+export interface NativeDownloadStatus {
+  downloadId: number;
+  status: 'pending' | 'running' | 'paused' | 'successful' | 'failed' | 'unknown';
+  reason: number;
+  bytesWritten: number;
+  totalBytes: number;
+  version: string;
+  apkUrl: string;
+  fileExists: boolean;
+  autoOpened: boolean;
+  canInstall: boolean;
+}
+
+interface BackgroundApkUpdaterNative {
+  startApkDownload(url: string, version: string, title: string, description: string): Promise<number>;
+  getDownloadStatus(): Promise<NativeDownloadStatus | null>;
+  installDownloadedApk(): Promise<{ started: boolean; needsPermission?: boolean; missingFile?: boolean }>;
+  canRequestPackageInstalls(): Promise<boolean>;
+  openInstallPermissionSettings(): Promise<boolean>;
+  cancelDownload(): Promise<boolean>;
+  cleanupOldUpdates(currentVersion: string): Promise<boolean>;
+}
+
+function getNativeUpdater(): BackgroundApkUpdaterNative | null {
+  if (Platform.OS !== 'android') return null;
+  return (NativeModules.BackgroundApkUpdater as BackgroundApkUpdaterNative | undefined) ?? null;
+}
+
+export function hasNativeBackgroundUpdater(): boolean {
+  return getNativeUpdater() !== null;
+}
+
+export async function startNativeApkDownload(apkUrl: string, version: string): Promise<boolean> {
+  const mod = getNativeUpdater();
+  if (!mod) return false;
+  const cleanVer = version.replace(/^v/i, '');
+  await mod.startApkDownload(
+    apkUrl,
+    cleanVer,
+    `تحديث بصيرة v${cleanVer}`,
+    'جارٍ تنزيل الإصدار الجديد في الخلفية…',
+  );
+  return true;
+}
+
+export async function getNativeApkDownloadStatus(): Promise<NativeDownloadStatus | null> {
+  const mod = getNativeUpdater();
+  if (!mod) return null;
+  try {
+    return await mod.getDownloadStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function installNativeDownloadedApk(): Promise<{
+  started: boolean;
+  needsPermission?: boolean;
+  missingFile?: boolean;
+}> {
+  const mod = getNativeUpdater();
+  if (!mod) return { started: false };
+  return await mod.installDownloadedApk();
+}
+
+export async function canRequestApkInstalls(): Promise<boolean> {
+  const mod = getNativeUpdater();
+  if (!mod) return true;
+  try {
+    return await mod.canRequestPackageInstalls();
+  } catch {
+    return true;
+  }
+}
+
+export async function openInstallPermissionSettings(): Promise<boolean> {
+  const mod = getNativeUpdater();
+  if (!mod) return false;
+  try {
+    return await mod.openInstallPermissionSettings();
+  } catch {
+    return false;
+  }
+}
+
+export async function cancelNativeApkDownload(): Promise<boolean> {
+  const mod = getNativeUpdater();
+  if (!mod) return false;
+  try {
+    return await mod.cancelDownload();
+  } catch {
+    return false;
+  }
 }
 
 export const CURRENT_APP_VERSION = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.2.7';
@@ -164,6 +259,7 @@ export function cleanupDownloadedApk(): void {
       if (destination.exists) {
         destination.delete();
       }
+      getNativeUpdater()?.cleanupOldUpdates(CURRENT_APP_VERSION).catch(() => {});
     }
   } catch {
     // Ignore cleanup error
