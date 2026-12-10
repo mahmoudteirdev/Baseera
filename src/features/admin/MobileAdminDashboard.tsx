@@ -7,6 +7,7 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
@@ -65,6 +66,7 @@ interface StaffMember {
 
 export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
   const { t, pc, font } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const flash = useUi((s) => s.flash);
   const { session, ready: sessionReady } = useSession();
@@ -991,6 +993,7 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
                 borderTopRightRadius: 24,
                 maxHeight: '85%',
                 padding: 18,
+                paddingBottom: Math.max(18, insets.bottom + 12),
                 gap: 14,
               }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1068,6 +1071,7 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
                 borderTopRightRadius: 24,
                 maxHeight: '90%',
                 padding: 18,
+                paddingBottom: Math.max(18, insets.bottom + 12),
                 gap: 12,
               }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

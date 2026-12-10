@@ -1,6 +1,7 @@
 /** مراجعة الإجابات — `s.review`: ✓/✕ per question, your answer, the correct one and the explanation. */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Pill } from '@/components/core/parts';
@@ -25,6 +26,7 @@ export default function Answers() {
 
 function AnswersBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: Lesson[]; subject: Subject }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const answers = useApp((s) => s.lastAnswers[lesson.code]) ?? [];
   const { t, pc, r, dark } = useTheme();
   const score = scoreQuiz(lesson, answers);
@@ -41,7 +43,7 @@ function AnswersBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: 
       gap={10}
       padBottom={16}
       footer={
-        <View style={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: 28 }}>
+        <View style={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: Math.max(24, insets.bottom + 12) }}>
           <Button size="lg" onPress={primary}>
             {label}
           </Button>

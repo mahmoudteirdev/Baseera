@@ -806,6 +806,21 @@ export default function Quran() {
             <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
           </Press>
           <Press
+            onPress={() => router.navigate('/quran/notes' as Href)}
+            label="ملاحظات وبصائر القرآن الملوَّنة"
+            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <DiamondBullet color={gc} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Txt size={17} weight={700} color={t.goldInk}>
+                ملاحظات وبصائر القرآن الملوَّنة
+              </Txt>
+              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
+                تفسير وأحكام وعقيدة ومصطلحات + ملاحظاتك وتلوينك الخاص
+              </Txt>
+            </View>
+            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
+          </Press>
+          <Press
             onPress={() => router.navigate('/quran/log')}
             label="سجل القراءة"
             style={{ backgroundColor: t.soft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

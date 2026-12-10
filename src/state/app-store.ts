@@ -45,6 +45,7 @@ export const SETTINGS_DEFAULTS = {
   sync: true,
   quranMode: 'صفحات المصحف',
   quranBright: false,
+  quranNotes: true,
   quranFs: 2,
   dlQuota: 'بلا حد',
   tafsir: 'تفسير السعدي',
@@ -214,6 +215,8 @@ export interface AppState {
   quranBookmark: { surah: number; ayah: number; page?: number; at: number } | null;
   /** Starred specific ayahs (المحفوظات - الآيات المميزة بنجمة) */
   starAyahs: Record<string, { surah: number; ayah: number; at: number }>;
+  /** User color-coded highlights & notes per ayah ("surah:ayah"). */
+  ayahNotes: Record<string, { color?: 'aqeedah' | 'tafsir' | 'fiqh' | 'term'; text?: string; at: number }>;
   hifz: Record<number, HifzState>;
   coach: Record<number, CoachState>;
   /** Quran log: what was read and heard each day, per surah. */
@@ -273,6 +276,7 @@ interface Actions {
   setQuranBookmark: (surah: number, ayah: number, page?: number) => void;
   removeQuranBookmark: () => void;
   toggleStarAyah: (surah: number, ayah: number) => void;
+  setAyahNote: (surah: number, ayah: number, patch: { color?: 'aqeedah' | 'tafsir' | 'fiqh' | 'term' | null; text?: string } | null) => void;
   cycleHifz: (surah: number) => void;
   rateCoach: (surah: number, ayah: number, r: 'ok' | 'again') => void;
   bumpCoachReps: (surah: number) => void;
@@ -324,6 +328,7 @@ export const INITIAL_STATE: AppState = {
   lastRead: null,
   quranBookmark: null,
   starAyahs: {},
+  ayahNotes: {},
   hifz: {},
   coach: {},
   quranLog: {},
@@ -558,6 +563,27 @@ export const useApp = create<AppState & Actions>()(
             next[key] = { surah, ayah, at: Date.now() };
           }
           touch({ starAyahs: next });
+        },
+        setAyahNote: (surah, ayah, patch) => {
+          const key = `${surah}:${ayah}`;
+          const next = { ...(get().ayahNotes ?? {}) };
+          if (!patch) {
+            delete next[key];
+          } else {
+            const cur = next[key] ?? { at: Date.now() };
+            const nextColor = patch.color === null ? undefined : patch.color !== undefined ? patch.color : cur.color;
+            const nextText = patch.text !== undefined ? patch.text.trim() : cur.text;
+            if (!nextColor && !nextText) {
+              delete next[key];
+            } else {
+              next[key] = {
+                ...(nextColor ? { color: nextColor } : {}),
+                ...(nextText ? { text: nextText } : {}),
+                at: Date.now(),
+              };
+            }
+          }
+          touch({ ayahNotes: next });
         },
         cycleHifz: (n) => {
           const v = (get().hifz[n] ?? 0) as number;

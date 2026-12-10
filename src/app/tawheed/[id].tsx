@@ -4,8 +4,9 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
@@ -23,13 +24,23 @@ type TabType = 'overview' | 'sunnah' | 'shubuhat' | 'quiz';
 
 export default function TawheedGateDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <TawheedGateDetailBody key={id ?? 'gate'} id={id} />;
+}
+
+function TawheedGateDetailBody({ id }: { id?: string }) {
   const { t, gc, r, dark } = useTheme();
   const top = useTopPad();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [isQuizSubmitted, setIsQuizSubmitted] = useState(false);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [activeTab]);
 
   const completeGate = useTawheed((s) => s.completeGate);
 
@@ -158,11 +169,12 @@ export default function TawheedGateDetailScreen() {
       <StatusBar style={dark ? 'light' : 'dark'} />
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 48,
+          paddingBottom: Math.max(48, insets.bottom + 24),
         }}
         showsVerticalScrollIndicator={false}>
         {/* ── تبويب 1: البيان والقرآن ── */}

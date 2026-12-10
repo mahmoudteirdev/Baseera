@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
@@ -58,6 +59,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const flash = useUi((s) => s.flash);
   const [dlBusy, setDlBusy] = useState(false);
   const openReport = useUi((s) => s.openReport);
+  const insets = useSafeAreaInsets();
 
   const sepia = rt === 'sepia' && !dark;
 
@@ -583,7 +585,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
       {/* Modal 1: Volumes Selector */}
       <Modal visible={volModalOpen} animationType="slide" transparent>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '82%', paddingBottom: 30 }}>
+          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '82%', paddingBottom: Math.max(24, insets.bottom + 14) }}>
             <View style={{ padding: 16, borderBottomWidth: 1, borderColor: t.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ gap: 2 }}>
                 <Txt size={17} weight={700}>
@@ -642,7 +644,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
       {/* Modal 2: Chapters in current volume Selector */}
       <Modal visible={chapterModalOpen} animationType="slide" transparent>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%', paddingBottom: 30 }}>
+          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%', paddingBottom: Math.max(24, insets.bottom + 14) }}>
             <View style={{ padding: 16, borderBottomWidth: 1, borderColor: t.line, gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ gap: 2 }}>

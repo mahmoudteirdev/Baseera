@@ -9,6 +9,7 @@ import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
 import { Txt } from '@/components/core/Txt';
 import { RoundBackHeader, Screen } from '@/components/layout/Screen';
+import { NAMES_OF_ALLAH } from '@/data/namesOfAllahData';
 import { ICON } from '@/data/structural';
 import { useTheme } from '@/theme/theme';
 
@@ -64,11 +65,11 @@ const SECTIONS: MoreSection[] = [
       },
       {
         id: 'names',
-        label: 'أسماء الله الحسنى الـ 99',
-        desc: 'الأسماء الحسنى كاملة مع البحث والتفسير العقدي المؤصل والأدلة الشرعية',
+        label: 'أسماء الله الحسنى الثابتة',
+        desc: 'الأسماء الثابتة في القرآن وصحيح السنة مع البحث والتفسير العقدي المؤصل والأدلة الشرعية',
         href: '/names' as Href,
         icon: ICON.names,
-        badge: '99 اسمًا',
+        badge: `${NAMES_OF_ALLAH.length} اسمًا`,
       },
     ],
   },

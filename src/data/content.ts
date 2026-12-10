@@ -104,7 +104,17 @@ export const DrillDataSchema = z.object({
 /** kind = path (slot = path id). Targets are app routes (e.g. `/academy/lesson/AQ-01`). */
 export const PathDataSchema = z.object({
   minutes: z.number().int().positive().optional(),
-  steps: z.array(z.object({ kind: z.enum(['درس', 'حكم', 'صوتي', 'كتاب', 'قول']), title: z.string().min(1), target: AppRoute.optional() })).min(1),
+  steps: z
+    .array(
+      z.object({
+        kind: z.enum(['درس', 'حكم', 'صوتي', 'كتاب', 'قول']),
+        title: z.string().min(1),
+        target: AppRoute.optional(),
+        summary: z.string().optional(),
+        source: z.string().optional(),
+      }),
+    )
+    .min(1),
 });
 /** kind = map (slot = knowledge-map node id). */
 export const MapDataSchema = z.object({ links: z.array(z.object({ label: z.string().min(1), target: AppRoute })).min(1) });

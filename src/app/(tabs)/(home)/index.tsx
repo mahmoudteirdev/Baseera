@@ -14,6 +14,8 @@ import { Hero } from '@/components/layout/Hero';
 import { CornerDiamond } from '@/components/layout/Ornament';
 import { Screen, WebGrid } from '@/components/layout/Screen';
 import { isVerifiedQuote, type Quote } from '@/data/content';
+import { DEFAULT_PATHS } from '@/data/defaults';
+import { surah } from '@/data/quran/catalog';
 import { useContent } from '@/state/content-store';
 import { ICON, PATHS, PLAN_TEMPLATES, SUBJECTS } from '@/data/structural';
 import { mapMastery, useAcademy } from '@/features/academy/useAcademy';
@@ -36,7 +38,11 @@ export default function Home() {
   const planDoneAll = useApp((s) => s.planDone);
   const srs = useApp((s) => s.srs);
   const pathDone = useApp((s) => s.pathDone);
+  const lastRead = useApp((s) => s.lastRead);
+  const quranBookmark = useApp((s) => s.quranBookmark);
   const hydrated = useHydrated();
+  const activePos = quranBookmark ?? lastRead;
+  const activeSurah = activePos ? surah(activePos.surah) : null;
   const completedTawheed = useTawheed((s) => Object.keys(s.completedGates).length);
   const ac = useAcademy();
   const pr = usePrayer();
@@ -87,7 +93,7 @@ export default function Home() {
   const due = dueSrsCards(srs).length;
   // Published (verified) quotes only; with none yet, one pending slot says so.
   const pathLabel = (id: string) => {
-    const steps = pathsContent[id]?.steps ?? [];
+    const steps = (pathsContent[id] ?? DEFAULT_PATHS[id])?.steps ?? [];
     if (!steps.length) return 'بانتظار التوثيق';
     const dn = steps.filter((_, i) => pathDone[`${id}:${i}`]).length;
     return `${steps.length} خطوات${dn ? ` · ${dn} منجزة` : ''}`;
@@ -593,17 +599,26 @@ export default function Home() {
           </Txt>
         </Card>
         <Press
-          onPress={() => router.navigate('/quran')}
-          label="القرآن الكريم · أكمل القراءة"
+          onPress={() =>
+            activePos
+              ? router.push({
+                  pathname: '/reader/[surah]',
+                  params: { surah: String(activePos.surah), ayah: String(activePos.ayah) },
+                })
+              : router.navigate('/quran')
+          }
+          label={activePos && activeSurah ? `القرآن الكريم · سورة ${activeSurah.name} الآية ${activePos.ayah}` : 'القرآن الكريم · تصفّح المصحف'}
           style={{ flex: 1, backgroundColor: t.goldSoft, borderRadius: r(20), padding: 14, justifyContent: 'space-between' }}>
           <Txt size={14} color={t.goldInk}>
             القرآن الكريم
           </Txt>
-          <Txt font="display" size={22} weight={700} color={t.goldInk}>
-            أكمل القراءة
+          <Txt font="display" size={22} weight={700} color={t.goldInk} numberOfLines={1}>
+            {activeSurah ? `سورة ${activeSurah.name}` : 'أكمل القراءة'}
           </Txt>
-          <Txt size={14} color={t.goldInk}>
-            114 سورة · متاح للجميع
+          <Txt size={14} color={t.goldInk} numberOfLines={1}>
+            {activePos && activeSurah
+              ? `الآية ${activePos.ayah} من ${activeSurah.ayas}${quranBookmark ? ' · فاصل' : ' · آخر موضع'}`
+              : '114 سورة · تصفّح المصحف'}
           </Txt>
         </Press>
       </View>

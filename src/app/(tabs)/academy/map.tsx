@@ -14,147 +14,156 @@ import { BottomSheet } from '@/components/overlays/BottomSheet';
 import { BackLink, Column, useTopPad } from '@/components/layout/Screen';
 import { STAGE2_SUBJECTS } from '@/data/stage2Data';
 import { MAP_NODES } from '@/data/structural';
-import { mapMastery } from '@/features/academy/useAcademy';
+import { mapMastery, useAcademy } from '@/features/academy/useAcademy';
 import { useApp } from '@/state/app-store';
 import { useContent } from '@/state/content-store';
 import { useTheme } from '@/theme/theme';
 
 const NODE_TARGETS: Record<string, { label: string; href: Href }> = {
-  tawheed: { label: 'افتح دروس العقيدة والتوحيد', href: '/academy/subject/aqeedah' as Href },
+  tawheed: { label: 'افتح بوابات التوحيد واليقين', href: '/tawheed' as Href },
   aqeedah: { label: 'افتح دروس العقيدة والتوحيد', href: '/academy/subject/aqeedah' as Href },
   taharah: { label: 'افتح دروس الفقه (الطهارة)', href: '/academy/subject/fiqh' as Href },
   salah: { label: 'افتح دروس الفقه (الصلاة)', href: '/academy/subject/fiqh' as Href },
   zakat: { label: 'افتح دروس الفقه (الزكاة)', href: '/academy/subject/fiqh' as Href },
-  siyam: { label: 'افتح دروس الفقه (الصيام)', href: '/academy/subject/fiqh' as Href },
-  hajj: { label: 'افتح دروس الفقه (الحج والعمرة)', href: '/academy/subject/fiqh' as Href },
+  siyam: { label: 'افتح مسار الصيام الرمضاني', href: '/paths/ramadan' as Href },
+  hajj: { label: 'افتح مسار الحج والعمرة', href: '/paths/hajj' as Href },
   recite: { label: 'افتح دروس القرآن والتفسير', href: '/academy/subject/tafsir' as Href },
   tajweed: { label: 'افتح أحكام التجويد العملية', href: '/quran/tajweed' as Href },
   tafsir: { label: 'افتح دروس القرآن والتفسير', href: '/academy/subject/tafsir' as Href },
   hadith: { label: 'افتح دروس الحديث النبوي', href: '/academy/subject/hadith' as Href },
   mustalah: { label: 'افتح دروس مصطلح الحديث', href: '/academy/subject/hadith' as Href },
   seerah: { label: 'افتح دروس السيرة النبوية', href: '/academy/subject/seerah' as Href },
-  muamalat: { label: 'استعرض مقرر المرحلة الثانية: المعاملات', href: '/academy/locked/2' as Href },
-  arabic: { label: 'استعرض مقرر المرحلة الثانية: اللغة العربية', href: '/academy/locked/2' as Href },
-  mawarith: { label: 'استعرض مقرر المرحلة الثانية: المواريث', href: '/academy/locked/2' as Href },
-  ahwal: { label: 'استعرض مقرر المرحلة الثانية: الأحوال الشخصية', href: '/academy/locked/2' as Href },
-  usul: { label: 'استعرض مقرر المرحلة الثانية: أصول الفقه', href: '/academy/locked/2' as Href },
-  qada: { label: 'استعرض مقرر المرحلة الثانية: القضاء', href: '/academy/locked/2' as Href },
+  muamalat: { label: 'مقرر المرحلة الثانية: المعاملات', href: '/academy/subject/muamalat' as Href },
+  arabic: { label: 'مقرر المرحلة الثانية: اللغة العربية', href: '/academy/subject/arabic' as Href },
+  mawarith: { label: 'مقرر المرحلة الثانية: المواريث', href: '/academy/subject/mawarith' as Href },
+  ahwal: { label: 'مقرر المرحلة الثانية: الأحوال الشخصية', href: '/academy/subject/ahwal' as Href },
+  usul: { label: 'مقرر المرحلة الثانية: أصول الفقه', href: '/academy/subject/usul' as Href },
+  qada: { label: 'مقرر المرحلة الثانية: القضاء', href: '/academy/subject/qada' as Href },
+};
+
+const STAGE2_NODE_SUBJECT: Record<string, string> = {
+  muamalat: 'muamalat',
+  arabic: 'arabic',
+  mawarith: 'mawarith',
+  ahwal: 'ahwal',
+  usul: 'usul',
+  qada: 'qada',
 };
 
 const DEFAULT_MAP_LINKS: Record<string, { label: string; target: Href; icon: string }[]> = {
   tawheed: [
+    { label: 'بوابات التوحيد واليقين', target: '/tawheed' as Href, icon: '🕌' },
+    { label: 'آيات التوحيد في القرآن', target: '/quran/tawheed-verses' as Href, icon: '📖' },
     { label: 'دروس العقيدة والتوحيد', target: '/academy/subject/aqeedah' as Href, icon: '🎓' },
-    { label: 'كتاب التوحيد في المكتبة', target: '/book/kitab-at-tawheed' as Href, icon: '📖' },
-    { label: 'الأدلة الشرعية', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   aqeedah: [
     { label: 'دروس العقيدة والتوحيد', target: '/academy/subject/aqeedah' as Href, icon: '🎓' },
-    { label: 'ثلاثة الأصول في المكتبة', target: '/book/usul-ath-thalatha' as Href, icon: '📖' },
-    { label: 'الأدلة الشرعية', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أسماء الله الحسنى', target: '/names' as Href, icon: '✨' },
+    { label: 'أقوال السلف في العقيدة', target: '/quotes' as Href, icon: '⚖️' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   taharah: [
-    { label: 'دروس الفقه (الطهارة)', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
-    { label: 'عمدة الفقه في المكتبة', target: '/book/umdat-al-fiqh' as Href, icon: '📖' },
-    { label: 'أحكام العبادات الشرعية', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أحكام الطهارة والوضوء', target: '/sharia/0/0' as Href, icon: '⚖️' },
+    { label: 'أذكار الوضوء المأثورة', target: '/prayer/adhkar/wudhu' as Href, icon: '🤲' },
+    { label: 'دروس الفقه والعبادات', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   recite: [
+    { label: 'تصفح المصحف الشريف', target: '/quran' as Href, icon: '📖' },
     { label: 'دروس القرآن والتفسير', target: '/academy/subject/tafsir' as Href, icon: '🎓' },
-    { label: 'تفسير السعدي في المكتبة', target: '/book/tafsir-as-saadi' as Href, icon: '📖' },
-    { label: 'أحكام التجويد', target: '/quran/tajweed' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أحكام التجويد العملية', target: '/quran/tajweed' as Href, icon: '⚖️' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   hadith: [
     { label: 'دروس الحديث النبوي', target: '/academy/subject/hadith' as Href, icon: '🎓' },
-    { label: 'الأربعون النووية في المكتبة', target: '/book/arbaeen-nawawiyyah' as Href, icon: '📖' },
-    { label: 'الأدلة النبوية', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'السنن النبوية اليومية', target: '/sunan' as Href, icon: '☀️' },
+    { label: 'أقوال أئمة الحديث', target: '/quotes' as Href, icon: '⚖️' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   salah: [
-    { label: 'دروس الفقه (الصلاة)', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
-    { label: 'منهاج السالكين في المكتبة', target: '/book/minhaj-as-salikeen' as Href, icon: '📖' },
-    { label: 'أحكام الصلاة الشرعية', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أحكام وصفة الصلاة', target: '/sharia/0/1' as Href, icon: '⚖️' },
+    { label: 'مسار الصلاة خطوة بخطوة', target: '/paths/salah' as Href, icon: '🧭' },
+    { label: 'أذكار بعد الصلاة', target: '/prayer/adhkar/after-prayer' as Href, icon: '🤲' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   tajweed: [
     { label: 'أحكام التجويد العملية', target: '/quran/tajweed' as Href, icon: '🎓' },
-    { label: 'تفسير السعدي في المكتبة', target: '/book/tafsir-as-saadi' as Href, icon: '📖' },
-    { label: 'مفردات القرآن الكريم', target: '/quran/vocab' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية والتلاوات', target: '/library' as Href, icon: '🎧' },
+    { label: 'تدريبات النطق والتلاوة', target: '/drill' as Href, icon: '🎙️' },
+    { label: 'مفردات القرآن الكريم', target: '/quran/vocab' as Href, icon: '📖' },
+    { label: 'المواد الصوتية والتلاوات', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   seerah: [
     { label: 'دروس السيرة النبوية', target: '/academy/subject/seerah' as Href, icon: '🎓' },
-    { label: 'سيرة ابن كثير في المكتبة', target: '/book/seerah-ibn-kathir' as Href, icon: '📖' },
-    { label: 'قصص الأنبياء', target: '/stories' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'البداية والنهاية بالمكتبة', target: '/book/al-bidayah-wan-nihayah' as Href, icon: '📖' },
+    { label: 'قصص الأنبياء والصحابة', target: '/stories' as Href, icon: '📜' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   zakat: [
-    { label: 'دروس الفقه (الزكاة)', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
-    { label: 'عمدة الفقه في المكتبة', target: '/book/umdat-al-fiqh' as Href, icon: '📖' },
-    { label: 'أحكام الزكاة والصدقات', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أحكام الزكاة والمصارف', target: '/sharia/0/2' as Href, icon: '⚖️' },
+    { label: 'دروس الفقه والعبادات', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
+    { label: 'موسوعة الشريعة', target: '/sharia' as Href, icon: '📖' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   siyam: [
-    { label: 'دروس الفقه (الصيام)', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
-    { label: 'عمدة الفقه في المكتبة', target: '/book/umdat-al-fiqh' as Href, icon: '📖' },
-    { label: 'مسار الصيام الرمضاني', target: '/paths' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أحكام الصيام والمفطرات', target: '/sharia/0/3' as Href, icon: '⚖️' },
+    { label: 'مسار الصيام الرمضاني', target: '/paths/ramadan' as Href, icon: '🌙' },
+    { label: 'دروس الفقه والعبادات', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   tafsir: [
     { label: 'دروس القرآن والتفسير', target: '/academy/subject/tafsir' as Href, icon: '🎓' },
-    { label: 'تفسير السعدي في المكتبة', target: '/book/tafsir-as-saadi' as Href, icon: '📖' },
-    { label: 'مفردات القرآن الكريم', target: '/quran/vocab' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مفردات وغريب القرآن', target: '/quran/vocab' as Href, icon: '📖' },
+    { label: 'بصائر التوحيد في القرآن', target: '/quran/tawheed-verses' as Href, icon: '✨' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   mustalah: [
     { label: 'دروس مصطلح الحديث', target: '/academy/subject/hadith' as Href, icon: '🎓' },
-    { label: 'المنظومة البيقونية في المكتبة', target: '/book/manzumat-al-bayquniyyah' as Href, icon: '📖' },
-    { label: 'قواعد قبول الأخبار', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'معجم المصطلحات الشرعية', target: '/terms' as Href, icon: '📖' },
+    { label: 'أقوال العلماء في الإسناد', target: '/quotes' as Href, icon: '⚖️' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   muamalat: [
-    { label: 'مقرر فقه المعاملات المالية', target: '/academy/locked/2' as Href, icon: '🎓' },
-    { label: 'منهاج السالكين في المكتبة', target: '/book/minhaj-as-salikeen' as Href, icon: '📖' },
-    { label: 'أحكام البيوع والعقود', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مقرر فقه المعاملات المالية', target: '/academy/subject/muamalat' as Href, icon: '🎓' },
+    { label: 'البيوع والمعاملات في الموسوعة', target: '/sharia/1/0' as Href, icon: '⚖️' },
+    { label: 'معجم مصطلحات المعاملات', target: '/terms' as Href, icon: '📖' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   hajj: [
-    { label: 'دروس الفقه (الحج والعمرة)', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
-    { label: 'عمدة الفقه في المكتبة', target: '/book/umdat-al-fiqh' as Href, icon: '📖' },
-    { label: 'مناسك الحج خطوة بخطوة', target: '/paths' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'أحكام الحج والعمرة', target: '/sharia/0/4' as Href, icon: '⚖️' },
+    { label: 'مسار مناسك الحج والعمرة', target: '/paths/hajj' as Href, icon: '🕋' },
+    { label: 'دروس الفقه والعبادات', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   arabic: [
-    { label: 'مقرر اللغة العربية والنحو', target: '/academy/locked/2' as Href, icon: '🎓' },
-    { label: 'متن الآجرومية في المكتبة', target: '/book/al-ajrumiyyah' as Href, icon: '📖' },
-    { label: 'مفردات القرآن والبيان', target: '/quran/vocab' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مقرر اللغة العربية والنحو', target: '/academy/subject/arabic' as Href, icon: '🎓' },
+    { label: 'مفردات القرآن والبيان', target: '/quran/vocab' as Href, icon: '📖' },
+    { label: 'المصطلحات الشرعية لغةً', target: '/terms' as Href, icon: '⚖️' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   mawarith: [
-    { label: 'مقرر علم المواريث والفرائض', target: '/academy/locked/2' as Href, icon: '🎓' },
-    { label: 'متن الرحبية في المكتبة', target: '/book/ar-rahbiyyah' as Href, icon: '📖' },
-    { label: 'أحكام التركات والفروض', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مقرر علم المواريث والفرائض', target: '/academy/subject/mawarith' as Href, icon: '🎓' },
+    { label: 'أصحاب الفروض في الموسوعة', target: '/sharia/3/0' as Href, icon: '⚖️' },
+    { label: 'أبواب الفرائض والحجب', target: '/sharia/3/2' as Href, icon: '📖' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   ahwal: [
-    { label: 'مقرر فقه الأسرة والأحوال', target: '/academy/locked/2' as Href, icon: '🎓' },
-    { label: 'منهاج السالكين في المكتبة', target: '/book/minhaj-as-salikeen' as Href, icon: '📖' },
-    { label: 'أحكام النكاح والأسرة', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مقرر فقه الأسرة والأحوال', target: '/academy/subject/ahwal' as Href, icon: '🎓' },
+    { label: 'أحكام النكاح والأسرة', target: '/sharia/2/0' as Href, icon: '⚖️' },
+    { label: 'أحكام الحضانة والنفقة', target: '/sharia/2/2' as Href, icon: '📖' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   usul: [
-    { label: 'مقرر أصول الفقه واستنباط الأحكام', target: '/academy/locked/2' as Href, icon: '🎓' },
-    { label: 'متن الورقات في المكتبة', target: '/book/al-waraqat' as Href, icon: '📖' },
-    { label: 'قواعد دلالات الألفاظ والمقاصد', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مقرر أصول الفقه والمقاصد', target: '/academy/subject/usul' as Href, icon: '🎓' },
+    { label: 'الأدلة الشرعية في الموسوعة', target: '/sharia/6/0' as Href, icon: '⚖️' },
+    { label: 'مقاصد الشريعة ودلالات الألفاظ', target: '/sharia/6/2' as Href, icon: '📖' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   qada: [
-    { label: 'مقرر أدب القضاء والدعاوى', target: '/academy/locked/2' as Href, icon: '🎓' },
-    { label: 'منهاج السالكين في المكتبة', target: '/book/minhaj-as-salikeen' as Href, icon: '📖' },
-    { label: 'أحكام البينات والشهادات', target: '/sharia' as Href, icon: '⚖️' },
-    { label: 'المواد الصوتية', target: '/library' as Href, icon: '🎧' },
+    { label: 'مقرر أدب القضاء والدعاوى', target: '/academy/subject/qada' as Href, icon: '🎓' },
+    { label: 'أحكام القضاء والبينات', target: '/sharia/4/0' as Href, icon: '⚖️' },
+    { label: 'الدعاوى والبيّنات', target: '/sharia/4/1' as Href, icon: '📖' },
+    { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
 };
 
@@ -167,6 +176,8 @@ export default function KnowledgeMap() {
   const set = useApp((s) => s.set);
   const [sel, setSel] = useState<string | null>(null);
   const lessons = useContent((s) => s.lessons);
+  const ac = useAcademy();
+  const stage2Unlocked = ac.stagePct >= 100 || ac.stage1Complete;
   const m = mapMastery(passed, mast, lessons);
   const byId = Object.fromEntries(MAP_NODES.map((n) => [n.id, n]));
 
@@ -187,7 +198,18 @@ export default function KnowledgeMap() {
   const backendLinks = node ? mapLinks[node.id]?.links : undefined;
   const fallbackLinks = node ? DEFAULT_MAP_LINKS[node.id] : undefined;
   const activeLinks = (backendLinks && backendLinks.length > 0) ? backendLinks : (fallbackLinks ?? []);
-  const target = sel ? NODE_TARGETS[sel] : null;
+  const target = sel
+    ? STAGE2_NODE_SUBJECT[sel] && !stage2Unlocked
+      ? { label: `استعرض متطلبات المرحلة الثانية: ${node?.name ?? ''}`, href: '/academy/locked/2' as Href }
+      : NODE_TARGETS[sel]
+    : null;
+  const resolvedLinks = activeLinks.map((l) => {
+    const rawStr = typeof l.target === 'string' ? l.target : '';
+    if (!stage2Unlocked && sel && STAGE2_NODE_SUBJECT[sel] && rawStr.startsWith('/academy/subject/')) {
+      return { ...l, target: '/academy/locked/2' as Href };
+    }
+    return l;
+  });
   const stage2Sub = sel ? STAGE2_SUBJECTS.find((s) => s.mapNodeId === sel) : null;
   const on = sel ? m.mastered(sel) : false;
   const av = sel ? m.available(sel) : false;
@@ -333,7 +355,7 @@ export default function KnowledgeMap() {
                 المصادر والمراجع المقررة:
               </Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {activeLinks.map((l) => {
+                {resolvedLinks.map((l) => {
                   const targetStr = typeof l.target === 'string' ? l.target : (l.target as { pathname?: string })?.pathname ?? '';
                   const isBook = targetStr.startsWith('/book');
                   return (

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Press } from '@/components/core/Press';
@@ -31,6 +32,7 @@ export default function Khushu() {
 function KhushuBody({ lesson }: { lesson: Lesson; siblings: Lesson[]; subject: Subject }) {
   const router = useRouter();
   const top = useTopPad(4);
+  const insets = useSafeAreaInsets();
   const [k, setK] = useState(0);
   const id = `lesson:${lesson.code}`;
   const playing = useAudio((s) => s.playing && s.queue[s.index]?.id === id);
@@ -53,7 +55,7 @@ function KhushuBody({ lesson }: { lesson: Lesson; siblings: Lesson[]; subject: S
   return (
     <Column bg="#0B201C">
       <StatusBar style="light" />
-      <View style={{ flex: 1, paddingTop: top + 8, paddingHorizontal: 26, paddingBottom: 30, gap: 18 }}>
+      <View style={{ flex: 1, paddingTop: top + 8, paddingHorizontal: 26, paddingBottom: Math.max(30, insets.bottom + 14), gap: 18 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Txt size={14} color="#C4A66A">
             وضع الخشوع

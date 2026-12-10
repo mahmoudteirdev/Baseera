@@ -7,6 +7,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Modal, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -32,6 +33,7 @@ const KHATM_DUA = `اللَّهُمَّ ارْحَمْنِي بِالْقُرْ�
 
 export default function KhatmahScreen() {
   const { t, pc, gc, r } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const flash = useUi((s) => s.flash);
   const khatmahState = useApp((s) => s.khatmah);
@@ -481,6 +483,7 @@ export default function KhatmahScreen() {
               borderTopLeftRadius: r(28),
               borderTopRightRadius: r(28),
               padding: 24,
+              paddingBottom: Math.max(24, insets.bottom + 14),
               gap: 16,
               borderTopWidth: 1,
               borderColor: t.line,

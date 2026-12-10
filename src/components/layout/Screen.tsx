@@ -122,6 +122,7 @@ function assignScrollRef(
 
 export function Screen({ children, header, footer, gap = 16, padH = 20, padBottom = 20, noTopPad, bg, scroll = true, contentStyle, overlay, keyboard, onScroll, onContentSizeChange, scrollRef }: ScreenProps) {
   const top = useTopPad();
+  const pathname = usePathname();
   const { scale, lhBody, lhBook } = useTheme();
   const { isWebWide, colW } = useLayout();
   const internalScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
@@ -130,8 +131,19 @@ export function Screen({ children, header, footer, gap = 16, padH = 20, padBotto
   const viewportHRef = useRef(0);
   const pendingScaleRatioRef = useRef<number | null>(null);
   const prevTypographyRef = useRef({ scale, lhBody, lhBook });
+  const prevPathRef = useRef(pathname);
   const effectivePadH = isWebWide ? Math.max(padH, 32) : padH;
   const webContentBox: ViewStyle | null = isWebWide ? { width: '100%', maxWidth: colW, alignSelf: 'center' } : null;
+
+  useEffect(() => {
+    if (prevPathRef.current === pathname) return;
+    prevPathRef.current = pathname;
+    scrollYRef.current = 0;
+    pendingScaleRatioRef.current = null;
+    if (scroll) {
+      internalScrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [pathname, scroll]);
 
   useEffect(() => {
     const prev = prevTypographyRef.current;

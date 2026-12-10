@@ -1,5 +1,8 @@
 import { lessonsFor } from '@/data/content';
 import { DEVELOPER_INFO, developerMailtoUrl } from '@/data/credits';
+import { DEFAULT_PATHS } from '@/data/defaults';
+import { getNameSource, NAMES_OF_ALLAH } from '@/data/namesOfAllahData';
+import { getAllCuratedQuranNotes, getNotesForAyah, getQuranNoteTheme, getSurahAnnotatedAyahCount } from '@/data/quranNotesData';
 import { LESSON_CODES, MAP_NODES, PLAN_TEMPLATES, storySuffix, storyTitle } from '@/data/structural';
 import { mapMastery } from '@/features/academy/useAcademy';
 import { dayComplete, planStreak } from '@/features/plan/plan';
@@ -674,5 +677,45 @@ describe('developer credits & localized launcher names', () => {
     expect(arLocale.ios.CFBundleDisplayName).toBe('بصيرة');
     expect(enLocale.android.app_name).toBe('Baseerah');
     expect(enLocale.ios.CFBundleDisplayName).toBe('Baseerah');
+  });
+});
+
+describe('Salafi Names of Allah, thematic paths, and Quran notes', () => {
+  it('excludes unauthenticated verb-derived names and verifies all 104 entries have proofs and sources', () => {
+    const excluded = ['الخَافِضُ', 'الرَّافِعُ', 'المُعِزُّ', 'المُذِلُّ', 'المُمِيتُ', 'الضَّارُّ', 'النَّافِعُ', 'المُنْتَقِمُ', 'الرَّشِيدُ', 'البَاقِي'];
+    const namesSet = new Set(NAMES_OF_ALLAH.map((n) => n.name));
+    excluded.forEach((bad) => expect(namesSet.has(bad)).toBe(false));
+    expect(NAMES_OF_ALLAH.length).toBe(104);
+    expect(NAMES_OF_ALLAH.every((n) => n.proof.length > 5 && (getNameSource(n) === 'quran' || getNameSource(n) === 'sunnah'))).toBe(true);
+    expect(NAMES_OF_ALLAH.find((n) => n.name === 'العَلِيُّ')?.proof).toContain('البقرة: 255');
+  });
+
+  it('points all DEFAULT_PATHS steps to direct specialized screens with summaries', () => {
+    for (const path of Object.values(DEFAULT_PATHS)) {
+      for (const step of path.steps) {
+        expect(step.target).not.toBe('/academy');
+        expect(step.target).not.toBe('/sharia');
+        expect(step.target).not.toBe('/library');
+        expect(step.summary && step.summary.length > 10).toBe(true);
+        expect(step.source && step.source.length > 3).toBe(true);
+      }
+    }
+  });
+
+  it('provides colored Quran notes from Tawheed, Vocab, and curated Tafsir/Fiqh and persists user ayahNotes', () => {
+    const ayatKursiNotes = getNotesForAyah(2, 255);
+    expect(ayatKursiNotes.some((n) => n.kind === 'aqeedah')).toBe(true);
+    const wudhuNotes = getNotesForAyah(5, 6);
+    expect(wudhuNotes.some((n) => n.kind === 'fiqh')).toBe(true);
+    const taghutNotes = getNotesForAyah(2, 256);
+    expect(taghutNotes.some((n) => n.kind === 'term' && n.termId === 'taghut')).toBe(true);
+    expect(getSurahAnnotatedAyahCount(1)).toBeGreaterThanOrEqual(4);
+    expect(getAllCuratedQuranNotes().length).toBeGreaterThanOrEqual(200);
+    expect(getQuranNoteTheme('aqeedah', false).accent).not.toBe(getQuranNoteTheme('fiqh', false).accent);
+
+    useApp.getState().setAyahNote(2, 183, { color: 'fiqh', text: 'آية فرض الصيام' });
+    expect(useApp.getState().ayahNotes['2:183']).toMatchObject({ color: 'fiqh', text: 'آية فرض الصيام' });
+    useApp.getState().setAyahNote(2, 183, null);
+    expect(useApp.getState().ayahNotes['2:183']).toBeUndefined();
   });
 });

@@ -26,7 +26,13 @@ export default function Library() {
   const { t, r, cs, font } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: Tab }>();
-  const [tab, setTab] = useState<Tab>(params.tab === 'audio' || params.tab === 'dl' ? params.tab : 'books');
+  const paramTab: Tab | null = params.tab === 'audio' || params.tab === 'dl' || params.tab === 'books' ? params.tab : null;
+  const [tabState, setTabState] = useState<{ fromParam: Tab | null; value: Tab }>({
+    fromParam: paramTab,
+    value: paramTab ?? 'books',
+  });
+  const tab = paramTab && tabState.fromParam !== paramTab ? paramTab : tabState.value;
+  const setTab = (next: Tab) => setTabState({ fromParam: paramTab, value: next });
   const [q, setQ] = useState('');
   const { items, loading, error, reload } = useLibrary();
   const downloads = useApp((s) => s.downloads);

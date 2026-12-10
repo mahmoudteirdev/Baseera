@@ -7,7 +7,7 @@
  */
 import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState as RNAppState, FlatList, Linking, Platform, ScrollView, TextInput, View, type ListViewToken } from 'react-native';
@@ -40,6 +40,13 @@ import {
   type SurahMeta,
   type SurahPageSegment,
 } from '@/data/quran';
+import {
+  getNotesForAyah,
+  getQuranNoteTheme,
+  QURAN_NOTE_KINDS,
+  QURAN_NOTE_LABELS,
+  type QuranNoteKind,
+} from '@/data/quranNotesData';
 import { ICON } from '@/data/structural';
 import { jump, playbackSpeedFromLabel, playQueue, setRate, setRepeat, stop, toggle, useAudio, type Track } from '@/services/audio';
 import {
@@ -92,6 +99,9 @@ const MushafPageItem = memo(function MushafPageItem({
   playing,
   onAyahPress,
   sepia,
+  dark,
+  showNotes,
+  ayahNotes,
   card,
   fontSize,
   lineHeightRatio,
@@ -111,6 +121,9 @@ const MushafPageItem = memo(function MushafPageItem({
   playing: boolean;
   onAyahPress: (a: number) => void;
   sepia: boolean;
+  dark: boolean;
+  showNotes: boolean;
+  ayahNotes: Record<string, { color?: QuranNoteKind; text?: string; at: number }>;
   card: string;
   fontSize: number;
   lineHeightRatio: number;
@@ -218,6 +231,10 @@ const MushafPageItem = memo(function MushafPageItem({
             const isSel = sel === item.num;
             const isNow = nowAyah === item.num && playing;
             const showHl = hitAyah === item.num && Boolean(highlightQuery);
+            const curatedNotes = showNotes ? getNotesForAyah(surahMeta.n, item.num) : [];
+            const userNote = showNotes ? ayahNotes[`${surahMeta.n}:${item.num}`] : undefined;
+            const noteKind = userNote?.color ?? curatedNotes[0]?.kind ?? null;
+            const noteStyle = noteKind ? getQuranNoteTheme(noteKind, dark, sepia) : null;
             return (
               <Txt
                 key={item.num}
@@ -231,15 +248,17 @@ const MushafPageItem = memo(function MushafPageItem({
                     ? (sepia ? 'rgba(42,92,67,0.18)' : t.soft)
                     : isNow
                       ? (sepia ? 'rgba(196,166,106,0.3)' : t.goldSoft)
-                      : 'transparent',
+                      : noteStyle
+                        ? noteStyle.bg
+                        : 'transparent',
                 }}>
                 {showHl && highlightQuery ? (
                   <HighlightedQuranText inline parts={splitAyahHighlights(item.text, highlightQuery)} size={fontSize} fixed />
                 ) : (
                   item.text
                 )}
-                <Txt font="quran" size={Math.max(16, fontSize - 2)} fixed weight={700} color={gc}>
-                  {`\u00A0﴿${toArabicDigits(item.num)}﴾ `}
+                <Txt font="quran" size={Math.max(16, fontSize - 2)} fixed weight={700} color={noteStyle ? noteStyle.accent : gc}>
+                  {`\u00A0﴿${toArabicDigits(item.num)}﴾${noteStyle ? '•' : ''} `}
                 </Txt>
               </Txt>
             );
@@ -277,6 +296,10 @@ const AyahCardItem = memo(function AyahCardItem({
   isHit,
   highlightQuery,
   isNow,
+  showNotes,
+  userNote,
+  dark,
+  sepia,
   card,
   fontSize,
   onPress,
@@ -292,6 +315,10 @@ const AyahCardItem = memo(function AyahCardItem({
   isHit?: boolean;
   highlightQuery?: string;
   isNow: boolean;
+  showNotes: boolean;
+  userNote?: { color?: QuranNoteKind; text?: string };
+  dark: boolean;
+  sepia: boolean;
   card: string;
   fontSize: number;
   onPress: (a: number) => void;
@@ -300,35 +327,71 @@ const AyahCardItem = memo(function AyahCardItem({
   gc: string;
   r: (n: number) => number;
 }) {
+  const curated = showNotes ? getNotesForAyah(surahNum, ayahNum) : [];
+  const activeKind = userNote?.color ?? curated[0]?.kind ?? null;
+  const noteStyle = activeKind ? getQuranNoteTheme(activeKind, dark, sepia) : null;
   return (
     <Press
       onLayout={onMeasureHeight ? (e) => onMeasureHeight(e.nativeEvent.layout.height) : undefined}
       onPress={() => onPress(ayahNum)}
       label={`الآية ${ayahNum}`}
       style={{
-        backgroundColor: isSel ? t.soft : isNow ? t.goldSoft : card,
+        backgroundColor: isSel ? t.soft : isNow ? t.goldSoft : noteStyle ? noteStyle.bg : card,
         borderWidth: isSel || isNow ? 2 : 1,
-        borderColor: isSel ? t.primary : isNow ? gc : t.line,
+        borderColor: isSel ? t.primary : isNow ? gc : noteStyle ? noteStyle.border : t.line,
+        borderRightWidth: noteStyle ? 4 : isSel || isNow ? 2 : 1,
+        borderRightColor: noteStyle ? noteStyle.accent : isSel ? t.primary : isNow ? gc : t.line,
         borderRadius: r(18),
         padding: 14,
-        flexDirection: 'row',
-        gap: 12,
-        alignItems: 'flex-start',
+        gap: 10,
       }}>
-      <Diamond n={ayahNum} size={34} color={gc} />
-      {isHit && highlightQuery ? (
-        <HighlightedQuranText
-          parts={splitAyahHighlights(displayAyahText(surahNum, ayahNum, text), highlightQuery)}
-          size={fontSize}
-          lh={2.08}
-          fixed
-          selectable
-          style={{ flex: 1, paddingTop: 2 }}
-        />
-      ) : (
-        <Txt font="quran" size={fontSize} lh={2.08} fixed style={{ flex: 1, paddingTop: 2 }} selectable>
-          {displayAyahText(surahNum, ayahNum, text)}
-        </Txt>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+        <Diamond n={ayahNum} size={34} color={noteStyle ? noteStyle.accent : gc} />
+        {isHit && highlightQuery ? (
+          <HighlightedQuranText
+            parts={splitAyahHighlights(displayAyahText(surahNum, ayahNum, text), highlightQuery)}
+            size={fontSize}
+            lh={2.08}
+            fixed
+            selectable
+            style={{ flex: 1, paddingTop: 2 }}
+          />
+        ) : (
+          <Txt font="quran" size={fontSize} lh={2.08} fixed style={{ flex: 1, paddingTop: 2 }} selectable>
+            {displayAyahText(surahNum, ayahNum, text)}
+          </Txt>
+        )}
+      </View>
+      {showNotes && (curated.length > 0 || userNote?.text) && (
+        <View style={{ gap: 6, paddingTop: 2 }}>
+          {curated.slice(0, 2).map((cn) => {
+            const st = getQuranNoteTheme(cn.kind, dark, sepia);
+            return (
+              <View key={cn.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <View style={{ backgroundColor: st.chipBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                  <Txt size={11} weight={700} color={st.accent}>
+                    ◆ {st.shortLabel}
+                  </Txt>
+                </View>
+                <Txt size={12} weight={600} color={st.accent} numberOfLines={1} style={{ flex: 1 }}>
+                  {cn.title}
+                </Txt>
+              </View>
+            );
+          })}
+          {userNote?.text ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ backgroundColor: noteStyle?.chipBg ?? t.goldSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                <Txt size={11} weight={700} color={noteStyle?.accent ?? t.goldInk}>
+                  ✎ ملاحظتي
+                </Txt>
+              </View>
+              <Txt size={12} color={t.ink} numberOfLines={1} style={{ flex: 1 }}>
+                {userNote.text}
+              </Txt>
+            </View>
+          ) : null}
+        </View>
       )}
     </Press>
   );
@@ -472,6 +535,8 @@ export default function Reader() {
   const setQuranBookmark = useApp((st) => st.setQuranBookmark);
   const starAyahs = useApp((st) => st.starAyahs);
   const toggleStarAyah = useApp((st) => st.toggleStarAyah);
+  const ayahNotes = useApp((st) => st.ayahNotes ?? {});
+  const setAyahNote = useApp((st) => st.setAyahNote);
   const setting = useApp((st) => st.setting);
   const setSetting = useApp((st) => st.setSetting);
   const downloads = useApp((st) => st.downloads);
@@ -485,6 +550,7 @@ export default function Reader() {
   const defaultTafsir = useApp((st) => st.setting('tafsir'));
   const savedQuranMode = useApp((st) => st.setting('quranMode'));
   const quranBright = useApp((st) => st.setting('quranBright'));
+  const showQuranNotes = useApp((st) => st.setting('quranNotes'));
   const savedBrightnessRef = useRef<number | null>(null);
   const lastFollowedPageRef = useRef<number | null>(null);
 
@@ -563,7 +629,14 @@ export default function Reader() {
   useEffect(() => {
     if (sel !== null && tafsir === undefined) loadTafsir(n).catch(() => {});
   }, [sel, tafsir, n, loadTafsir]);
-  const [tab, setTab] = useState<'tafsir' | 'listen' | 'tajweed'>('tafsir');
+  const [tab, setTab] = useState<'tafsir' | 'notes' | 'listen' | 'tajweed'>('tafsir');
+  const [draftNotesByKey, setDraftNotesByKey] = useState<Record<string, string>>({});
+  const draftKey = sel !== null ? `${n}:${sel}` : '';
+  const draftNote = draftKey ? (draftNotesByKey[draftKey] ?? ayahNotes[draftKey]?.text ?? '') : '';
+  const setDraftNote = (val: string) => {
+    if (!draftKey) return;
+    setDraftNotesByKey((prev) => ({ ...prev, [draftKey]: val }));
+  };
   const [dlSheetTarget, setDlSheetTarget] = useState<QuranDownloadTarget | null>(null);
   const listRef = useRef<FlatList<any>>(null);
   const pendingPlayAyahRef = useRef<number | null>(null);
@@ -1159,6 +1232,20 @@ export default function Reader() {
           </Press>
           <Press
             onPress={() => {
+              const next = !showQuranNotes;
+              setSetting('quranNotes', next);
+              flash(next ? 'تم إظهار الملاحظات الملوَّنة على الآيات' : 'تم إخفاء التلوين لقراءة خالصة');
+            }}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: showQuranNotes }}
+            label="إظهار أو إخفاء الملاحظات الملونة"
+            style={pillStyle(showQuranNotes)}>
+            <Txt size={12} weight={600} color={showQuranNotes ? gc : '#FFFFFF'}>
+              {showQuranNotes ? 'ملاحظات ✓' : 'ملاحظات'}
+            </Txt>
+          </Press>
+          <Press
+            onPress={() => {
               setSearchOpen(false);
               setFocusMode(true);
             }}
@@ -1442,6 +1529,9 @@ export default function Reader() {
                 playing={!!pageNow && playing}
                 onAyahPress={onAyahCardPress}
                 sepia={sepia}
+                dark={dark}
+                showNotes={showQuranNotes}
+                ayahNotes={ayahNotes}
                 card={card}
                 fontSize={quranFontSize}
                 lineHeightRatio={quranLineHeight}
@@ -1481,6 +1571,10 @@ export default function Reader() {
               isHit={isHit}
               highlightQuery={highlightQuery}
               isNow={isNow}
+              showNotes={showQuranNotes}
+              userNote={ayahNotes[`${n}:${a}`]}
+              dark={dark}
+              sepia={sepia}
               card={card}
               fontSize={quranFontSize}
               onPress={onAyahCardPress}
@@ -1709,9 +1803,41 @@ export default function Reader() {
               noteText={`﴿${ayahs[sel - 1]}﴾\n\n— سورة ${s.name} · الآية ${sel}`}
               itemLabel="الآية"
             />
+            {(() => {
+              const selCurated = getNotesForAyah(n, sel);
+              const selUser = ayahNotes[`${n}:${sel}`];
+              const badgeKind = selUser?.color ?? selCurated[0]?.kind ?? null;
+              if (!badgeKind && !selUser?.text) return null;
+              const badgeTheme = badgeKind ? getQuranNoteTheme(badgeKind, dark, sepia) : null;
+              return (
+                <Press
+                  onPress={() => setTab('notes')}
+                  label="عرض ملاحظات وتنبيهات الآية"
+                  style={{
+                    backgroundColor: badgeTheme?.bg ?? t.goldSoft,
+                    borderWidth: 1,
+                    borderColor: badgeTheme?.border ?? gc,
+                    borderRadius: r(12),
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}>
+                  <Txt size={13} weight={700} color={badgeTheme?.accent ?? t.goldInk} numberOfLines={1} style={{ flex: 1 }}>
+                    {selCurated[0] ? `◆ ${selCurated[0].title}` : '✎ لديك ملاحظة وتلوين على هذه الآية'}
+                  </Txt>
+                  <Txt size={12} weight={700} color={badgeTheme?.accent ?? t.goldInk}>
+                    {selCurated.length > 1 ? `(${selCurated.length}) عرض ‹` : 'عرض ‹'}
+                  </Txt>
+                </Press>
+              );
+            })()}
             <Segmented
               options={[
                 { value: 'tafsir', label: 'تفسير' },
+                { value: 'notes', label: 'ملاحظات' },
                 { value: 'listen', label: 'استماع' },
                 { value: 'tajweed', label: 'تجويد' },
               ]}
@@ -1720,7 +1846,7 @@ export default function Reader() {
               height={40}
               label="أقسام الآية"
             />
-            {!online && tab !== 'tajweed' && !(tab === 'listen' && (hasAnyOfflineForSurah || isAyahDownloadedForReciter(reciter, sel))) ? (
+            {!online && tab !== 'tajweed' && tab !== 'notes' && !(tab === 'listen' && (hasAnyOfflineForSurah || isAyahDownloadedForReciter(reciter, sel))) ? (
               <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
                 <Txt size={15} color={t.errInk} lh={1.8}>
                   تعذّر تحميل هذا القسم بدون اتصال.
@@ -1730,6 +1856,218 @@ export default function Reader() {
                     إعادة المحاولة
                   </Txt>
                 </Press>
+              </View>
+            ) : tab === 'notes' ? (
+              <View style={{ gap: 14 }}>
+                {(() => {
+                  const curatedList = getNotesForAyah(n, sel);
+                  const userNote = ayahNotes[`${n}:${sel}`];
+                  return (
+                    <>
+                      {/* بطاقات الملاحظات العلمية الموثقة على الآية */}
+                      {curatedList.length > 0 ? (
+                        <View style={{ gap: 10 }}>
+                          <Txt size={14} weight={700} color={t.primary}>
+                            فوائد وملاحظات علمية موثّقة:
+                          </Txt>
+                          {curatedList.map((cn) => {
+                            const st = getQuranNoteTheme(cn.kind, dark, sepia);
+                            return (
+                              <View
+                                key={cn.id}
+                                style={{
+                                  backgroundColor: st.bg,
+                                  borderWidth: 1,
+                                  borderColor: st.border,
+                                  borderRightWidth: 4,
+                                  borderRightColor: st.accent,
+                                  borderRadius: r(14),
+                                  padding: 12,
+                                  gap: 6,
+                                }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                  <View style={{ backgroundColor: st.chipBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                                    <Txt size={11} weight={700} color={st.accent}>
+                                      {st.label}
+                                    </Txt>
+                                  </View>
+                                  <Txt size={11} color={t.muted} numberOfLines={1} style={{ flex: 1, textAlign: 'left' }}>
+                                    {cn.source}
+                                  </Txt>
+                                </View>
+                                <Txt size={15} weight={700} color={t.ink}>
+                                  {cn.title}
+                                </Txt>
+                                <Txt size={14} lh={1.85} color={t.body}>
+                                  {cn.summary}
+                                </Txt>
+                                {cn.termId ? (
+                                  <Press
+                                    onPress={() => {
+                                      setSel(null);
+                                      router.navigate('/quran/vocab');
+                                    }}
+                                    label="عرض المصطلح في مفردات القرآن"
+                                    style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+                                    <Txt size={12} weight={700} color={st.accent}>
+                                      افتح التفصيل في غريب القرآن ←
+                                    </Txt>
+                                  </Press>
+                                ) : null}
+                              </View>
+                            );
+                          })}
+                        </View>
+                      ) : (
+                        <View style={{ backgroundColor: t.soft, borderRadius: r(14), padding: 12 }}>
+                          <Txt size={13} color={t.muted} lh={1.7}>
+                            يمكنك تمييز هذه الآية بلون محدد وكتابة فائدتك أو ملاحظتك الشخصية لحفظها والرجوع إليها أثناء التلاوة.
+                          </Txt>
+                        </View>
+                      )}
+
+                      {/* تلوين وملاحظة المستخدم الشخصية */}
+                      <View
+                        style={{
+                          backgroundColor: t.card,
+                          borderWidth: 1,
+                          borderColor: t.line,
+                          borderRadius: r(16),
+                          padding: 14,
+                          gap: 10,
+                        }}>
+                        <Txt size={14} weight={700} color={t.ink}>
+                          تلوين الآية وملاحظتي الخاصة:
+                        </Txt>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                          {QURAN_NOTE_KINDS.map((kind) => {
+                            const st = getQuranNoteTheme(kind, dark, sepia);
+                            const selected = userNote?.color === kind;
+                            return (
+                              <Press
+                                key={kind}
+                                onPress={() => {
+                                  setAyahNote(n, sel, { color: selected ? null : kind });
+                                  flash(selected ? 'أُزيل تلوين الآية' : `مُيّزت الآية بلون ${QURAN_NOTE_LABELS[kind].label}`);
+                                }}
+                                label={`تمييز بلون ${st.label}`}
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  paddingHorizontal: 10,
+                                  height: 34,
+                                  borderRadius: r(10),
+                                  backgroundColor: selected ? st.chipBg : t.bg,
+                                  borderWidth: selected ? 1.5 : 1,
+                                  borderColor: selected ? st.accent : t.line,
+                                }}>
+                                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: st.dot }} />
+                                <Txt size={12} weight={selected ? 700 : 500} color={selected ? st.accent : t.ink}>
+                                  {st.shortLabel}
+                                </Txt>
+                              </Press>
+                            );
+                          })}
+                          {userNote?.color ? (
+                            <Press
+                              onPress={() => {
+                                setAyahNote(n, sel, { color: null });
+                                flash('أُزيل اللون الشخصي للآية');
+                              }}
+                              label="إزالة اللون"
+                              style={{
+                                paddingHorizontal: 10,
+                                height: 34,
+                                borderRadius: r(10),
+                                backgroundColor: t.bg,
+                                borderWidth: 1,
+                                borderColor: t.line,
+                                justifyContent: 'center',
+                              }}>
+                              <Txt size={12} color={t.muted}>
+                                إزالة اللون
+                              </Txt>
+                            </Press>
+                          ) : null}
+                        </View>
+
+                        <TextInput
+                          value={draftNote}
+                          onChangeText={setDraftNote}
+                          placeholder="اكتب فائدة تفسيرية أو تدبراً أو تنبيهاً خاصاً بهذه الآية..."
+                          placeholderTextColor={t.muted}
+                          multiline
+                          style={{
+                            minHeight: 74,
+                            backgroundColor: t.bg,
+                            borderWidth: 1,
+                            borderColor: t.line,
+                            borderRadius: r(12),
+                            padding: 10,
+                            fontFamily: font('ui'),
+                            fontSize: 14,
+                            color: t.ink,
+                            textAlign: 'right',
+                            textAlignVertical: 'top',
+                          }}
+                        />
+
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Button
+                            size="sm"
+                            onPress={() => {
+                              setAyahNote(n, sel, {
+                                color: userNote?.color ?? 'tafsir',
+                                text: draftNote,
+                              });
+                              if (draftKey) {
+                                setDraftNotesByKey((prev) => {
+                                  const next = { ...prev };
+                                  delete next[draftKey];
+                                  return next;
+                                });
+                              }
+                              flash('حُفظت ملاحظتك على الآية ✓');
+                            }}
+                            style={{ flex: 1 }}>
+                            حفظ الملاحظة
+                          </Button>
+                          {(userNote?.color || userNote?.text) ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onPress={() => {
+                                if (draftKey) {
+                                  setDraftNotesByKey((prev) => {
+                                    const next = { ...prev };
+                                    delete next[draftKey];
+                                    return next;
+                                  });
+                                }
+                                setAyahNote(n, sel, null);
+                                flash('حُذفت الملاحظة الخاصة بالآية');
+                              }}>
+                              حذف
+                            </Button>
+                          ) : null}
+                        </View>
+
+                        <Press
+                          onPress={() => {
+                            setSel(null);
+                            router.navigate('/quran/notes' as Href);
+                          }}
+                          label="عرض فهرس جميع ملاحظات المصحف"
+                          style={{ paddingTop: 4, alignSelf: 'flex-start' }}>
+                          <Txt size={12} weight={700} color={t.primary}>
+                            فهرس كل ملاحظاتي وبصائر المصحف ←
+                          </Txt>
+                        </Press>
+                      </View>
+                    </>
+                  );
+                })()}
               </View>
             ) : tab === 'tafsir' ? (
               <AyahTafsirContent

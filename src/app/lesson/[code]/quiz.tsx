@@ -2,6 +2,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
@@ -30,6 +31,7 @@ export default function Quiz() {
 
 function QuizBody({ lesson }: { lesson: Lesson; siblings: Lesson[]; subject: Subject }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const recordQuiz = useApp((s) => s.recordQuiz);
   const { t, gc, r } = useTheme();
   const [qi, setQi] = useState(0);
@@ -57,7 +59,7 @@ function QuizBody({ lesson }: { lesson: Lesson; siblings: Lesson[]; subject: Sub
       gap={18}
       padBottom={16}
       footer={
-        <View style={{ flexDirection: 'row', gap: 10, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 28 }}>
+        <View style={{ flexDirection: 'row', gap: 10, paddingTop: 12, paddingHorizontal: 20, paddingBottom: Math.max(24, insets.bottom + 12) }}>
           <Button variant="secondary" radius={r(16)} onPress={() => qi > 0 && setQi(qi - 1)} style={{ width: 100, minHeight: 52, opacity: qi > 0 ? 1 : 0.4 }} disabled={false}>
             السابق
           </Button>

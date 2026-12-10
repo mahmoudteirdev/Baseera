@@ -2,6 +2,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Txt } from '@/components/core/Txt';
@@ -26,6 +27,7 @@ export default function Result() {
 
 function ResultBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: Lesson[]; subject: Subject }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const answers = useApp((s) => s.lastAnswers[lesson.code]) ?? [];
   const { pc, gc } = useTheme();
   const top = useTopPad(0);
@@ -73,7 +75,7 @@ function ResultBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: L
         <Txt size={16} color="#E4EEEA" lh={1.7} align="center" style={{ marginTop: 6, paddingHorizontal: 40 }}>
           {score.pass ? `النسبة المطلوبة ${lesson.quiz.passPct}% أو أكثر` : `تحتاج ${lesson.quiz.passPct}% على الأقل. راجع الدرس ثم أعد المحاولة.`}
         </Txt>
-        <View style={{ marginTop: 'auto', width: '100%', paddingHorizontal: 20, paddingBottom: 36, gap: 10 }}>
+        <View style={{ marginTop: 'auto', width: '100%', paddingHorizontal: 20, paddingBottom: Math.max(36, insets.bottom + 16), gap: 10 }}>
           <Button size="xl" tone="ivory" textColor={bg} onPress={primary}>
             {primaryLabel}
           </Button>

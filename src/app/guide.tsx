@@ -156,10 +156,10 @@ export default function GuideScreen() {
           {/* أزرار سريعة للأدوات اليومية */}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
             {([
-              { label: 'المصحف والختمة', href: '/(tabs)/quran' },
-              { label: 'الأذكار المأثورة', href: '/(tabs)/(home)/prayer/adhkar/sabah' },
-              { label: 'المسبحة الذكية', href: '/(tabs)/(home)/tasbeeh' },
-              { label: 'مواقيت الصلاة', href: '/(tabs)/(home)/prayer' },
+              { label: 'المصحف والختمة', href: '/quran' },
+              { label: 'الأذكار المأثورة', href: '/prayer/adhkar/morning' },
+              { label: 'المسبحة الذكية', href: '/tasbeeh' },
+              { label: 'مواقيت الصلاة', href: '/prayer' },
             ] satisfies { label: string; href: Href }[]).map((btn, bIdx) => (
               <Press
                 key={bIdx}
@@ -198,13 +198,13 @@ export default function GuideScreen() {
           </View>
 
           <Txt size={13} color={t.muted} lh={1.6}>
-            مئات أمهات الكتب المحققة والمبوبة، أسماء الله الحسنى الـ 99 مع شواهدها وتفسيرها العقدي والتعبد بها، وموسوعة الأدعية القرآنية والنبوية الجامعة لكل حوائج الدنيا والآخرة تعمل بالكامل بلا إنترنت.
+            مئات أمهات الكتب المحققة والمبوبة، أسماء الله الحسنى الثابتة في القرآن وصحيح السنة مع شواهدها وتفسيرها العقدي والتعبد بها، وموسوعة الأدعية القرآنية والنبوية الجامعة لكل حوائج الدنيا والآخرة تعمل بالكامل بلا إنترنت.
           </Txt>
 
           <Button
             size="md"
             tone="ivory"
-            onPress={() => router.push('/(tabs)/(home)/more')}
+            onPress={() => router.push('/more')}
             style={{ marginTop: 4 }}>
             استعراض الموسوعة والمكتبة كاملة ←
           </Button>

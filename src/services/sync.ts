@@ -43,6 +43,7 @@ const SYNC_KEYS = [
   'lastRead',
   'quranBookmark',
   'starAyahs',
+  'ayahNotes',
   'hifz',
   'coach',
   'notes',
@@ -118,6 +119,13 @@ export function mergeSnapshots(local: Snapshot & { updatedAt: number }, remote: 
     starAyahs[k] = r && r.at > v.at ? r : v;
   }
   base.starAyahs = starAyahs;
+
+  const ayahNotes = { ...(remote.ayahNotes ?? {}) };
+  for (const [k, v] of Object.entries(local.ayahNotes ?? {})) {
+    const r = ayahNotes[k];
+    ayahNotes[k] = r && r.at > v.at ? r : v;
+  }
+  base.ayahNotes = ayahNotes;
 
   // Tasbeeh: preserve highest lifetime count, max daily counts, and union of custom dhikr.
   const lt = local.tasbeeh ?? INITIAL_STATE.tasbeeh;

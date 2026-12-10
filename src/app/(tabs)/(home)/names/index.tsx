@@ -4,7 +4,8 @@
  * and favorite toggling.
  */
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Platform, TextInput, View } from 'react-native';
+import { FlatList, Modal, Platform, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
@@ -13,7 +14,7 @@ import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { Column, RoundBackHeader, useTopPad } from '@/components/layout/Screen';
-import { NAMES_OF_ALLAH, type NameOfAllah } from '@/data/namesOfAllahData';
+import { getNameSource, NAMES_OF_ALLAH, type NameOfAllah } from '@/data/namesOfAllahData';
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
@@ -25,19 +26,32 @@ export default function NamesOfAllahScreen() {
   const { isWebWide, isWebDesktop, colW } = useLayout();
   const numCols = isWebDesktop ? 3 : isWebWide ? 2 : 1;
   const top = useTopPad();
+  const insets = useSafeAreaInsets();
   const flash = useUi((s) => s.flash);
   const favNames = useApp((s) => s.favNames);
   const toggleFavName = useApp((s) => s.toggleFavName);
 
   const [query, setQuery] = useState('');
+  const [selectedSource, setSelectedSource] = useState<'all' | 'quran' | 'sunnah'>('all');
   const [selectedCat, setSelectedCat] = useState<string>('الكل');
   const [selectedName, setSelectedName] = useState<NameOfAllah | null>(null);
 
-  const categories = ['الكل', 'المفضلة', 'رحمة', 'عظمة', 'قدرة', 'جمال', 'حكمة', 'علم', 'عدل'];
+  const categories = ['الكل', 'المفضلة', 'توحيد', 'عظمة', 'رحمة', 'قدرة', 'جمال', 'حكمة', 'علم', 'عدل', 'إحاطة', 'كمال', 'فضل'];
+
+  const sourceCounts = useMemo(() => {
+    let quran = 0;
+    let sunnah = 0;
+    for (const item of NAMES_OF_ALLAH) {
+      if (getNameSource(item) === 'sunnah') sunnah++;
+      else quran++;
+    }
+    return { all: NAMES_OF_ALLAH.length, quran, sunnah };
+  }, []);
 
   const filteredNames = useMemo(() => {
     const favs = favNames ?? [];
     return NAMES_OF_ALLAH.filter((item) => {
+      if (selectedSource !== 'all' && getNameSource(item) !== selectedSource) return false;
       if (selectedCat === 'المفضلة' && !favs.includes(item.id)) return false;
       if (selectedCat !== 'الكل' && selectedCat !== 'المفضلة' && item.category !== selectedCat) return false;
       if (!query.trim()) return true;
@@ -49,7 +63,7 @@ export default function NamesOfAllahScreen() {
         item.reflection.includes(q)
       );
     });
-  }, [query, selectedCat, favNames]);
+  }, [query, selectedSource, selectedCat, favNames]);
 
   const listHeader = (
     <View style={{ gap: 14, paddingBottom: 10 }}>
@@ -76,6 +90,50 @@ export default function NamesOfAllahScreen() {
           متفق عليه · الإحصاء: حفظها وفهم معانيها والتعبد لله بمقتضاها ودعاؤه بها.
         </Txt>
       </Hero>
+
+      {/* Salafi Verification Methodology Note */}
+      <Card variant="app" pad={14} radius={16} style={{ backgroundColor: t.goldSoft, borderWidth: 1, borderColor: gc, gap: 4 }}>
+        <Txt size={13} weight={700} color={t.goldInk}>
+          منهج التوثيق عند السلف الصالح (توقيفية لا من الأفعال)
+        </Txt>
+        <Txt size={12.5} lh={1.75} color={t.goldInk}>
+          أسماء الله توقيفية غير محصورة في ٩٩ اسماً («أو استأثرت به في علم الغيب عندك» — أحمد). جُردت هذه القائمة من الأسماء المشتقة من الأفعال ومن السرد المُدرَج للوليد بن مسلم، واقتصرت على {NAMES_OF_ALLAH.length} اسماً ثابتاً بالقرآن الكريم وصحيح السنة.
+        </Txt>
+      </Card>
+
+      {/* Source Filter: All / Quran / Sahih Sunnah */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {(
+          [
+            { key: 'all', label: `الكل (${sourceCounts.all})` },
+            { key: 'quran', label: `القرآن الكريم (${sourceCounts.quran})` },
+            { key: 'sunnah', label: `السنة الصحيحة (${sourceCounts.sunnah})` },
+          ] as const
+        ).map((src) => {
+          const active = selectedSource === src.key;
+          return (
+            <Press
+              key={src.key}
+              onPress={() => setSelectedSource(src.key)}
+              label={src.label}
+              style={{
+                flex: 1,
+                height: 38,
+                borderRadius: r(12),
+                backgroundColor: active ? pc : t.card,
+                borderWidth: 1,
+                borderColor: active ? pc : t.line,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 6,
+              }}>
+              <Txt size={12} weight={700} color={active ? '#FFFFFF' : t.ink} numberOfLines={1}>
+                {src.label}
+              </Txt>
+            </Press>
+          );
+        })}
+      </View>
 
       {/* Search Input */}
       <View
@@ -135,7 +193,7 @@ export default function NamesOfAllahScreen() {
       {/* Results Count */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Txt size={14} color={t.muted}>
-          عرض {filteredNames.length} من أصل 99 اسمًا
+          عرض {filteredNames.length} من أصل {NAMES_OF_ALLAH.length} اسمًا ثابتًا
         </Txt>
       </View>
     </View>
@@ -178,7 +236,7 @@ export default function NamesOfAllahScreen() {
               label={`${item.name} · اضغط لعرض التفسير الكامل`}
               style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                   <View
                     style={{
                       width: 32,
@@ -192,9 +250,14 @@ export default function NamesOfAllahScreen() {
                       {item.id}
                     </Txt>
                   </View>
-                  <Txt font="display" size={24} weight={700} color={t.primary}>
+                  <Txt font="display" size={24} weight={700} color={t.primary} style={{ flexShrink: 1 }}>
                     {item.name}
                   </Txt>
+                  <View style={{ backgroundColor: getNameSource(item) === 'quran' ? t.soft : t.goldSoft, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 }}>
+                    <Txt size={10} weight={700} color={getNameSource(item) === 'quran' ? t.primary : t.goldInk}>
+                      {getNameSource(item) === 'quran' ? 'القرآن' : 'السنة'}
+                    </Txt>
+                  </View>
                 </View>
 
                 <Press
@@ -235,13 +298,14 @@ export default function NamesOfAllahScreen() {
             style={{
               width: '100%',
               maxWidth: isWebWide ? 580 : undefined,
-              maxHeight: '85%',
+              maxHeight: '88%',
               backgroundColor: t.card,
               borderRadius: isWebWide ? r(24) : 0,
               borderTopLeftRadius: r(28),
               borderTopRightRadius: r(28),
               padding: 24,
-              gap: 16,
+              paddingBottom: isWebWide ? 24 : Math.max(24, insets.bottom + 14),
+              gap: 14,
               borderWidth: isWebWide ? 1 : 0,
               borderTopWidth: 1,
               borderColor: t.line,
@@ -266,41 +330,43 @@ export default function NamesOfAllahScreen() {
                   </Press>
                 </View>
 
-                {/* Doctrinal & Linguistic Meaning */}
-                <View style={{ backgroundColor: t.bg, borderRadius: r(16), padding: 14, gap: 6, borderWidth: 1, borderColor: t.line }}>
-                  <Txt size={14} weight={700} color={t.primary}>
-                    المعنى اللغوي والبيان العقدي:
-                  </Txt>
-                  <Txt size={15} lh={1.9} color={t.ink}>
-                    {selectedName.meaning}
-                  </Txt>
-                </View>
+                <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 12 }}>
+                  {/* Doctrinal & Linguistic Meaning */}
+                  <View style={{ backgroundColor: t.bg, borderRadius: r(16), padding: 14, gap: 6, borderWidth: 1, borderColor: t.line }}>
+                    <Txt size={14} weight={700} color={t.primary}>
+                      المعنى اللغوي والبيان العقدي:
+                    </Txt>
+                    <Txt size={15} lh={1.9} color={t.ink}>
+                      {selectedName.meaning}
+                    </Txt>
+                  </View>
 
-                {/* Scriptural Proof */}
-                <View style={{ backgroundColor: t.goldSoft, borderRadius: r(16), padding: 14, gap: 6 }}>
-                  <Txt size={14} weight={700} color={t.goldInk}>
-                    الدليل من الكتاب والسنة:
-                  </Txt>
-                  <Txt font="display" size={17} lh={1.8} color={t.goldInk}>
-                    {selectedName.proof}
-                  </Txt>
-                </View>
+                  {/* Scriptural Proof */}
+                  <View style={{ backgroundColor: t.goldSoft, borderRadius: r(16), padding: 14, gap: 6 }}>
+                    <Txt size={14} weight={700} color={t.goldInk}>
+                      الدليل من الكتاب والسنة:
+                    </Txt>
+                    <Txt font="display" size={17} lh={1.8} color={t.goldInk}>
+                      {selectedName.proof}
+                    </Txt>
+                  </View>
 
-                {/* Practical Reflection & Devotional Action */}
-                <View style={{ backgroundColor: t.soft, borderRadius: r(16), padding: 14, gap: 6 }}>
-                  <Txt size={14} weight={700} color={t.primary}>
-                    أثر الإيمان بالاسم والتعبد به:
-                  </Txt>
-                  <Txt size={14} lh={1.9} color={t.ink}>
-                    {selectedName.reflection}
-                  </Txt>
-                </View>
+                  {/* Practical Reflection & Devotional Action */}
+                  <View style={{ backgroundColor: t.soft, borderRadius: r(16), padding: 14, gap: 6 }}>
+                    <Txt size={14} weight={700} color={t.primary}>
+                      أثر الإيمان بالاسم والتعبد به:
+                    </Txt>
+                    <Txt size={14} lh={1.9} color={t.ink}>
+                      {selectedName.reflection}
+                    </Txt>
+                  </View>
 
-                <NotebookSaveButton
-                  share
-                  noteText={`من أسماء الله الحسنى: ${selectedName.name}\n\nالمعنى: ${selectedName.meaning}\nالدليل: ${selectedName.proof}\nالأثر الإيماني: ${selectedName.reflection}`}
-                  itemLabel={`اسم الله ${selectedName.name}`}
-                />
+                  <NotebookSaveButton
+                    share
+                    noteText={`من أسماء الله الحسنى: ${selectedName.name}\n\nالمعنى: ${selectedName.meaning}\nالدليل: ${selectedName.proof}\nالأثر الإيماني: ${selectedName.reflection}`}
+                    itemLabel={`اسم الله ${selectedName.name}`}
+                  />
+                </ScrollView>
 
                 {/* Bottom Actions */}
                 <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
