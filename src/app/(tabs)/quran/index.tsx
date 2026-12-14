@@ -1,5 +1,5 @@
 /** القرآن الكريم — `s.quran`: pinned instant search, quick picks/jump, continue card, tabs السور / الأجزاء / المحفوظات / الحفظ. */
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, TextInput, View } from 'react-native';
 
@@ -30,6 +30,7 @@ import { HIFZ_LABELS, useHifzColors } from '@/features/quran/hifz';
 import { HighlightedQuranText } from '@/features/quran/HighlightedQuranText';
 import { dayTotals } from '@/features/quran/log';
 import { QuranDownloadSheet, type QuranDownloadTarget } from '@/features/quran/QuranDownloadSheet';
+import { StarredAyahCard } from '@/features/quran/StarredAyahCard';
 import {
   filterSurahsByQuery,
   normalizeArabicQuran,
@@ -318,9 +319,18 @@ export default function Quran() {
   const { isWebWide, isWebDesktop, colW } = useLayout();
   const numCols = isWebDesktop ? 3 : isWebWide ? 2 : 1;
   const router = useRouter();
+  const routeParams = useLocalSearchParams<{ tab?: string }>();
   const top = useTopPad();
-  const [tab, setTab] = useState<Tab>('surah');
-  const [folder, setFolder] = useState<'الكل' | FolderName | 'الآيات'>('الكل');
+  const [tab, setTab] = useState<Tab>(routeParams.tab === 'marks' ? 'marks' : 'surah');
+  const [folder, setFolder] = useState<'الكل' | FolderName | 'الآيات'>(routeParams.tab === 'marks' ? 'الآيات' : 'الكل');
+  const [lastRouteTab, setLastRouteTab] = useState(routeParams.tab);
+  if (routeParams.tab !== lastRouteTab) {
+    setLastRouteTab(routeParams.tab);
+    if (routeParams.tab === 'marks') {
+      setTab('marks');
+      setFolder('الآيات');
+    }
+  }
   const [q, setQ] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [expandedSurahsForQ, setExpandedSurahsForQ] = useState<string | null>(null);
@@ -413,7 +423,13 @@ export default function Quran() {
     return searchQuranAyahs(allQuranText, trimmedSearchQ, { limit: 40 });
   }, [needsFullText, allQuranText, trimmedSearchQ]);
 
-  const starredAyahKeys = Object.keys(starAyahs);
+  const starredAyahKeys = useMemo(
+    () =>
+      Object.keys(starAyahs).sort(
+        (a, b) => (starAyahs[b]?.at ?? 0) - (starAyahs[a]?.at ?? 0),
+      ),
+    [starAyahs],
+  );
   const filteredSurahs = useMemo(() => {
     if (!trimmedSearchQ) return SURAHS;
     return filterSurahsByQuery(trimmedSearchQ);
@@ -999,39 +1015,28 @@ export default function Quran() {
 
               {/* قائمة الآيات المميزة بنجمة */}
               {(folder === 'الآيات' || folder === 'الكل') && starredAyahKeys.length > 0 && (
-                <View style={{ gap: 8, marginTop: 4 }}>
+                <View style={{ gap: 10, marginTop: 4 }}>
                   <Txt size={15} weight={700} color={t.ink}>
-                    الآيات المحفوظة بنجمة ★ ({starredAyahKeys.length})
+                    الآيات المحفوظة بنجمة ★ ({toArabicDigits(starredAyahKeys.length)})
                   </Txt>
                   {starredAyahKeys.map((key) => {
                     const item = starAyahs[key];
                     if (!item) return null;
                     const sMeta = surah(item.surah);
+                    const rawText = allQuranText ? allQuranText[sMeta.start + item.ayah - 1] : undefined;
                     return (
-                      <Card
+                      <StarredAyahCard
                         key={key}
-                        variant="app"
-                        radius={16}
-                        pad={12}
-                        onPress={() =>
+                        surahNum={item.surah}
+                        ayahNum={item.ayah}
+                        rawText={rawText}
+                        onOpenReader={(sNum, aNum) =>
                           router.push({
                             pathname: '/reader/[surah]',
-                            params: { surah: String(item.surah), ayah: String(item.ayah) },
+                            params: { surah: String(sNum), ayah: String(aNum) },
                           })
                         }
-                        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                          <Txt size={16} color={gc}>
-                            ★
-                          </Txt>
-                          <Txt font="display" size={17} weight={700} color={t.ink}>
-                            سورة {sMeta.name} · الآية {toArabicDigits(item.ayah)}
-                          </Txt>
-                        </View>
-                        <Txt size={13} weight={600} color={t.primary}>
-                          قراءة وتفسير ⤢
-                        </Txt>
-                      </Card>
+                      />
                     );
                   })}
                 </View>

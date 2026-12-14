@@ -207,7 +207,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     parasWithHit
       .filter((p) => hl[p.index])
       .forEach((p) => {
-        addNote(`«${p.text.trim()}»\n\n— المصدر: ${sourceInfo}`);
+        addNote(`«${p.text.trim()}»\n\n— المصدر: ${sourceInfo}`, { category: 'كتب' });
       });
     setHl({});
     flash('أُضيفت الفائدة إلى دفتر الفوائد مع توثيق المجلد والصفحة');

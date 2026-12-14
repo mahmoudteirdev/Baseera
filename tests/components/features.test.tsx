@@ -102,8 +102,11 @@ import { AudioCover } from '@/features/library/AudioCover';
 import { BookCover } from '@/features/library/BookCover';
 import { HighlightedQuranText } from '@/features/quran/HighlightedQuranText';
 import { extractAyahMatchSnippet } from '@/features/quran/search';
+import { StarredAyahCard } from '@/features/quran/StarredAyahCard';
 import { AdhkarCard } from '@/features/prayer/AdhkarCard';
 import { downloadVolumeOffline } from '@/services/encyclopedia';
+import Notebook, { splitNoteSource } from '@/app/(tabs)/account/notebook';
+import { useApp } from '@/state/app-store';
 import type { LibraryItem } from '@/state/content-store';
 import { ThemeProvider } from '@/theme/theme';
 
@@ -278,5 +281,73 @@ describe('HighlightedQuranText', () => {
     await wrap(<HighlightedQuranText snippet={snippet} />);
     expect(screen.getByText(/وَمَن يُرِدِ ٱللَّهُ/)).toBeTruthy();
     expect(screen.queryByText(/يَٰٓأَيُّهَا ٱلرَّسُولُ/)).toBeNull();
+  });
+});
+
+describe('Notebook & StarredAyahCard', () => {
+  it('allows adding, editing, pinning, sharing preview, and confirmed deletion in Notebook', async () => {
+    useApp.setState({ notes: [] });
+    await wrap(<Notebook />);
+    expect(screen.getByText(/دفترك فارغ/)).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('فائدة جديدة'), 'الإخلاص روح العمل\n\n— المصدر: كتاب التوحيد');
+    await fireEvent.press(screen.getByText('إضافة'));
+
+    expect(useApp.getState().notes).toHaveLength(1);
+    expect(splitNoteSource('الإخلاص روح العمل\n\n— المصدر: كتاب التوحيد')).toEqual({
+      body: 'الإخلاص روح العمل',
+      source: 'كتاب التوحيد',
+    });
+    expect(screen.getByText('الإخلاص روح العمل')).toBeTruthy();
+    expect(screen.getByText(/المصدر: كتاب التوحيد/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('تعديل الفائدة'));
+    await fireEvent.changeText(screen.getByLabelText('نص الفائدة المعدل'), 'الإخلاص أساس قبول العمل الصالح');
+    await fireEvent.press(screen.getByText('حفظ التعديل ✓'));
+    expect(useApp.getState().notes[0].text).toBe('الإخلاص أساس قبول العمل الصالح');
+
+    await fireEvent.press(screen.getByLabelText('تثبيت الفائدة'));
+    expect(useApp.getState().notes[0].pinned).toBe(true);
+
+    await fireEvent.press(screen.getByLabelText('مشاركة أو بطاقة صورة'));
+    expect(screen.getByText('مشاركة كبطاقة صورة')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('إغلاق نافذة المشاركة'));
+
+    await fireEvent.press(screen.getByLabelText('حذف الفائدة'));
+    expect(screen.getByText('تأكيد حذف الفائدة')).toBeTruthy();
+    await fireEvent.press(screen.getByText('نعم، احذف'));
+    expect(useApp.getState().notes).toHaveLength(0);
+  });
+
+  it('renders full ayah text, Juz/page badge, personal note, and actions in StarredAyahCard', async () => {
+    const onOpenReader = jest.fn();
+    useApp.setState({
+      notes: [],
+      starAyahs: { '2:255': { surah: 2, ayah: 255, at: Date.now() } },
+      ayahNotes: { '2:255': { color: 'aqeedah', text: 'آية الكرسي أعظم آية في كتاب الله', at: Date.now() } },
+    });
+
+    await wrap(
+      <StarredAyahCard
+        surahNum={2}
+        ayahNum={255}
+        rawText="ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ"
+        onOpenReader={onOpenReader}
+      />,
+    );
+
+    expect(screen.getByText(/سورة البقرة · الآية ٢٥٥/)).toBeTruthy();
+    expect(screen.getByText(/ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ/)).toBeTruthy();
+    expect(screen.getByText('آية الكرسي أعظم آية في كتاب الله')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('+ دفتر الفوائد'));
+    expect(useApp.getState().notes).toHaveLength(1);
+    expect(useApp.getState().notes[0].category).toBe('قرآن');
+
+    await fireEvent.press(screen.getByText('قراءة وتفسير ⤢'));
+    expect(onOpenReader).toHaveBeenCalledWith(2, 255);
+
+    await fireEvent.press(screen.getByLabelText('إزالة نجمة سورة البقرة الآية 255'));
+    expect(useApp.getState().starAyahs['2:255']).toBeUndefined();
   });
 });

@@ -8,7 +8,7 @@ import { Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Note, Screen, Title } from '@/components/layout/Screen';
-import { SURAHS } from '@/data/quran';
+import { SURAHS, toArabicDigits } from '@/data/quran';
 import { HIFZ_LABELS, useHifzColors } from '@/features/quran/hifz';
 import { useApp } from '@/state/app-store';
 import { useTheme } from '@/theme/theme';
@@ -17,10 +17,12 @@ export default function Memorized() {
   const { t, r, font } = useTheme();
   const router = useRouter();
   const hifz = useApp((s) => s.hifz);
+  const starAyahs = useApp((s) => s.starAyahs);
   const cycle = useApp((s) => s.cycleHifz);
   const colors = useHifzColors();
   const [q, setQ] = useState('');
   const vals = Object.values(hifz);
+  const starredCount = Object.keys(starAyahs).length;
   const list = SURAHS.filter((s) => !q.trim() || s.name.includes(q.trim()));
   return (
     <Screen gap={12}>
@@ -44,6 +46,30 @@ export default function Memorized() {
           </Txt>
         </Card>
       </View>
+      <Card
+        variant="app"
+        radius={16}
+        pad={12}
+        onPress={() => router.push({ pathname: '/quran', params: { tab: 'marks' } })}
+        label="الآيات المحفوظة بنجمة"
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt size={18} color={t.goldInk}>
+            ★
+          </Txt>
+          <View>
+            <Txt size={14.5} weight={700} color={t.ink}>
+              الآيات المحفوظة بنجمة
+            </Txt>
+            <Txt size={12} color={t.muted}>
+              {starredCount > 0 ? `${toArabicDigits(starredCount)} آية مع النص والتفسير والمشاركة` : 'احفظ أي آية بنجمة من المصحف لتظهر هنا'}
+            </Txt>
+          </View>
+        </View>
+        <Txt size={13} weight={700} color={t.primary}>
+          عرض الكل ⤢
+        </Txt>
+      </Card>
       <TextInput
         value={q}
         onChangeText={setQ}

@@ -1,18 +1,20 @@
 /** Reusable «+ دفتر الفوائد» toggle button (saves / unsaves with solid filled bookmark icon and optional share action). */
 import { useMemo } from 'react';
-import { Share, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { ICON } from '@/data/structural';
-import { useApp } from '@/state/app-store';
+import { shareText } from '@/services/share';
+import { useApp, type NoteCategory } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 
 export interface NotebookSaveButtonProps {
   noteText: string;
   itemLabel?: string;
+  category?: NoteCategory;
   share?: boolean;
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -22,6 +24,7 @@ export interface NotebookSaveButtonProps {
 export function NotebookSaveButton({
   noteText,
   itemLabel = 'الفائدة',
+  category,
   share = false,
   compact = false,
   style,
@@ -46,7 +49,7 @@ export function NotebookSaveButton({
       flash('أُزيلت الفائدة من دفتر الفوائد');
       return;
     }
-    addNote(clean);
+    addNote(clean, category ? { category } : undefined);
     flash('تم حفظ الفائدة في دفتر الفوائد ✓');
   };
 
@@ -95,7 +98,10 @@ export function NotebookSaveButton({
       {savePill}
       <Press
         onPress={() => {
-          void Share.share({ message: clean }).catch(() => {});
+          void shareText(`${clean}\n\n— عبر تطبيق بصيرة`).then((res) => {
+            if (res === 'copied') flash('نُسخت الفائدة إلى الحافظة ✓');
+            else if (res === 'unavailable') flash('المشاركة غير متاحة على هذا الجهاز');
+          });
         }}
         label={`مشاركة ${itemLabel}`}
         style={{

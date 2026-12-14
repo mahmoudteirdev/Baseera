@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
 import { Icon } from '@/components/core/Icon';
+import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { EmptyState, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
@@ -304,10 +305,18 @@ export default function QuranNotesScreen() {
                   </View>
                 ) : null}
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2 }}>
-                  <Txt size={11} color={t.muted} numberOfLines={1} style={{ flex: 1 }}>
-                    {item.source}
-                  </Txt>
+                <Txt size={11} color={t.muted} numberOfLines={1}>
+                  {item.source}
+                </Txt>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2, gap: 8, flexWrap: 'wrap' }}>
+                  <NotebookSaveButton
+                    compact
+                    share
+                    category={item.kind === 'aqeedah' ? 'عقيدة' : item.kind === 'fiqh' ? 'فقه' : 'تفسير'}
+                    noteText={`${ayahText ? `﴿${ayahText}﴾\n` : ''}${item.title}: ${item.body}\n\n— المصدر: سورة ${item.surahName} (${item.ayah}) · ${item.source}`}
+                    itemLabel="الملاحظة"
+                  />
                   <Txt size={12} weight={700} color={st.accent}>
                     اقرأ في المصحف ←
                   </Txt>

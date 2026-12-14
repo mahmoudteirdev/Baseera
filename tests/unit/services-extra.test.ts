@@ -23,7 +23,9 @@ import {
   estimateAudioDownloadMb,
   localAyahUri,
 } from '@/services/downloads';
-import { SETTINGS_DEFAULTS, useApp } from '@/state/app-store';
+import { shareText } from '@/services/share';
+import { mergeSnapshots, snapshot } from '@/services/sync';
+import { INITIAL_STATE, SETTINGS_DEFAULTS, useApp } from '@/state/app-store';
 import { stripBookBodies, type LibraryItem } from '@/state/content-store';
 
 // Virtual in-memory file system store for expo-file-system File & Directory mocks
@@ -811,6 +813,73 @@ describe('background protection & audio close control', () => {
       expect(patchedCb).toContain('AudioControlsService.ACTION_STOP_CLOSE');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('fawaid notes actions, sync merge & shareText', () => {
+  it('supports adding categorized notes, editing with updatedAt, and pinning/unpinning', () => {
+    useApp.setState({ notes: [] });
+    useApp.getState().addNote('من عرف الله عرف نفسه', { category: 'عقيدة' });
+    const created = useApp.getState().notes[0];
+    expect(created.text).toBe('من عرف الله عرف نفسه');
+    expect(created.category).toBe('عقيدة');
+    expect(created.pinned).toBeUndefined();
+
+    useApp.getState().updateNote(created.id, { text: 'فائدة معدلة في التوحيد', category: 'قرآن' });
+    let updated = useApp.getState().notes.find((n) => n.id === created.id)!;
+    expect(updated.text).toBe('فائدة معدلة في التوحيد');
+    expect(updated.category).toBe('قرآن');
+    expect(typeof updated.updatedAt).toBe('number');
+
+    useApp.getState().togglePinNote(created.id);
+    updated = useApp.getState().notes.find((n) => n.id === created.id)!;
+    expect(updated.pinned).toBe(true);
+  });
+
+  it('merges remote & local notes using newer updatedAt and keeps pinned notes first', () => {
+    const localSnap = {
+      ...snapshot({
+        ...INITIAL_STATE,
+        notes: [
+          { id: 'n1', text: 'نص قديم', at: 1000, updatedAt: 1000 },
+          { id: 'n2', text: 'فائدة محلية أحدث', at: 900, updatedAt: 5000, pinned: true },
+        ],
+      }),
+      updatedAt: 5000,
+    };
+    const remoteSnap = snapshot({
+      ...INITIAL_STATE,
+      notes: [
+        { id: 'n1', text: 'نص محدث من السحابة', at: 1000, updatedAt: 3000, category: 'كتب' },
+        { id: 'n2', text: 'نسخة أقدم', at: 900, updatedAt: 2000 },
+      ],
+    });
+    const merged = mergeSnapshots(localSnap, remoteSnap, 6000);
+    const mergedNotes = merged.notes ?? [];
+    expect(mergedNotes.map((n) => n.id)).toEqual(['n2', 'n1']);
+    expect(mergedNotes[0].text).toBe('فائدة محلية أحدث');
+    expect(mergedNotes[0].pinned).toBe(true);
+    expect(mergedNotes[1].text).toBe('نص محدث من السحابة');
+    expect(mergedNotes[1].category).toBe('كتب');
+  });
+
+  it('shareText copies cleanly on web via navigator.clipboard fallback', async () => {
+    const originalOs = Platform.OS;
+    const origNav = global.navigator;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    const writeText = jest.fn(async () => {});
+    Object.defineProperty(global, 'navigator', {
+      value: { clipboard: { writeText } },
+      configurable: true,
+    });
+    try {
+      const res = await shareText('فائدة للتجربة');
+      expect(res).toBe('copied');
+      expect(writeText).toHaveBeenCalledWith('فائدة للتجربة');
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+      Object.defineProperty(global, 'navigator', { value: origNav, configurable: true });
     }
   });
 });

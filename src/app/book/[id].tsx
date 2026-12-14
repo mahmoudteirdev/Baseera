@@ -187,7 +187,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
     paras
       .filter((p) => hl[p.key])
       .forEach((p) => {
-        addNote(`«${p.text.trim()}»\n\n— المصدر: ${source} · ${p.chapter}`);
+        addNote(`«${p.text.trim()}»\n\n— المصدر: ${source} · ${p.chapter}`, { category: 'كتب' });
       });
     setHl({});
     flash('أُضيف النص كاملًا إلى دفتر الفوائد مع توثيق المصدر');

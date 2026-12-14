@@ -163,11 +163,22 @@ export function mergeSnapshots(local: Snapshot & { updatedAt: number }, remote: 
   base.queue = unionStrings(local.queue, remote.queue);
   base.onboarded = !!(local.onboarded || remote.onboarded);
 
-  // Notes: union by id.
-  const localNotes = local.notes ?? [];
-  const remoteNotes = remote.notes ?? [];
-  const ids = new Set(localNotes.map((n) => n.id));
-  base.notes = [...localNotes, ...remoteNotes.filter((n) => !ids.has(n.id))].sort((a, b) => b.at - a.at);
+  // Notes: union by id, preferring whichever copy has the newer edit/update timestamp.
+  const mergedNotes = new Map<string, (typeof local.notes)[number]>();
+  for (const n of remote.notes ?? []) {
+    mergedNotes.set(n.id, n);
+  }
+  for (const n of local.notes ?? []) {
+    const prev = mergedNotes.get(n.id);
+    if (!prev || (n.updatedAt ?? n.at) >= (prev.updatedAt ?? prev.at)) {
+      mergedNotes.set(n.id, n);
+    }
+  }
+  base.notes = Array.from(mergedNotes.values()).sort((a, b) => {
+    const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+    if (pinDiff !== 0) return pinDiff;
+    return (b.updatedAt ?? b.at) - (a.updatedAt ?? a.at);
+  });
   // Devices: union by device id, keeping the newer lastActive
   const devices = { ...(remote.devices ?? {}) };
   for (const [id, dev] of Object.entries(local.devices ?? {})) {

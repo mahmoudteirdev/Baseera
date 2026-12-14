@@ -92,10 +92,17 @@ export interface Download {
   at: number;
 }
 
+export type NoteCategory = 'عام' | 'قرآن' | 'تفسير' | 'عقيدة' | 'فقه' | 'حديث' | 'كتب' | 'درس';
+
+export const NOTE_CATEGORIES: NoteCategory[] = ['عام', 'قرآن', 'تفسير', 'عقيدة', 'فقه', 'حديث', 'كتب', 'درس'];
+
 export interface Note {
   id: string;
   text: string;
   at: number;
+  updatedAt?: number;
+  pinned?: boolean;
+  category?: NoteCategory;
 }
 
 export interface PendingReport {
@@ -283,7 +290,9 @@ interface Actions {
   /** Add to today's Quran log for a surah. */
   logQuran: (surah: number, e: QuranEntry) => void;
 
-  addNote: (text: string) => void;
+  addNote: (text: string, meta?: { category?: NoteCategory }) => void;
+  updateNote: (id: string, patch: { text?: string; category?: NoteCategory; pinned?: boolean }) => void;
+  togglePinNote: (id: string) => void;
   deleteNote: (id: string) => void;
   toggleSavedQuote: (id: string) => void;
   toggleDownload: (d: Omit<Download, 'at'>) => void;
@@ -598,10 +607,42 @@ export const useApp = create<AppState & Actions>()(
           touch({ coach: { ...get().coach, [surah]: { ...c, reps: (c.reps + 1) % 11, updatedAt: Date.now() } } });
         },
 
-        addNote: (text) => {
+        addNote: (text, meta) => {
           const x = text.trim();
           if (!x) return;
-          touch({ notes: [{ id: uid(), text: x, at: Date.now() }, ...get().notes] });
+          const now = Date.now();
+          const entry: Note = {
+            id: uid(),
+            text: x,
+            at: now,
+            ...(meta?.category ? { category: meta.category } : null),
+          };
+          touch({ notes: [entry, ...get().notes] });
+        },
+        updateNote: (id, patch) => {
+          const now = Date.now();
+          touch({
+            notes: get().notes.map((n) => {
+              if (n.id !== id) return n;
+              const nextText = patch.text !== undefined ? patch.text.trim() : n.text;
+              if (!nextText) return n;
+              return {
+                ...n,
+                text: nextText,
+                category: patch.category !== undefined ? patch.category : n.category,
+                pinned: patch.pinned !== undefined ? patch.pinned : n.pinned,
+                updatedAt: now,
+              };
+            }),
+          });
+        },
+        togglePinNote: (id) => {
+          const now = Date.now();
+          touch({
+            notes: get().notes.map((n) =>
+              n.id === id ? { ...n, pinned: !n.pinned, updatedAt: now } : n,
+            ),
+          });
         },
         deleteNote: (id) => touch({ notes: get().notes.filter((n) => n.id !== id) }),
         toggleSavedQuote: (id) => {

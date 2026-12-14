@@ -1800,6 +1800,7 @@ export default function Reader() {
             <NotebookSaveButton
               compact
               share
+              category="قرآن"
               noteText={`﴿${ayahs[sel - 1]}﴾\n\n— سورة ${s.name} · الآية ${sel}`}
               itemLabel="الآية"
             />
