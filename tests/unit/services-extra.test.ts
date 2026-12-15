@@ -23,6 +23,11 @@ import {
   estimateAudioDownloadMb,
   localAyahUri,
 } from '@/services/downloads';
+import {
+  searchNotebookNotes,
+  searchVersesForPicker,
+  splitNoteHighlights,
+} from '@/features/notebook/noteSearch';
 import { shareText } from '@/services/share';
 import { mergeSnapshots, snapshot } from '@/services/sync';
 import { INITIAL_STATE, SETTINGS_DEFAULTS, useApp } from '@/state/app-store';
@@ -881,5 +886,47 @@ describe('fawaid notes actions, sync merge & shareText', () => {
       Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
       Object.defineProperty(global, 'navigator', { value: origNav, configurable: true });
     }
+  });
+
+  it('searches Notebook ayahs & benefits without diacritics, hamzas, or punctuation and highlights matches', () => {
+    const sampleNotes = [
+      {
+        id: 'q1',
+        text: '﴿وَإِنْ أَطَعْتُمُوهُمْ إِنَّكُمْ لَمُشْرِكُونَ﴾\nهذه الآية في شرك الطاعة\n\n— المصدر: سورة الأنعام · ١٢١',
+        at: 2000,
+        category: 'قرآن' as const,
+      },
+      {
+        id: 'b1',
+        text: 'من عرف ربه حق المعرفة امتلأ قلبه محبة\n\n— المصدر: شرح العقيدة الواسطية',
+        at: 1000,
+        category: 'عقيدة' as const,
+      },
+    ];
+
+    expect(searchNotebookNotes(sampleNotes, 'وان اطعتموهم').map((n) => n.id)).toEqual(['q1']);
+    expect(searchNotebookNotes(sampleNotes, 'الانعام مشركون').map((n) => n.id)).toEqual(['q1']);
+    expect(searchNotebookNotes(sampleNotes, '121').map((n) => n.id)).toEqual(['q1']);
+    expect(searchNotebookNotes(sampleNotes, 'الواسطيه').map((n) => n.id)).toEqual(['b1']);
+
+    const hlParts = splitNoteHighlights('﴿وَإِنْ أَطَعْتُمُوهُمْ إِنَّكُمْ لَمُشْرِكُونَ﴾', 'اطعتموهم');
+    expect(hlParts.some((p) => p.highlight && p.text.includes('أَطَعْتُمُوهُمْ'))).toBe(true);
+    expect(hlParts.map((p) => p.text).join('')).toBe('﴿وَإِنْ أَطَعْتُمُوهُمْ إِنَّكُمْ لَمُشْرِكُونَ﴾');
+  });
+
+  it('resolves Surah+Ayah queries like "البقرة 255" in verse picker', () => {
+    const totalNeeded = 7 + 286;
+    const allText = Array<string>(totalNeeded).fill('');
+    allText[7 + 254] = 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ';
+
+    const byName = searchVersesForPicker(allText, 'البقرة 255');
+    expect(byName).toHaveLength(1);
+    expect(byName[0].surah).toBe(2);
+    expect(byName[0].ayah).toBe(255);
+    expect(byName[0].insertText).toContain('سورة البقرة · الآية ٢٥٥');
+
+    const byColon = searchVersesForPicker(allText, '2:255');
+    expect(byColon).toHaveLength(1);
+    expect(byColon[0].ayah).toBe(255);
   });
 });

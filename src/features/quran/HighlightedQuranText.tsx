@@ -11,6 +11,7 @@ import { useTheme } from '@/theme/theme';
 export interface HighlightedQuranTextProps {
   snippet?: AyahSnippet;
   parts?: AyahTextPart[];
+  font?: 'ui' | 'quran' | 'display';
   size?: number;
   lh?: number;
   color?: string;
@@ -27,6 +28,7 @@ export interface HighlightedQuranTextProps {
 export function HighlightedQuranText({
   snippet,
   parts,
+  font = 'quran',
   size = 20,
   lh = 1.9,
   color,
@@ -51,7 +53,7 @@ export function HighlightedQuranText({
         part.highlight ? (
           <Txt
             key={i}
-            font="quran"
+            font={font}
             size={size}
             fixed={fixed}
             color={hlColor}
@@ -72,7 +74,7 @@ export function HighlightedQuranText({
 
   return (
     <Txt
-      font="quran"
+      font={font}
       size={size}
       lh={lh}
       color={baseColor}

@@ -309,6 +309,11 @@ describe('Notebook & StarredAyahCard', () => {
     await fireEvent.press(screen.getByLabelText('تثبيت الفائدة'));
     expect(useApp.getState().notes[0].pinned).toBe(true);
 
+    // Search without diacritics or punctuation inside Notebook
+    await fireEvent.changeText(screen.getByLabelText('بحث في دفتر الفوائد'), 'قبول الصالح');
+    expect(screen.getByText(/نتائج البحث: ١ فائدة/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('مسح البحث'));
+
     await fireEvent.press(screen.getByLabelText('مشاركة أو بطاقة صورة'));
     expect(screen.getByText('مشاركة كبطاقة صورة')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('إغلاق نافذة المشاركة'));
