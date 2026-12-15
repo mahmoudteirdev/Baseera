@@ -153,7 +153,7 @@ const MushafPageItem = memo(function MushafPageItem({
         borderWidth: 1.5,
         borderColor: frameBorderColor,
         padding: 14,
-        marginHorizontal: 2,
+        marginHorizontal: 0,
         marginBottom: 16,
         minHeight,
         justifyContent: 'space-between',
@@ -1136,12 +1136,33 @@ export default function Reader() {
     gap: 4,
   });
 
+  const { isWebWide } = useLayout();
+
   const header = (
     <Hero
-      radius={0}
+      radius={isWebWide ? 20 : 0}
       pad={0}
       diamond={{ size: 120, left: -40, top: -30 }}
-      style={{ borderBottomLeftRadius: 22, borderBottomRightRadius: 22, paddingTop: top, paddingBottom: 12, paddingHorizontal: 16, gap: 10 }}>
+      style={
+        isWebWide
+          ? {
+              borderRadius: 20,
+              paddingTop: 14,
+              paddingBottom: 14,
+              paddingHorizontal: 20,
+              gap: 10,
+              borderWidth: 1,
+              borderColor: 'rgba(196,166,106,0.35)',
+            }
+          : {
+              borderBottomLeftRadius: 22,
+              borderBottomRightRadius: 22,
+              paddingTop: top,
+              paddingBottom: 12,
+              paddingHorizontal: 16,
+              gap: 10,
+            }
+      }>
       {/* الصف الأول: رجوع + اسم السورة والصفحة + بحث */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <BackLink label="القرآن" href="/quran" color={gc} />
@@ -1334,12 +1355,17 @@ export default function Reader() {
     },
     [n, set, setSel, setTab],
   );
-  const { isWebWide, colW } = useLayout();
-
   return (
     <Column bg={bg} fullWidth={isWebWide}>
       <StatusBar style={focusMode ? (sepia || !dark ? 'dark' : 'light') : 'light'} hidden={focusMode} />
-      {!focusMode && (isWebWide ? <View style={{ width: '100%', maxWidth: colW, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 12 }}>{header}</View> : header)}
+      {!focusMode &&
+        (isWebWide ? (
+          <View style={{ width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 14, paddingBottom: 10 }}>
+            {header}
+          </View>
+        ) : (
+          header
+        ))}
       {focusMode && (
         <Press
           onPress={() => setFocusMode(false)}
@@ -1372,6 +1398,7 @@ export default function Reader() {
         extraData={`${isPageMode}:${sepia}:${sel}:${hitAyah}:${highlightQuery}:${nowAyah}:${playing}`}
         keyExtractor={(item, i) => (isPageMode ? `page-${(item as SurahPageSegment).page}` : `ayah-${windowStart + i}`)}
         style={{ flex: 1, width: '100%' }}
+        showsVerticalScrollIndicator={false}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h > 120 && Math.abs(h - listHeight) > 8) setListHeight(h);
@@ -1594,12 +1621,18 @@ export default function Reader() {
             borderTopWidth: 1,
             borderColor: t.line,
             paddingTop: 10,
-            paddingHorizontal: 16,
             paddingBottom: Math.max(insets.bottom, 12) + 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
           }}>
+          <View
+            style={{
+              width: '100%',
+              maxWidth: isWebWide ? 960 : undefined,
+              alignSelf: 'center',
+              paddingHorizontal: isWebWide ? 32 : 16,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+            }}>
           <Press
             onPress={onMain}
             label={playing && nowAyah ? 'إيقاف مؤقت' : 'تشغيل'}
@@ -1698,6 +1731,7 @@ export default function Reader() {
               )}
             </Press>
           )}
+          </View>
         </View>
       )}
 
