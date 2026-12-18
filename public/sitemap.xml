@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://baseera-app.vercel.app/</loc><priority>1.0</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quran</loc><priority>0.95</priority></url>
+  <url><loc>https://baseera-app.vercel.app/academy</loc><priority>0.95</priority></url>
+  <url><loc>https://baseera-app.vercel.app/library</loc><priority>0.9</priority></url>
+  <url><loc>https://baseera-app.vercel.app/tawheed</loc><priority>0.9</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quran/tawheed-verses</loc><priority>0.9</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quran/notes</loc><priority>0.85</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quran/vocab</loc><priority>0.85</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quran/khatmah</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quran/tajweed</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/prayer</loc><priority>0.9</priority></url>
+  <url><loc>https://baseera-app.vercel.app/prayer/qibla</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/names</loc><priority>0.85</priority></url>
+  <url><loc>https://baseera-app.vercel.app/duas</loc><priority>0.85</priority></url>
+  <url><loc>https://baseera-app.vercel.app/sunan</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/quotes</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/paths</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/terms</loc><priority>0.8</priority></url>
+  <url><loc>https://baseera-app.vercel.app/account/notebook</loc><priority>0.75</priority></url>
+</urlset>

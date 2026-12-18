@@ -15,6 +15,7 @@ import { ALL_SUBJECTS, STAGE2_SUBJECTS_LIST, STAGE3_SUBJECTS_LIST, SUBJECTS } fr
 import { useSubjectLessons } from '@/features/academy/useAcademy';
 import { lessonStates, useApp } from '@/state/app-store';
 import { plannedCount, useConfig } from '@/state/config-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
 export function generateStaticParams() {
@@ -29,6 +30,7 @@ export default function Subject() {
   const passed = useApp((s) => s.passed);
   const router = useRouter();
   const { t, gc, r } = useTheme();
+  const { isWebWide } = useLayout();
   const top = useTopPad(0);
 
   const stageNum = STAGE3_SUBJECTS_LIST.some((s) => s.id === subject.id)
@@ -81,23 +83,48 @@ export default function Subject() {
       noTopPad
       gap={10}
       header={
-        <Hero radius={0} pad={0} diamond={{ size: 150, left: -40, top: -20 }} style={{ borderBottomLeftRadius: 28, borderBottomRightRadius: 28, paddingTop: top, paddingBottom: 20, paddingHorizontal: 20, gap: 8 }}>
-          <BackLink label={stageLabel} href="/academy" color={gc} />
-          <Txt font="display" size={30} weight={700} color="#FFFFFF" accessibilityRole="header">
-            {subject.name}
-          </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <ProgressBar value={pct} light />
-            </View>
-            <Txt size={14} color="#FFFFFF">
-              {doneN} من {lessons.length} دروس
+        <View style={isWebWide ? { paddingHorizontal: 32, paddingTop: 14, paddingBottom: 4 } : undefined}>
+          <Hero
+            radius={isWebWide ? 20 : 0}
+            pad={0}
+            diamond={{ size: 150, left: -40, top: -20 }}
+            style={
+              isWebWide
+                ? {
+                    borderRadius: 20,
+                    paddingTop: 18,
+                    paddingBottom: 18,
+                    paddingHorizontal: 22,
+                    gap: 8,
+                    borderWidth: 1,
+                    borderColor: 'rgba(196,166,106,0.35)',
+                  }
+                : {
+                    borderBottomLeftRadius: 28,
+                    borderBottomRightRadius: 28,
+                    paddingTop: top,
+                    paddingBottom: 20,
+                    paddingHorizontal: 20,
+                    gap: 8,
+                  }
+            }>
+            <BackLink label={stageLabel} href="/academy" color={gc} />
+            <Txt font="display" size={30} weight={700} color="#FFFFFF" accessibilityRole="header">
+              {subject.name}
             </Txt>
-          </View>
-          <Txt size={14} color="#CFE0DA">
-            النجاح المطلوب في كل اختبار: {passPct}%
-          </Txt>
-        </Hero>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <ProgressBar value={pct} light />
+              </View>
+              <Txt size={14} color="#FFFFFF">
+                {doneN} من {lessons.length} دروس
+              </Txt>
+            </View>
+            <Txt size={14} color="#CFE0DA">
+              النجاح المطلوب في كل اختبار: {passPct}%
+            </Txt>
+          </Hero>
+        </View>
       }>
       {s3Info && (
         <Card variant="app" radius={18} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>

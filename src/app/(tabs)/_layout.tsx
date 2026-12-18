@@ -202,10 +202,10 @@ export default function TabLayout() {
   const hydrated = useHydrated();
   const onboarded = useApp((s) => s.onboarded);
 
-  if (!hydrated) {
+  if (!hydrated && Platform.OS !== 'web') {
     return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   }
-  if (!onboarded) {
+  if (Platform.OS !== 'web' && hydrated && !onboarded) {
     return <Redirect href="/welcome" />;
   }
 

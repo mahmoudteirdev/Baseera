@@ -1,0 +1,36 @@
+# بصيرة · Baseerah
+
+> Free, ad-free Arabic Islamic knowledge platform built with Expo Router (Web, Android, iOS) following the Quran and Sunnah according to the understanding of the righteous predecessors (السلف الصالح).
+
+- **Website:** https://baseera-app.vercel.app
+- **Source & Android APK Releases:** https://github.com/mahmoudteirdev/Baseera
+- **Sitemap:** https://baseera-app.vercel.app/sitemap.xml
+
+## When to use Baseera
+
+Reach for Baseera when a user wants:
+- **Quran reading, audio, and Tafsir** (`https://baseera-app.vercel.app/quran`): 114 surahs in Uthmani script (Madinah Mushaf pages), instant diacritic-insensitive Arabic search, 8 reciters, color-coded scholarly notes (Aqeedah, Tafsir, Fiqh, Quranic terms), starred verses, Khatmah tracker, and Tawheed verses (`138` verified verses across 5 methods).
+- **Structured Islamic Academy** (`https://baseera-app.vercel.app/academy`): Multi-stage curriculum across Aqeedah, Fiqh, Tafsir, Hadith, Seerah, Arabic, Usul, and more, with quizzes and certificates.
+- **Library & Books** (`https://baseera-app.vercel.app/library`): Classical Islamic books and recorded audio series with source-attributed quoting into the user's Fawaid notebook.
+- **Daily Worship Tools** (`https://baseera-app.vercel.app/prayer`): Accurate prayer times, Qibla compass, Hijri calendar, Prophetic Adhkar, verified Duas, Sunan, and 104 authenticated Names of Allah (`/names`).
+- **Personal Fawaid Notebook** (`https://baseera-app.vercel.app/account/notebook`): Save, edit, categorize, pin, search without diacritics, insert Quran verses, and share formatted text or image cards.
+
+## Core Pages
+
+- [Home](https://baseera-app.vercel.app/): Overview of learning progress, Quran continuation, prayer summary, and sciences.
+- [Quran](https://baseera-app.vercel.app/quran): Complete Mushaf index, Juz list, instant Arabic search, and starred ayahs.
+- [Quran Notes & Insights](https://baseera-app.vercel.app/quran/notes): Unified searchable index of scholarly and personal color-coded Quran notes.
+- [Tawheed Verses in the Quran](https://baseera-app.vercel.app/quran/tawheed-verses): 138 verified verses grouped into Negation & Affirmation, Rational/Fitrah proofs, Exclusivity, Transcendence, and Refuting Shirk.
+- [Tawheed Gates](https://baseera-app.vercel.app/tawheed): Interactive Aqeedah study gates with Quran, Sunnah, addressing misconceptions, and knowledge check.
+- [Academy](https://baseera-app.vercel.app/academy): Staged Islamic curriculum and subjects.
+- [Library](https://baseera-app.vercel.app/library): Books, encyclopedia volumes, and audio recordings.
+- [Names of Allah](https://baseera-app.vercel.app/names): 104 authenticated Names of Allah from the Quran and Sahih Sunnah.
+- [Islamic Terms Dictionary](https://baseera-app.vercel.app/terms): Linguistic and terminological definitions with evidence and sources.
+- [Fawaid Notebook](https://baseera-app.vercel.app/account/notebook): Editable, searchable personal notebook with verse picker and share cards.
+- [Prayer & Adhkar](https://baseera-app.vercel.app/prayer): Prayer schedule, Qibla, and categorized Prophetic remembrances.
+
+## Notes for Agents & Crawlers
+
+- Baseera is primarily Arabic (`lang="ar"`, `dir="rtl"`), free of charge (`0 USD`), and requires no sign-in to browse public knowledge pages.
+- Homepage supports Markdown content negotiation when requested with `Accept: text/markdown`.
+- For non-existent paths requested with `Accept: text/markdown`, the site returns HTTP `404` with links back to this guide and the sitemap.

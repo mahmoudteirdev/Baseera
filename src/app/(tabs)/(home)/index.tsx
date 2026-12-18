@@ -1,7 +1,7 @@
 /** الرئيسية — `s.home` in Baseerah Prototype.dc.html. */
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { DayNightGlyph } from '@/components/core/DayNightGlyph';
@@ -25,6 +25,7 @@ import { useTawheed } from '@/state/tawheed-store';
 import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
+import { useMounted } from '@/utils/useMounted';
 
 export default function Home() {
   const { t, pc, gc, r, dark } = useTheme();
@@ -61,13 +62,16 @@ export default function Home() {
   }, [rawQuotes.length]);
   const quotes = rawQuotes.length ? rawQuotes : fallbackQuotes;
   const pathsContent = useContent((s) => s.paths);
-  const [minuteTick, setMinuteTick] = useState(() => Math.floor(Date.now() / 60000));
+  const mounted = useMounted();
+  const [minuteTick, setMinuteTick] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setMinuteTick(Math.floor(Date.now() / 60000));
-    }, 60000);
-    return () => clearInterval(timer);
+    const init = setTimeout(() => setMinuteTick(Math.floor(Date.now() / 60000)), 0);
+    const timer = setInterval(() => setMinuteTick(Math.floor(Date.now() / 60000)), 60000);
+    return () => {
+      clearTimeout(init);
+      clearInterval(timer);
+    };
   }, []);
   const homeQuotes: Quote[] = useMemo(() => {
     const verified = quotes.filter(isVerifiedQuote);
@@ -85,10 +89,10 @@ export default function Home() {
 
   const map = mapMastery(passed, mast, lessons);
 
-  if (hydrated && !onboarded) return <Redirect href="/welcome" />;
+  if (Platform.OS !== 'web' && hydrated && !onboarded) return <Redirect href="/welcome" />;
 
   const plan = PLAN_TEMPLATES[planMin];
-  const today = planDoneAll[dayKey()] ?? {};
+  const today = mounted ? (planDoneAll[dayKey()] ?? {}) : {};
   const planDone = plan.filter((_, i) => today[`${planMin}:${i}`]).length;
   const due = dueSrsCards(srs).length;
   // Published (verified) quotes only; with none yet, one pending slot says so.
