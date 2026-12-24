@@ -1,0 +1,37 @@
+# The Vercel CLI uploads the working folder and does not apply .gitignore here, so list
+# everything that must stay on this machine.
+
+# Secrets
+credentials
+*.keystore
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+.env
+.env.*
+!.env.example
+.claude
+
+# Builds and local output
+node_modules
+.expo
+.vercel
+/android
+/ios
+/dist
+/dist-e2e
+/web-build
+/test-results
+/playwright-report
+/scratch
+/example
+/design-source/extracted
+/design-source/extracted-dashboard
+*.apk
+*.aab
+*.ipa
+*.tar.gz
+/*.png

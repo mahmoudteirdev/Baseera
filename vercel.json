@@ -5,79 +5,79 @@
   "rewrites": [
     {
       "source": "/book/:id",
-      "destination": "/book/[id].html"
+      "destination": "/book/[id]"
     },
     {
       "source": "/player/:id",
-      "destination": "/player/[id].html"
+      "destination": "/player/[id]"
     },
     {
       "source": "/verify/:code",
-      "destination": "/verify/[code].html"
+      "destination": "/verify/[code]"
     },
     {
       "source": "/academy/lesson/:code",
-      "destination": "/academy/lesson/[code].html"
+      "destination": "/academy/lesson/[code]"
     },
     {
       "source": "/lesson/:code/quiz",
-      "destination": "/lesson/[code]/quiz.html"
+      "destination": "/lesson/[code]/quiz"
     },
     {
       "source": "/lesson/:code/result",
-      "destination": "/lesson/[code]/result.html"
+      "destination": "/lesson/[code]/result"
     },
     {
       "source": "/lesson/:code/answers",
-      "destination": "/lesson/[code]/answers.html"
+      "destination": "/lesson/[code]/answers"
     },
     {
       "source": "/khushu/:code",
-      "destination": "/khushu/[code].html"
+      "destination": "/khushu/[code]"
     },
     {
       "source": "/reader/:surah",
-      "destination": "/reader/[surah].html"
+      "destination": "/reader/[surah]"
     },
     {
       "source": "/coach/:surah",
-      "destination": "/coach/[surah].html"
+      "destination": "/coach/[surah]"
     },
     {
       "source": "/tawheed/:id",
-      "destination": "/tawheed/[id].html"
+      "destination": "/tawheed/[id]"
     },
     {
       "source": "/paths/:id",
-      "destination": "/paths/[id].html"
+      "destination": "/paths/[id]"
     },
     {
       "source": "/prayer/adhkar/:cat",
-      "destination": "/prayer/adhkar/[cat].html"
+      "destination": "/prayer/adhkar/[cat]"
     },
     {
       "source": "/sharia/:topic/:sub",
-      "destination": "/sharia/[topic]/[sub].html"
+      "destination": "/sharia/[topic]/[sub]"
     },
     {
       "source": "/stories/:tab/:i",
-      "destination": "/stories/[tab]/[i].html"
+      "destination": "/stories/[tab]/[i]"
     },
     {
       "source": "/academy/subject/:id",
-      "destination": "/academy/subject/[id].html"
+      "destination": "/academy/subject/[id]"
     },
     {
       "source": "/academy/locked/:stage",
-      "destination": "/academy/locked/[stage].html"
+      "destination": "/academy/locked/[stage]"
     },
     {
       "source": "/library/folder/:id",
-      "destination": "/library/folder/[id].html"
+      "destination": "/library/folder/[id]"
     },
     {
       "source": "/admin/:view",
-      "destination": "/admin/[view].html"
+      "destination": "/admin/[view]"
     }
   ],
   "headers": [
