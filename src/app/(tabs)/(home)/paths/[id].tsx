@@ -13,7 +13,7 @@ import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { BackLink, Note, Screen } from '@/components/layout/Screen';
 import { ICON, PATHS } from '@/data/structural';
-import { DEFAULT_PATHS } from '@/data/defaults';
+import { DEFAULT_PATHS } from '@/data/defaultPaths';
 import { useApp } from '@/state/app-store';
 import { useContent } from '@/state/content-store';
 import { useTheme } from '@/theme/theme';

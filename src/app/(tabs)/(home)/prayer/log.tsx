@@ -22,7 +22,7 @@ import { dayKey, lastDays } from '@/utils/date';
 const RANGES = [7, 30, 90] as const;
 
 export default function PrayerLog() {
-  const { t, pc, r, dark } = useTheme();
+  const { t, pc, r } = useTheme();
   const now = useMinuteClock();
   const prayed = useApp((s) => s.prayed);
   const prayedAt = useApp((s) => s.prayedAt);
@@ -61,15 +61,15 @@ export default function PrayerLog() {
     <Screen gap={14}>
       <BackLink label="الصلاة والأذكار" href="/prayer" />
       <Title>سجل الصلاة</Title>
-      <Lead size={14}>كل صلاة تضع عليها ✓ تُسجَّل هنا مع وقت تسجيلها، وتُحفظ على جهازك وفي حسابك إن كانت المزامنة مفعّلة. اضغط أي صلاة لتصحيح يوم سابق.</Lead>
+      <Lead size={15}>كل صلاة تضع عليها ✓ تُسجَّل هنا مع وقت تسجيلها، وتُحفظ على جهازك وفي حسابك إن كانت المزامنة مفعّلة. اضغط أي صلاة لتصحيح يوم سابق.</Lead>
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {stats.map((s) => (
           <Card key={s.label} variant="app" radius={16} pad={12} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-            <Txt size={22} weight={700} color={t.primary} ltr>
+            <Txt size={20} weight={700} color={t.primary} ltr>
               {s.value}
             </Txt>
-            <Txt size={12} color={t.muted} align="center">
+            <Txt size={13} color={t.muted} align="center">
               {s.label}
             </Txt>
           </Card>
@@ -85,7 +85,7 @@ export default function PrayerLog() {
             accessibilityRole="tab"
             accessibilityState={{ selected: range === n }}
             style={{ flex: 1, minHeight: 40, borderRadius: r(12), alignItems: 'center', justifyContent: 'center', backgroundColor: range === n ? pc : t.soft }}>
-            <Txt size={14} weight={600} color={range === n ? (dark ? '#0E2A25' : '#FFFFFF') : t.primary}>
+            <Txt size={15} weight={600} color={range === n ? '#FFFFFF' : t.primary}>
               {`آخر ${n} يومًا`}
             </Txt>
           </Press>
@@ -104,11 +104,11 @@ export default function PrayerLog() {
                 <Txt size={15} weight={700}>
                   {key === today ? `اليوم · ${g}` : g}
                 </Txt>
-                <Txt size={12} color={t.muted}>
+                <Txt size={13} color={t.muted}>
                   {h}
                 </Txt>
               </View>
-              <Txt size={14} weight={600} color={n === total ? t.primary : t.muted} ltr>
+              <Txt size={15} weight={600} color={n === total ? t.primary : t.muted} ltr>
                 {`${n}/${total}`}
               </Txt>
             </View>
@@ -125,14 +125,14 @@ export default function PrayerLog() {
                     accessibilityState={{ checked: on }}
                     label={`${p} · ${on ? 'مؤدّاة' : 'غير مسجّلة'}`}
                     style={{ flex: 1, minHeight: 64, borderRadius: r(12), alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6, backgroundColor: on ? pc : t.soft }}>
-                    <Txt size={12} weight={600} color={on ? (dark ? '#0E2A25' : '#FFFFFF') : t.primary}>
+                    <Txt size={13} weight={600} color={on ? '#FFFFFF' : t.primary}>
                       {p}
                     </Txt>
-                    <Txt size={14} weight={700} color={on ? (dark ? '#0E2A25' : '#FFFFFF') : t.muted}>
+                    <Txt size={15} weight={700} color={on ? '#FFFFFF' : t.muted}>
                       {on ? '✓' : '—'}
                     </Txt>
                     {on && at != null ? (
-                      <Txt size={10} color={dark ? '#0E2A25' : '#CFE0DA'} ltr={!h12}>
+                      <Txt size={13} color="#CFE0DA" ltr={!h12}>
                         {later ? 'سُجّلت لاحقًا' : formatPrayerTime(new Date(at), undefined, h12)}
                       </Txt>
                     ) : null}

@@ -15,7 +15,7 @@ import { useBackgroundServices } from '@/services/bootstrap';
 import { useApp } from '@/state/app-store';
 import { useConfig } from '@/state/config-store';
 import { useContent } from '@/state/content-store';
-import { CORE_FONT_ASSETS, EXTRA_FONT_ASSETS } from '@/theme/fonts';
+import { CORE_FONT_ASSETS, EXTRA_FONT_ASSETS, QURAN_FONT_ASSETS } from '@/theme/fontAssets';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -26,6 +26,9 @@ if (Platform.OS !== 'web' && !I18nManager.isRTL) {
   I18nManager.allowRTL(true);
   I18nManager.forceRTL(true);
 }
+
+/** On web the mushaf font is fetched only by pages that show Quran text (see Txt). */
+const STARTUP_FONTS = Platform.OS === 'web' ? CORE_FONT_ASSETS : { ...CORE_FONT_ASSETS, ...QURAN_FONT_ASSETS };
 
 /** Routes outside the tab navigator never show the tab bar (prototype's hide list). */
 const TABBED_PREFIXES = ['/', '/academy', '/quran', '/library', '/account', '/prayer', '/hijri', '/paths', '/stories', '/sharia', '/quotes', '/plan', '/review'];
@@ -65,7 +68,7 @@ function Shell() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts(CORE_FONT_ASSETS);
+  const [fontsLoaded, fontError] = useFonts(STARTUP_FONTS);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {

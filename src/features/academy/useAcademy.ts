@@ -2,8 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 
 import { lessonsFor, type Lesson } from '@/data/content';
-import { DEFAULT_STAGE3_LESSONS } from '@/data/stage3Lessons';
-import { ALL_SUBJECTS, MAP_NODES, STAGE2_SUBJECTS_LIST, STAGE3_SUBJECTS_LIST, SUBJECTS } from '@/data/structural';
+import { ALL_SUBJECTS, DEFAULT_STAGE3_CODES, MAP_NODES, STAGE2_SUBJECTS_LIST, STAGE3_SUBJECTS_LIST, SUBJECTS } from '@/data/structural';
 import { doneCount, lessonStates, totalPassed, useApp, type AppState } from '@/state/app-store';
 import { plannedCount, stage1Total, useConfig } from '@/state/config-store';
 import { useContent } from '@/state/content-store';
@@ -63,18 +62,6 @@ export function mapMastery(passed: AppState['passed'], mast: AppState['mast'], l
   return { mastered, available, lit, total: MAP_NODES.length };
 }
 
-/** Published lessons of a subject (re-renders when content refreshes). */
-export function useSubjectLessons(prefix: string): Lesson[] {
-  const lessons = useContent((s) => s.lessons);
-  return useMemo(() => {
-    const list = lessonsFor(lessons, prefix);
-    if (list.length) return list;
-    const stage3 = DEFAULT_STAGE3_LESSONS.filter((l) => l.code.startsWith(prefix + '-'));
-    if (stage3.length) return stage3;
-    return [];
-  }, [lessons, prefix]);
-}
-
 export function useAcademy() {
   const passed = useApp((s) => s.passed);
   const all = useContent((s) => s.lessons);
@@ -91,22 +78,23 @@ export function useAcademy() {
     const passedTotal = totalPassed(all, passed);
     const total = stage1Total(curriculum);
     const combined = [
-      ...all,
-      ...DEFAULT_STAGE3_LESSONS.filter((l) => !all.some((a) => a.code === l.code)),
+      ...all.map((l) => l.code),
+      ...DEFAULT_STAGE3_CODES.filter((code) => !all.some((a) => a.code === code)),
     ];
+    const codesFor = (prefix: string) => combined.filter((code) => code.startsWith(prefix + '-'));
     const subjectPct = (prefix: string) => {
       const s = ALL_SUBJECTS.find((x) => x.prefix === prefix) ?? SUBJECTS[0];
       const planned = plannedCount(curriculum, s.id);
-      return planned ? Math.round((lessonsFor(combined, prefix).filter((l) => passed[l.code]).length / planned) * 100) : 0;
+      return planned ? Math.round((codesFor(prefix).filter((code) => passed[code]).length / planned) * 100) : 0;
     };
     const subjectComplete = (prefix: string) => {
-      const ls = lessonsFor(combined, prefix);
+      const ls = codesFor(prefix);
       const s = ALL_SUBJECTS.find((x) => x.prefix === prefix) ?? SUBJECTS[0];
-      return ls.length > 0 && ls.length >= plannedCount(curriculum, s.id) && ls.every((l) => passed[l.code]);
+      return ls.length > 0 && ls.length >= plannedCount(curriculum, s.id) && ls.every((code) => passed[code]);
     };
     const buildStageSummary = (stage: 1 | 2 | 3, label: string, list: typeof SUBJECTS) => {
       const stageTot = list.reduce((a, s) => a + plannedCount(curriculum, s.id), 0);
-      const stagePassed = list.reduce((a, s) => a + lessonsFor(combined, s.prefix).filter((l) => passed[l.code]).length, 0);
+      const stagePassed = list.reduce((a, s) => a + codesFor(s.prefix).filter((code) => passed[code]).length, 0);
       const complete = stageTot > 0 && list.every((s) => plannedCount(curriculum, s.id) === 0 || subjectComplete(s.prefix)) && stagePassed > 0;
       return {
         stage,

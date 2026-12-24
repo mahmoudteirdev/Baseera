@@ -129,7 +129,7 @@ export default function StatsScreen() {
 
   return (
     <Screen gap={16}>
-      <RoundBackHeader title="الإحصائيات الشاملة" href="/" size={28} />
+      <RoundBackHeader title="الإحصائيات الشاملة" href="/" size={30} />
 
       {/* Hero Streak & High-level Achievements */}
       <Hero radius={26} pad={20} gap={14} diamond={{ size: 140, left: -36, top: -36, color: 'rgba(196,166,106,.5)' }} lattice={false}>
@@ -138,17 +138,17 @@ export default function StatsScreen() {
             <Txt size={13} weight={600} color={gc}>
               مؤشر الاستمرارية والمداومة
             </Txt>
-            <Txt font="display" size={32} weight={700} color="#FFFFFF">
+            <Txt font="display" size={30} weight={700} color="#FFFFFF">
               {streak} {streak === 1 ? 'يوم نشط' : 'أيام متتالية'}
             </Txt>
           </View>
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,.15)', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt font="display" size={28} color={gc}>
+            <Txt font="display" size={30} color={gc}>
               ★
             </Txt>
           </View>
         </View>
-        <Txt size={14} color="#CFE0DA" lh={1.7}>
+        <Txt size={15} color="#CFE0DA" lh={1.7}>
           «أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ» · تقبل الله طاعتكم وبارك في سعيكم.
         </Txt>
       </Hero>
@@ -160,7 +160,7 @@ export default function StatsScreen() {
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={ICON.check} size={20} color={t.primary} sw={2.2} />
             </View>
-            <Txt size={18} weight={700}>
+            <Txt size={17} weight={700}>
               الصلوات المكتوبة
             </Txt>
           </View>
@@ -173,26 +173,26 @@ export default function StatsScreen() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               اليوم
             </Txt>
-            <Txt size={22} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
               {todayPrayersCount}/5
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               آخر 7 أيام
             </Txt>
-            <Txt size={22} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
               {last7DaysPrayers}/35
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               المجموع الكلي
             </Txt>
-            <Txt size={22} weight={700} color={t.ink} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.ink} ltr style={{ alignSelf: 'flex-start' }}>
               {totalPrayers.toLocaleString('en-US')}
             </Txt>
           </View>
@@ -206,7 +206,7 @@ export default function StatsScreen() {
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={ICON.sunrise} size={20} color={t.goldInk} sw={2} />
             </View>
-            <Txt size={18} weight={700}>
+            <Txt size={17} weight={700}>
               السنن النبوية
             </Txt>
           </View>
@@ -219,18 +219,18 @@ export default function StatsScreen() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               سنن مؤداة اليوم
             </Txt>
-            <Txt size={22} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
               {todaySunanCount}
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               السنن الرواتب
             </Txt>
-            <Txt size={14} weight={600} color={t.goldInk} style={{ marginTop: 4 }}>
+            <Txt size={15} weight={600} color={t.goldInk} style={{ marginTop: 4 }}>
               12 ركعة يومياً
             </Txt>
           </View>
@@ -244,7 +244,7 @@ export default function StatsScreen() {
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={ICON.book} size={20} color={t.primary} sw={2} />
             </View>
-            <Txt size={18} weight={700}>
+            <Txt size={17} weight={700}>
               القرآن الكريم والختمة
             </Txt>
           </View>
@@ -257,26 +257,26 @@ export default function StatsScreen() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               آيات اليوم
             </Txt>
-            <Txt size={22} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
               {todayAyahs.toLocaleString('en-US')}
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               إجمالي الآيات
             </Txt>
-            <Txt size={22} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
               {totalAyahs.toLocaleString('en-US')}
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               دقائق التلاوة
             </Txt>
-            <Txt size={22} weight={700} color={t.ink} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.ink} ltr style={{ alignSelf: 'flex-start' }}>
               {totalMinutes} د
             </Txt>
           </View>
@@ -304,7 +304,7 @@ export default function StatsScreen() {
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={ICON.sparkle} size={20} color={t.primary} sw={2} />
             </View>
-            <Txt size={18} weight={700}>
+            <Txt size={17} weight={700}>
               المسبحة والأذكار
             </Txt>
           </View>
@@ -317,26 +317,26 @@ export default function StatsScreen() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               تسبيحات اليوم
             </Txt>
-            <Txt size={22} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
               {todayTasbeeh.toLocaleString('en-US')}
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               الأوراد المكتملة
             </Txt>
-            <Txt size={22} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
               {totalAdhkarTapped.toLocaleString('en-US')}
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               إجمالي التسبيح
             </Txt>
-            <Txt size={22} weight={700} color={t.ink} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.ink} ltr style={{ alignSelf: 'flex-start' }}>
               {totalTasbeeh.toLocaleString('en-US')}
             </Txt>
           </View>
@@ -350,7 +350,7 @@ export default function StatsScreen() {
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={ICON.tabAcademy} size={20} color={t.primary} sw={2} />
             </View>
-            <Txt size={18} weight={700}>
+            <Txt size={17} weight={700}>
               الأكاديمية وطلب العلم
             </Txt>
           </View>
@@ -363,18 +363,18 @@ export default function StatsScreen() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               الدروس المجتازة
             </Txt>
-            <Txt size={22} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.primary} ltr style={{ alignSelf: 'flex-start' }}>
               {passedLessonsCount} درسًا
             </Txt>
           </View>
           <View style={{ flex: 1, backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-            <Txt size={12} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               المفاهيم المضاءة
             </Txt>
-            <Txt size={22} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={20} weight={700} color={t.goldInk} ltr style={{ alignSelf: 'flex-start' }}>
               {academyMap.lit} من {academyMap.total}
             </Txt>
           </View>

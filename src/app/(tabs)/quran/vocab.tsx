@@ -13,7 +13,7 @@ import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Column, Lead, Title, useTopPad } from '@/components/layout/Screen';
 import { type QuranVocabItem } from '@/data/content';
-import { DEFAULT_VOCAB } from '@/data/defaults';
+import { DEFAULT_VOCAB } from '@/data/defaultVocab';
 import { ICON } from '@/data/structural';
 import { shareCard } from '@/services/share';
 import { useContent } from '@/state/content-store';

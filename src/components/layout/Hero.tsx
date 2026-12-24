@@ -9,7 +9,7 @@ import { CornerDiamond, Lattice } from './Ornament';
 /** Green hero card (continue card, profile card, prayer hero…) with corner diamond + lattice. */
 export const Hero = memo(function Hero({
   children,
-  radius = 24,
+  radius = 20,
   pad = 18,
   gap = 12,
   diamond = { size: 120, left: -30, top: -30 },

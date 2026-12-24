@@ -17,7 +17,7 @@ import { useTheme } from '@/theme/theme';
 import { useAppUpdater } from './useAppUpdater';
 
 export function UpdateModal() {
-  const { t, pc, gc, r, dark } = useTheme();
+  const { t, pc, gc, r } = useTheme();
   const modalVisible = useAppUpdater((s) => s.modalVisible);
   const updateData = useAppUpdater((s) => s.updateData);
   const isDownloading = useAppUpdater((s) => s.isDownloading);
@@ -66,8 +66,6 @@ export function UpdateModal() {
             width: '100%',
             maxWidth: 420,
             maxHeight: '85%',
-            borderWidth: 2,
-            borderColor: gc,
             overflow: 'hidden',
           }}>
           {/* Header */}
@@ -75,27 +73,13 @@ export function UpdateModal() {
             style={{
               paddingVertical: 18,
               paddingHorizontal: 20,
-              backgroundColor: dark ? '#0E261F' : '#EAF7F0',
+              backgroundColor: t.soft,
               borderBottomWidth: 1,
-              borderBottomColor: dark ? '#183D32' : '#D1E6DD',
+              borderBottomColor: t.line,
               alignItems: 'center',
               gap: 8,
             }}>
-            <View
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: t.goldSoft,
-                borderWidth: 1.5,
-                borderColor: gc,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <Icon d={ICON.sparkle} size={26} color={t.goldInk} sw={2} />
-            </View>
-
-            <Txt font="display" size={22} weight={700} color={t.ink} align="center">
+            <Txt font="display" size={24} weight={700} color={t.ink} align="center">
               تحديث جديد متاح لتطبيق «بصيرة»
             </Txt>
 
@@ -107,7 +91,7 @@ export function UpdateModal() {
                   paddingVertical: 3,
                   borderRadius: 12,
                 }}>
-                <Txt size={12} color={t.muted} ltr>
+                <Txt size={13} color={t.muted} ltr>
                   {`الحالي: v${CURRENT_APP_VERSION}`}
                 </Txt>
               </View>
@@ -123,14 +107,14 @@ export function UpdateModal() {
                   borderWidth: 1,
                   borderColor: gc,
                 }}>
-                <Txt size={12} weight={700} color={t.goldInk} ltr>
+                <Txt size={13} weight={700} color={t.goldInk} ltr>
                   {`الجديد: v${updateData.latestVersion}`}
                 </Txt>
               </View>
             </View>
 
             {assetMb && (
-              <Txt size={12} color={t.muted} ltr>
+              <Txt size={13} color={t.muted} ltr>
                 {`حجم ملف الـ APK على GitHub: ${assetMb} MB`}
               </Txt>
             )}
@@ -138,13 +122,13 @@ export function UpdateModal() {
             {updateData.isMandatory && (
               <View
                 style={{
-                  backgroundColor: '#FEE2E2',
+                  backgroundColor: t.errBg,
                   paddingHorizontal: 12,
                   paddingVertical: 2,
                   borderRadius: 8,
                   marginTop: 2,
                 }}>
-                <Txt size={11} weight={700} color="#DC2626">
+                <Txt size={13} weight={700} color={t.errInk}>
                   تحديث إلزامي هام لمتابعة الاستخدام
                 </Txt>
               </View>
@@ -175,7 +159,7 @@ export function UpdateModal() {
             {isDownloading && (
               <View
                 style={{
-                  backgroundColor: dark ? '#0C1E18' : '#F0F9F5',
+                  backgroundColor: t.soft,
                   borderRadius: r(14),
                   padding: 14,
                   borderWidth: 1.5,
@@ -186,7 +170,7 @@ export function UpdateModal() {
                   <Txt size={13} weight={700} color={t.goldInk}>
                     جارٍ تنزيل حزمة التحديث في الخلفية...
                   </Txt>
-                  <Txt size={14} weight={700} color={t.primary} ltr>
+                  <Txt size={15} weight={700} color={t.primary} ltr>
                     {`${pct}%`}
                   </Txt>
                 </View>
@@ -194,10 +178,10 @@ export function UpdateModal() {
                 <ProgressBar value={pct} />
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Txt size={11} color={t.muted} ltr>
+                  <Txt size={13} color={t.muted} ltr>
                     {totalMb ? `${downloadedMb} MB / ${totalMb} MB` : `${downloadedMb} MB`}
                   </Txt>
-                  <Txt size={11} color={t.muted}>
+                  <Txt size={13} color={t.muted}>
                     يستمر التنزيل عند الخروج من التطبيق
                   </Txt>
                 </View>
@@ -208,7 +192,7 @@ export function UpdateModal() {
             {downloadReady && !isDownloading && (
               <View
                 style={{
-                  backgroundColor: needsInstallPermission ? t.goldSoft : dark ? '#0C1E18' : '#ECFDF5',
+                  backgroundColor: needsInstallPermission ? t.goldSoft : t.soft,
                   borderRadius: r(14),
                   padding: 12,
                   borderWidth: 1.5,
@@ -220,7 +204,7 @@ export function UpdateModal() {
                     ? 'التحديث جاهز — يلزم السماح بالتثبيت مرة واحدة ✓'
                     : 'اكتمل تنزيل حزمة التحديث وجاهز للتثبيت ✓'}
                 </Txt>
-                <Txt size={12} color={t.body} lh={1.65}>
+                <Txt size={13} color={t.body} lh={1.65}>
                   {needsInstallPermission
                     ? 'اضغط «تفعيل إذن التثبيت» أدناه وفعّل «السماح بتثبيت التطبيقات من هذا المصدر» لتطبيق بصيرة، ثم ارجع لإتمام التثبيت تلقائياً.'
                     : 'اضغط «تثبيت التحديث الآن» لإكمال الترقية بأمان.'}
@@ -238,7 +222,7 @@ export function UpdateModal() {
                   borderWidth: 1,
                   borderColor: t.line,
                 }}>
-                <Txt size={11.5} color={t.muted} lh={1.65}>
+                <Txt size={13} color={t.muted} lh={1.65}>
                   ملاحظة: يستمر تنزيل التحديث في شريط إشعارات أندرويد حتى عند إخفاء النافذة أو الخروج من التطبيق. قد يطلب النظام تفعيل إذن «تثبيت التطبيقات من هذا المصدر» مرة واحدة قبل التثبيت.
                 </Txt>
               </View>
@@ -269,7 +253,7 @@ export function UpdateModal() {
                 }}>
                 <Icon d={ICON.shield} size={18} color="#FFFFFF" sw={2.2} />
                 <Txt size={15} weight={700} color="#FFFFFF">
-                  تفعيل إذن التثبيت من الإعدادات ⚙️
+                  تفعيل إذن التثبيت من الإعدادات
                 </Txt>
               </Press>
             ) : downloadReady && !isDownloading ? (
@@ -287,7 +271,7 @@ export function UpdateModal() {
                 }}>
                 <Icon d={ICON.check} size={18} color="#FFFFFF" sw={2.2} />
                 <Txt size={15} weight={700} color="#FFFFFF">
-                  تثبيت التحديث الآن 📲
+                  تثبيت التحديث الآن
                 </Txt>
               </Press>
             ) : (
@@ -306,7 +290,7 @@ export function UpdateModal() {
                 }}>
                 <Icon d={ICON.download} size={18} color={isDownloading ? t.muted : '#FFFFFF'} sw={2.2} />
                 <Txt size={15} weight={700} color={isDownloading ? t.muted : '#FFFFFF'}>
-                  {isDownloading ? `جارٍ التنزيل (${pct}%)…` : 'تنزيل وتثبيت التحديث الآن ⬇️'}
+                  {isDownloading ? `جارٍ التنزيل (${pct}%)…` : 'تنزيل وتثبيت التحديث الآن'}
                 </Txt>
               </Press>
             )}
@@ -329,7 +313,7 @@ export function UpdateModal() {
                         justifyContent: 'center',
                       }}>
                       <Txt size={13} weight={600} color={t.primary}>
-                        متابعة في الخلفية 📥
+                        متابعة في الخلفية
                       </Txt>
                     </Press>
                   )}
@@ -344,8 +328,8 @@ export function UpdateModal() {
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}>
-                    <Txt size={13} color="#DC2626" weight={600}>
-                      إلغاء التنزيل ✕
+                    <Txt size={13} color={t.errInk} weight={600}>
+                      إلغاء التنزيل
                     </Txt>
                   </Press>
                 </>
@@ -365,7 +349,7 @@ export function UpdateModal() {
                       justifyContent: 'center',
                     }}>
                     <Txt size={13} weight={600} color={t.primary}>
-                      التحميل عبر المتصفح 🌐
+                      التحميل عبر المتصفح
                     </Txt>
                   </Press>
 
@@ -382,7 +366,7 @@ export function UpdateModal() {
                         justifyContent: 'center',
                       }}>
                       <Txt size={13} color={t.muted}>
-                        تذكيري لاحقاً ✕
+                        تذكيري لاحقاً
                       </Txt>
                     </Press>
                   )}

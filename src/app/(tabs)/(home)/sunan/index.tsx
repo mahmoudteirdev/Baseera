@@ -21,7 +21,7 @@ import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
 
 export default function SunanScreen() {
-  const { t, pc, gc, r, dark } = useTheme();
+  const { t, pc, gc, r } = useTheme();
   const { isWebWide, colW } = useLayout();
   const numCols = isWebWide ? 2 : 1;
   const top = useTopPad();
@@ -46,7 +46,7 @@ export default function SunanScreen() {
       <RoundBackHeader
         title="السنن النبوية"
         href="/more"
-        size={28}
+        size={30}
         right={
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={ICON.sunan} size={24} color={t.goldInk} sw={2} />
@@ -71,7 +71,7 @@ export default function SunanScreen() {
       <Card variant="app" radius={20} pad={16} style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ gap: 2 }}>
-            <Txt size={14} weight={600} color={t.goldInk}>
+            <Txt size={15} weight={600} color={t.goldInk}>
               مؤشر السنن الرواتب اليوم
             </Txt>
             <Txt size={20} weight={700} color={t.primary}>
@@ -79,7 +79,7 @@ export default function SunanScreen() {
             </Txt>
           </View>
           <View style={{ backgroundColor: pctRawatib === 100 ? pc : t.soft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: r(10) }}>
-            <Txt size={14} weight={700} color={pctRawatib === 100 ? '#FFFFFF' : t.primary}>
+            <Txt size={15} weight={700} color={pctRawatib === 100 ? '#FFFFFF' : t.primary}>
               {pctRawatib === 100 ? 'بيت في الجنة ✓' : `${pctRawatib}%`}
             </Txt>
           </View>
@@ -190,13 +190,13 @@ export default function SunanScreen() {
                     </Txt>
                     {item.time ? (
                       <View style={{ backgroundColor: t.soft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: r(6) }}>
-                        <Txt size={11} color={t.muted}>
+                        <Txt size={13} color={t.muted}>
                           {item.time}
                         </Txt>
                       </View>
                     ) : null}
                   </View>
-                  <Txt size={14} color={t.body} lh={1.7}>
+                  <Txt size={15} color={t.body} lh={1.7}>
                     {item.desc}
                   </Txt>
                 </View>
@@ -218,7 +218,7 @@ export default function SunanScreen() {
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>
-                  <Txt size={18} color={done ? (dark ? '#0E2A25' : '#FFFFFF') : t.primary}>
+                  <Txt size={17} color={done ? '#FFFFFF' : t.primary}>
                     ✓
                   </Txt>
                 </Press>
@@ -229,7 +229,7 @@ export default function SunanScreen() {
                 <Txt font="display" size={15} color={t.goldInk} lh={1.8}>
                   {item.hadith}
                 </Txt>
-                <Txt size={12} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
+                <Txt size={13} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
                   {item.ref}
                 </Txt>
               </View>

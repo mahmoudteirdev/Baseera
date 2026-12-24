@@ -311,7 +311,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 disabled={dlBusy}
                 label={volDownloaded ? 'إزالة تنزيل المجلد' : 'تنزيل المجلد'}
                 style={{ ...smallBtn, width: undefined, paddingHorizontal: 10 }}>
-                <Txt size={12} weight={600} color={volDownloaded ? pc : t.primary}>
+                <Txt size={13} weight={600} color={t.primary}>
                   {dlBusy ? '...' : volDownloaded ? 'منزّل ✓' : 'تنزيل'}
                 </Txt>
               </Press>
@@ -321,7 +321,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 onPress={() => setVolModalOpen(true)}
                 label="اختيار المجلد"
                 style={{ ...smallBtn, width: undefined, paddingHorizontal: 12, backgroundColor: t.soft }}>
-                <Txt size={13} weight={700} color={pc}>
+                <Txt size={13} weight={700} color={t.primary}>
                   مجلد {activeVol} من {index?.totalVolumes || 20} ▾
                 </Txt>
               </Press>
@@ -363,10 +363,10 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
 
           {/* Title & Volume summary */}
           <View style={{ gap: 2 }}>
-            <Txt font="display" size={22} weight={700} accessibilityRole="header" numberOfLines={1}>
+            <Txt font="display" size={24} weight={700} accessibilityRole="header" numberOfLines={1}>
               {item.title}
             </Txt>
-            <Txt size={12} color={t.muted} numberOfLines={1}>
+            <Txt size={13} color={t.muted} numberOfLines={1}>
               {volTitle}
             </Txt>
           </View>
@@ -387,12 +387,12 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               borderColor: t.line,
             }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-              <Icon d={ICON.book} size={16} color={pc} />
+              <Icon d={ICON.book} size={16} color={t.primary} />
               <Txt size={13} weight={600} color={t.ink} numberOfLines={1} style={{ flex: 1 }}>
                 {currentChapter ? currentChapter.title : 'اختر الباب...'}
               </Txt>
             </View>
-            <Txt size={12} color={pc} weight={700}>
+            <Txt size={13} color={t.primary} weight={700}>
               فهرس الأبواب ({activeChapterIdx + 1}/{totalChaptersInVol}) ▾
             </Txt>
           </Press>
@@ -425,7 +425,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               )}
               {!!q.trim() && (
                 <View style={{ paddingHorizontal: 8, backgroundColor: totalHits > 0 ? t.goldSoft : t.soft, borderRadius: 6, marginLeft: 6 }}>
-                  <Txt size={11} weight={700} color={totalHits > 0 ? t.goldInk : t.muted}>
+                  <Txt size={13} weight={700} color={totalHits > 0 ? t.goldInk : t.muted}>
                     {totalHits} نتيجة
                   </Txt>
                 </View>
@@ -439,7 +439,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           {/* Highlight selection bar */}
           {selectedCount > 0 && (
             <View style={{ backgroundColor: t.goldSoft, paddingVertical: 10, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Txt size={14} weight={600} color={t.goldInk} style={{ flex: 1 }}>
+              <Txt size={15} weight={600} color={t.goldInk} style={{ flex: 1 }}>
                 {selectedCount} فقرة محددة
               </Txt>
               <Press onPress={sendHighlightsToNotes} label="حفظ في الفوائد" style={{ height: 38, paddingHorizontal: 14, borderRadius: 10, backgroundColor: t.btn, justifyContent: 'center' }}>
@@ -462,10 +462,10 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
             </Button>
 
             <View style={{ alignItems: 'center', minWidth: 90 }}>
-              <Txt size={11} color={t.muted}>
+              <Txt size={13} color={t.muted}>
                 باب {activeChapterIdx + 1} من {totalChaptersInVol}
               </Txt>
-              <Txt size={11} weight={700} color={pc}>
+              <Txt size={13} weight={700} color={t.primary}>
                 ص {currentChapter?.page ?? 1}
               </Txt>
             </View>
@@ -486,7 +486,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
       {volLoading ? (
         <View style={{ paddingVertical: 60, alignItems: 'center', gap: 14 }}>
           <ActivityIndicator size="large" color={pc} />
-          <Txt size={14} color={t.muted}>
+          <Txt size={15} color={t.muted}>
             جارٍ استدعاء نصوص المجلد {activeVol}...
           </Txt>
         </View>
@@ -496,7 +496,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           style={{ gap: 14, paddingBottom: 24 }}>
           {/* Chapter Heading Banner */}
           <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: r(14), backgroundColor: t.soft, borderStartWidth: 4, borderStartColor: pc, gap: 4 }}>
-            <Txt size={11} color={pc} weight={700}>
+            <Txt size={13} color={t.primary} weight={700}>
               المجلد {activeVol} · صفحة {currentChapter?.page ?? 1}
             </Txt>
             <Txt font="display" size={BOOK_FS[bookFs] + 4} weight={700} color={t.ink} lh={1.45}>
@@ -520,7 +520,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                     borderStartWidth: 3.5,
                     borderStartColor: t.goldInk,
                   }}>
-                  <Txt font="display" size={BOOK_FS[bookFs] + 2} weight={700} color={pc} lh={1.5}>
+                  <Txt font="display" size={BOOK_FS[bookFs] + 2} weight={700} color={t.primary} lh={1.5}>
                     {p.text}
                   </Txt>
                 </View>
@@ -591,7 +591,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 <Txt size={17} weight={700}>
                   فهرس أجزاء ومجلدات {item.title} ({index?.totalVolumes || 0} مجلداً)
                 </Txt>
-                <Txt size={12} color={t.muted}>
+                <Txt size={13} color={t.muted}>
                   {index?.edition || item.source || 'النسخة المحققة المعتمدة'} · {index?.totalPages || item.pages || 0} صفحة كاملة
                 </Txt>
               </View>
@@ -621,16 +621,16 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                       gap: 4,
                     }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Txt size={14} weight={700} color={isCurrent ? pc : t.ink} style={{ flex: 1 }}>
+                      <Txt size={15} weight={700} color={isCurrent ? pc : t.ink} style={{ flex: 1 }}>
                         {cleanBookTitle(v.title) || v.title}
                       </Txt>
                       <View style={{ backgroundColor: isCurrent ? pc : t.line, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                        <Txt size={11} weight={700} color={isCurrent ? t.onPrimary : t.muted}>
+                        <Txt size={13} weight={700} color={isCurrent ? t.onPrimary : t.muted}>
                           {v.pageCount} صفحة
                         </Txt>
                       </View>
                     </View>
-                    <Txt size={11} color={t.muted}>
+                    <Txt size={13} color={t.muted}>
                       عدد الأبواب: {v.chaptersCount} باباً · الحجم: {v.sizeKb} KB
                     </Txt>
                   </Press>
@@ -651,7 +651,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                   <Txt size={17} weight={700}>
                     أبواب وفصول المجلد {activeVol}
                   </Txt>
-                  <Txt size={12} color={t.muted}>
+                  <Txt size={13} color={t.muted}>
                     إجمالي الأبواب الموضوعية: {totalChaptersInVol} باباً
                   </Txt>
                 </View>
@@ -706,7 +706,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                     }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                       <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: isCurrent ? pc : t.line, alignItems: 'center', justifyContent: 'center' }}>
-                        <Txt size={12} weight={700} color={isCurrent ? t.onPrimary : t.ink}>
+                        <Txt size={13} weight={700} color={isCurrent ? t.onPrimary : t.ink}>
                           {idx + 1}
                         </Txt>
                       </View>
@@ -714,7 +714,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                         {c.title}
                       </Txt>
                     </View>
-                    <Txt size={11} color={t.muted} weight={600}>
+                    <Txt size={13} color={t.muted} weight={600}>
                       ص {c.page}
                     </Txt>
                   </Press>

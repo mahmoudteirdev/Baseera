@@ -70,7 +70,7 @@ export default function NamesOfAllahScreen() {
       <RoundBackHeader
         title="أسماء الله الحسنى"
         href="/more"
-        size={28}
+        size={30}
         right={
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.goldSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={ICON.names} size={24} color={t.goldInk} sw={2} />
@@ -96,7 +96,7 @@ export default function NamesOfAllahScreen() {
         <Txt size={13} weight={700} color={t.goldInk}>
           منهج التوثيق عند السلف الصالح (توقيفية لا من الأفعال)
         </Txt>
-        <Txt size={12.5} lh={1.75} color={t.goldInk}>
+        <Txt size={13} lh={1.75} color={t.goldInk}>
           أسماء الله توقيفية غير محصورة في ٩٩ اسماً («أو استأثرت به في علم الغيب عندك» — أحمد). جُردت هذه القائمة من الأسماء المشتقة من الأفعال ومن السرد المُدرَج للوليد بن مسلم، واقتصرت على {NAMES_OF_ALLAH.length} اسماً ثابتاً بالقرآن الكريم وصحيح السنة.
         </Txt>
       </Card>
@@ -117,7 +117,8 @@ export default function NamesOfAllahScreen() {
               onPress={() => setSelectedSource(src.key)}
               label={src.label}
               style={{
-                flex: 1,
+                flexGrow: 1,
+                flexShrink: 1,
                 height: 38,
                 borderRadius: r(12),
                 backgroundColor: active ? pc : t.card,
@@ -127,7 +128,7 @@ export default function NamesOfAllahScreen() {
                 justifyContent: 'center',
                 paddingHorizontal: 6,
               }}>
-              <Txt size={12} weight={700} color={active ? '#FFFFFF' : t.ink} numberOfLines={1}>
+              <Txt size={13} weight={700} color={active ? '#FFFFFF' : t.ink} numberOfLines={1}>
                 {src.label}
               </Txt>
             </Press>
@@ -158,7 +159,7 @@ export default function NamesOfAllahScreen() {
         />
         {query ? (
           <Press onPress={() => setQuery('')} label="مسح البحث" style={{ padding: 4 }}>
-            <Txt size={14} color={t.muted}>
+            <Txt size={15} color={t.muted}>
               ✕
             </Txt>
           </Press>
@@ -192,7 +193,7 @@ export default function NamesOfAllahScreen() {
 
       {/* Results Count */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Txt size={14} color={t.muted}>
+        <Txt size={15} color={t.muted}>
           عرض {filteredNames.length} من أصل {NAMES_OF_ALLAH.length} اسمًا ثابتًا
         </Txt>
       </View>
@@ -254,7 +255,7 @@ export default function NamesOfAllahScreen() {
                     {item.name}
                   </Txt>
                   <View style={{ backgroundColor: getNameSource(item) === 'quran' ? t.soft : t.goldSoft, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 }}>
-                    <Txt size={10} weight={700} color={getNameSource(item) === 'quran' ? t.primary : t.goldInk}>
+                    <Txt size={13} weight={700} color={getNameSource(item) === 'quran' ? t.primary : t.goldInk}>
                       {getNameSource(item) === 'quran' ? 'القرآن' : 'السنة'}
                     </Txt>
                   </View>
@@ -267,18 +268,18 @@ export default function NamesOfAllahScreen() {
                   }}
                   label="تفضيل الاسم"
                   style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt size={18} color={isFav ? t.goldInk : t.muted}>
+                  <Txt size={17} color={isFav ? t.goldInk : t.muted}>
                     {isFav ? '★' : '☆'}
                   </Txt>
                 </Press>
               </View>
 
-              <Txt size={14} color={t.ink} lh={1.8} numberOfLines={2}>
+              <Txt size={15} color={t.ink} lh={1.8} numberOfLines={2}>
                 {item.meaning}
               </Txt>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 2 }}>
-                <Txt size={12} color={t.muted} numberOfLines={1} style={{ flex: 1 }}>
+                <Txt size={13} color={t.muted} numberOfLines={1} style={{ flex: 1 }}>
                   {item.proof}
                 </Txt>
                 <Txt size={13} weight={600} color={t.goldInk}>
@@ -319,12 +320,12 @@ export default function NamesOfAllahScreen() {
                         {selectedName.id}
                       </Txt>
                     </View>
-                    <Txt font="display" size={32} weight={700} color={t.primary}>
+                    <Txt font="display" size={30} weight={700} color={t.primary}>
                       {selectedName.name}
                     </Txt>
                   </View>
                   <Press onPress={() => setSelectedName(null)} label="إغلاق" style={{ padding: 6 }}>
-                    <Txt size={18} color={t.muted}>
+                    <Txt size={17} color={t.muted}>
                       ✕
                     </Txt>
                   </Press>
@@ -333,7 +334,7 @@ export default function NamesOfAllahScreen() {
                 <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 12 }}>
                   {/* Doctrinal & Linguistic Meaning */}
                   <View style={{ backgroundColor: t.bg, borderRadius: r(16), padding: 14, gap: 6, borderWidth: 1, borderColor: t.line }}>
-                    <Txt size={14} weight={700} color={t.primary}>
+                    <Txt size={15} weight={700} color={t.primary}>
                       المعنى اللغوي والبيان العقدي:
                     </Txt>
                     <Txt size={15} lh={1.9} color={t.ink}>
@@ -343,7 +344,7 @@ export default function NamesOfAllahScreen() {
 
                   {/* Scriptural Proof */}
                   <View style={{ backgroundColor: t.goldSoft, borderRadius: r(16), padding: 14, gap: 6 }}>
-                    <Txt size={14} weight={700} color={t.goldInk}>
+                    <Txt size={15} weight={700} color={t.goldInk}>
                       الدليل من الكتاب والسنة:
                     </Txt>
                     <Txt font="display" size={17} lh={1.8} color={t.goldInk}>
@@ -353,10 +354,10 @@ export default function NamesOfAllahScreen() {
 
                   {/* Practical Reflection & Devotional Action */}
                   <View style={{ backgroundColor: t.soft, borderRadius: r(16), padding: 14, gap: 6 }}>
-                    <Txt size={14} weight={700} color={t.primary}>
+                    <Txt size={15} weight={700} color={t.primary}>
                       أثر الإيمان بالاسم والتعبد به:
                     </Txt>
-                    <Txt size={14} lh={1.9} color={t.ink}>
+                    <Txt size={15} lh={1.9} color={t.ink}>
                       {selectedName.reflection}
                     </Txt>
                   </View>
@@ -377,7 +378,7 @@ export default function NamesOfAllahScreen() {
                     }}
                     label="المفضلة"
                     style={{ flex: 1, height: 44, borderRadius: r(14), backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Txt size={14} weight={600} color={t.primary}>
+                    <Txt size={15} weight={600} color={t.primary}>
                       {favNames.includes(selectedName.id) ? '★ في المفضلة' : '☆ أضف للمفضلة'}
                     </Txt>
                   </Press>

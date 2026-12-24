@@ -2,7 +2,7 @@
  * بصائر وملاحظات القرآن الكريم الملوَّنة — فوائد عقدية وتفسيرية وفقهية ومصطلحات محورية على الآيات.
  * تُدمج تلقائياً مع «بصائر التوحيد في القرآن» و«مفردات وغريب القرآن» إضافةً لنخبة من آيات التفاسير والأحكام.
  */
-import { DEFAULT_VOCAB } from './defaults';
+import { DEFAULT_VOCAB } from './defaultVocab';
 import { TAWHEED_VERSES } from './tawheedVersesData';
 
 export type QuranNoteKind = 'aqeedah' | 'tafsir' | 'fiqh' | 'term';

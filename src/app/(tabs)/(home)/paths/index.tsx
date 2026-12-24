@@ -7,7 +7,7 @@ import { Pill } from '@/components/core/parts';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Lead, Screen, Title } from '@/components/layout/Screen';
-import { DEFAULT_PATHS } from '@/data/defaults';
+import { DEFAULT_PATHS } from '@/data/defaultPaths';
 import { PATHS } from '@/data/structural';
 import { useContent } from '@/state/content-store';
 import { useApp } from '@/state/app-store';

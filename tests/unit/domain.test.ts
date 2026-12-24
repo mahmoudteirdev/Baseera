@@ -1,9 +1,10 @@
 import { lessonsFor } from '@/data/content';
 import { DEVELOPER_INFO, developerMailtoUrl } from '@/data/credits';
-import { DEFAULT_PATHS } from '@/data/defaults';
+import { DEFAULT_PATHS } from '@/data/defaultPaths';
 import { getNameSource, NAMES_OF_ALLAH } from '@/data/namesOfAllahData';
 import { getAllCuratedQuranNotes, getNotesForAyah, getQuranNoteTheme, getSurahAnnotatedAyahCount } from '@/data/quranNotesData';
-import { LESSON_CODES, MAP_NODES, PLAN_TEMPLATES, storySuffix, storyTitle } from '@/data/structural';
+import { DEFAULT_STAGE3_LESSONS } from '@/data/stage3Lessons';
+import { DEFAULT_STAGE3_CODES, LESSON_CODES, MAP_NODES, NAMES_OF_ALLAH_COUNT, PLAN_TEMPLATES, storySuffix, storyTitle } from '@/data/structural';
 import { mapMastery } from '@/features/academy/useAcademy';
 import { dayComplete, planStreak } from '@/features/plan/plan';
 import { doneOn, doneOver, fullDayStreak, LOG_PRAYERS } from '@/features/prayer/log';
@@ -688,6 +689,11 @@ describe('Salafi Names of Allah, thematic paths, and Quran notes', () => {
     expect(NAMES_OF_ALLAH.length).toBe(104);
     expect(NAMES_OF_ALLAH.every((n) => n.proof.length > 5 && (getNameSource(n) === 'quran' || getNameSource(n) === 'sunnah'))).toBe(true);
     expect(NAMES_OF_ALLAH.find((n) => n.name === 'العَلِيُّ')?.proof).toContain('البقرة: 255');
+  });
+
+  it('keeps the lightweight name count and stage 3 code list in step with the full data', () => {
+    expect(NAMES_OF_ALLAH_COUNT).toBe(NAMES_OF_ALLAH.length);
+    expect(DEFAULT_STAGE3_CODES).toEqual(DEFAULT_STAGE3_LESSONS.map((l) => l.code));
   });
 
   it('points all DEFAULT_PATHS steps to direct specialized screens with summaries', () => {

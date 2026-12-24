@@ -125,7 +125,7 @@ export function QuranDownloadSheet({
 
   const handleClose = () => {
     if (busy) {
-      flash('يستمر التنزيل في الخلفية عبر شريط الإشعارات 📥');
+      flash('يستمر التنزيل في الخلفية عبر شريط الإشعارات');
     }
     setCustomReciter(null);
     onClose();
@@ -187,11 +187,6 @@ export function QuranDownloadSheet({
                 {toArabicDigits(meta.ayahCount)} آية · جودة عالية · نحو {estimatedMb} MB
               </Txt>
             </View>
-            <View style={{ backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99 }}>
-              <Txt size={12} weight={700} color={t.goldInk}>
-                جودة عالية
-              </Txt>
-            </View>
           </View>
 
           {altTarget && onChangeTarget && !busy && (
@@ -207,7 +202,7 @@ export function QuranDownloadSheet({
             />
           )}
 
-          <Txt size={14} weight={700} color={t.ink}>
+          <Txt size={15} weight={700} color={t.ink}>
             اختر صوت الشيخ للتنزيل:
           </Txt>
 
@@ -254,14 +249,14 @@ export function QuranDownloadSheet({
                       {rec.name}
                     </Txt>
                     {fullyDone && (
-                      <Txt size={12} weight={600} color={t.goldInk}>
+                      <Txt size={13} weight={600} color={t.goldInk}>
                         {!exactDone && surahCov?.juzList.length
                           ? `منزّل بالكامل ضمن ${juzName(surahCov.juzList[0])} ✓`
                           : 'منزّل للاستماع بدون نت ✓'}
                       </Txt>
                     )}
                     {partialDone && surahCov && (
-                      <Txt size={12} weight={600} color={t.primary}>
+                      <Txt size={13} weight={600} color={t.primary}>
                         {`منزّل الآيات ${formatAyahRanges(surahCov.ranges)} (ضمن ${surahCov.juzList.map(juzName).join('، ')})`}
                       </Txt>
                     )}
@@ -273,11 +268,11 @@ export function QuranDownloadSheet({
                       style={{
                         paddingHorizontal: 10,
                         height: 32,
-                        borderRadius: r(10),
+                        borderRadius: r(8),
                         backgroundColor: t.errBg,
                         justifyContent: 'center',
                       }}>
-                      <Txt size={12} weight={700} color={t.errInk}>
+                      <Txt size={13} weight={700} color={t.errInk}>
                         حذف
                       </Txt>
                     </Press>
@@ -288,9 +283,9 @@ export function QuranDownloadSheet({
           </ScrollView>
 
           {busy && liveProgress ? (
-            <View style={{ gap: 10, backgroundColor: t.soft, borderRadius: r(16), padding: 14 }}>
+            <View style={{ gap: 10, backgroundColor: t.soft, borderRadius: r(14), padding: 14 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt size={14} weight={700} color={t.primary}>
+                <Txt size={15} weight={700} color={t.primary}>
                   {activeJob?.title ? `جارٍ تنزيل ${activeJob.title}...` : `جارٍ تنزيل ${meta.title}...`}
                 </Txt>
                 <Txt size={13} weight={600} color={t.muted}>
@@ -298,18 +293,18 @@ export function QuranDownloadSheet({
                 </Txt>
               </View>
               <ProgressBar value={liveProgress.total ? (liveProgress.done / liveProgress.total) * 100 : 0} height={7} />
-              <Txt size={11.5} color={t.muted} lh={1.6}>
+              <Txt size={13} color={t.muted} lh={1.6}>
                 يستمر التنزيل في الخلفية عبر شريط الإشعارات حتى عند الخروج من التطبيق أو إغلاق النافذة.
               </Txt>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Button variant="secondary" onPress={handleClose} style={{ flex: 1, borderColor: t.line }}>
                   <Txt size={13} weight={700} color={t.primary}>
-                    متابعة في الخلفية 📥
+                    متابعة في الخلفية
                   </Txt>
                 </Button>
                 <Button variant="secondary" onPress={cancelDownload} style={{ flex: 1, borderColor: gc }}>
-                  <Txt size={13} weight={700} color="#DC2626">
-                    إلغاء التنزيل ✕
+                  <Txt size={13} weight={700} color={t.errInk}>
+                    إلغاء التنزيل
                   </Txt>
                 </Button>
               </View>
@@ -340,7 +335,7 @@ export function QuranDownloadSheet({
                     flash(`تشغيل الجزء المنزّل بصوت ${reciterName(pickedReciter)}`);
                     onClose();
                   }}>
-                  <Txt size={14} weight={700} color={t.primary}>
+                  <Txt size={15} weight={700} color={t.primary}>
                     تشغيل المتاح أوفلاين ({formatAyahRanges(pickedPartialCov.ranges)})
                   </Txt>
                 </Button>

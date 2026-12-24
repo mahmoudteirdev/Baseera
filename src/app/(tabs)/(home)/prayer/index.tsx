@@ -2,9 +2,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { CheckMark } from '@/components/core/motion';
 import { IconTile } from '@/components/core/parts';
 import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Press } from '@/components/core/Press';
@@ -29,7 +31,7 @@ import { useTheme } from '@/theme/theme';
 import { dayKey } from '@/utils/date';
 
 export default function Prayer() {
-  const { t, pc, gc, r, dark } = useTheme();
+  const { t, pc, gc, r, reduceMotion } = useTheme();
   const router = useRouter();
   const pr = usePrayer();
   const ac = useAcademy();
@@ -74,10 +76,10 @@ export default function Prayer() {
       <BackLink label="الرئيسية" href="/" />
       <View style={{ gap: 4, paddingTop: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Txt font="display" size={32} weight={700} lh={1.4} style={{ paddingTop: 4 }} accessibilityRole="header">
+          <Txt font="display" size={30} weight={700} lh={1.4} style={{ paddingTop: 4 }} accessibilityRole="header">
             الصلاة والأذكار
           </Txt>
-          <Txt size={14} color={t.muted}>
+          <Txt size={15} color={t.muted}>
             {pr.hijriToday}
           </Txt>
         </View>
@@ -87,7 +89,7 @@ export default function Prayer() {
         <Card variant="app" radius={16} pad={0} style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconTile d={ICON.pin} size={38} iconSize={20} bg={t.soft} color={t.primary} radius={12} sw={1.9} />
           <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`الموقع: ${pr.loc.label ?? 'موقعي'}${pr.loc.country ? '، ' + pr.loc.country : ''}`}>
-            <Txt size={16} weight={700}>
+            <Txt size={15} weight={700}>
               {pr.loc.label ?? (pr.loc.source === 'gps' ? 'موقعي الحالي' : 'مدينة مختارة')}
               {pr.loc.country ? ` · ${pr.loc.country}` : ''}
             </Txt>
@@ -95,12 +97,12 @@ export default function Prayer() {
               {pr.loc.source === 'gps' ? 'من GPS' : 'مدينة مختارة'}
             </Txt>
             {/* Latin coordinates and zone on their own line, so the bidi algorithm cannot reorder them into the Arabic. */}
-            <Txt size={12} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
+            <Txt size={13} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
               {`${pr.loc.lat.toFixed(4)}, ${pr.loc.lon.toFixed(4)}${pr.tz ? '  ·  ' + pr.tz : ''}`}
             </Txt>
           </View>
           <Press onPress={() => setPick(true)} label="تغيير الموقع" style={{ minHeight: 40, paddingHorizontal: 6, justifyContent: 'center' }}>
-            <Txt size={14} weight={600} color={t.primary}>
+            <Txt size={15} weight={600} color={t.primary}>
               تغيير
             </Txt>
           </Press>
@@ -114,7 +116,7 @@ export default function Prayer() {
           <View style={{ gap: 12 }}>
             <Hero radius={24} pad={20} gap={8} diamond={{ size: 140, left: -40, top: -40, color: 'rgba(196,166,106,.5)' }} lattice={false}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt size={14} weight={600} color={gc}>
+                <Txt size={15} weight={600} color={gc}>
                   الصلاة القادمة
                 </Txt>
                 <View
@@ -142,7 +144,7 @@ export default function Prayer() {
               <Txt size={24} color="#FFFFFF" ltr={isLtrTime(pr.next.time)} style={{ alignSelf: 'flex-start' }}>
                 {pr.next.time}
               </Txt>
-              <Txt size={14} color="#CFE0DA">
+              <Txt size={15} color="#CFE0DA">
                 متبقٍ: {pr.next.countdown.arabic}
               </Txt>
 
@@ -175,22 +177,22 @@ export default function Prayer() {
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
               <Press onPress={locate} disabled={busy} label="تحديث الموقع" style={{ minHeight: 40, justifyContent: 'center' }}>
-                <Txt size={14} weight={600} color={t.primary}>
+                <Txt size={15} weight={600} color={t.primary}>
                   {busy ? 'جارٍ التحديد…' : 'تحديث موقعي'}
                 </Txt>
               </Press>
               <Press onPress={() => router.navigate('/prayer/log')} label="سجل الصلاة" style={{ minHeight: 40, justifyContent: 'center' }}>
-                <Txt size={14} weight={600} color={t.primary}>
+                <Txt size={15} weight={600} color={t.primary}>
                   سجل الصلاة
                 </Txt>
               </Press>
               <Press onPress={() => setPick(true)} label="اختيار مدينة" style={{ minHeight: 40, justifyContent: 'center' }}>
-                <Txt size={14} weight={600} color={t.primary}>
+                <Txt size={15} weight={600} color={t.primary}>
                   اختيار مدينة
                 </Txt>
               </Press>
               <Press onPress={() => router.navigate('/account/settings')} label="إعدادات الصلاة" style={{ minHeight: 40, justifyContent: 'center' }}>
-                <Txt size={14} weight={600} color={t.goldInk}>
+                <Txt size={15} weight={600} color={t.goldInk}>
                   طريقة الحساب
                 </Txt>
               </Press>
@@ -204,7 +206,7 @@ export default function Prayer() {
               const nx = p.name === pr.next!.name;
               return (
                 <Card key={p.name} variant="app" radius={16} pad={0} style={{ minHeight: 54, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Txt size={18} weight={nx ? 700 : 500} color={nx ? t.primary : t.ink} style={{ flex: 1 }}>
+                  <Txt size={17} weight={nx ? 700 : 500} color={nx ? t.primary : t.ink} style={{ flex: 1 }}>
                     {p.name}
                   </Txt>
                   <Txt size={17} color={t.body} ltr={isLtrTime(p.time)}>
@@ -219,10 +221,21 @@ export default function Prayer() {
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: on }}
                       label={`أديتها · ${p.name}`}
-                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? t.primary : t.soft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Txt size={18} color={on ? (dark ? '#0E2A25' : '#FFFFFF') : t.primary}>
-                        ✓
-                      </Txt>
+                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Animated.View
+                        style={{
+                          position: 'absolute',
+                          width: 44,
+                          height: 44,
+                          borderRadius: 22,
+                          backgroundColor: t.primary,
+                          opacity: on ? 1 : 0,
+                          transform: [{ scale: on ? 1 : 0.4 }],
+                          transitionProperty: reduceMotion ? 'none' : ['opacity', 'transform'],
+                          transitionDuration: reduceMotion ? 0 : 200,
+                        }}
+                      />
+                      <CheckMark on={on} size={20} color={t.onPrimary} offColor={t.primary} />
                     </Press>
                   )}
                 </Card>
@@ -269,7 +282,7 @@ export default function Prayer() {
               <Txt size={15} weight={700} color={t.ink}>
                 المؤذن: {activeMuadhin.name}
               </Txt>
-              <Txt size={12} color={t.muted}>
+              <Txt size={13} color={t.muted}>
                 يعمل دون اتصال بالإنترنت · {activeMuadhin.place}
               </Txt>
             </View>
@@ -325,7 +338,7 @@ export default function Prayer() {
         </View>
       </WebGrid>
 
-      <Txt size={19} weight={600} style={{ marginTop: 4 }} accessibilityRole="header">
+      <Txt size={20} weight={600} style={{ marginTop: 4 }} accessibilityRole="header">
         الأذكار
       </Txt>
       <WebGrid cols={3} tabletCols={2} gap={10}>
@@ -356,12 +369,12 @@ export default function Prayer() {
                   {a.name}
                 </Txt>
                 {isAfter && (
-                  <Txt size={12} color={t.primary}>
+                  <Txt size={13} color={t.primary}>
                     {`بعد صلاة ${afterWin.prayer} · يتجدد تلقائياً بعد كل صلاة`}
                   </Txt>
                 )}
               </View>
-              <Txt size={14} color={t.muted} ltr>
+              <Txt size={15} color={t.muted} ltr>
                 {list.length ? `${done}/${list.length}` : '—'}
               </Txt>
             </Card>

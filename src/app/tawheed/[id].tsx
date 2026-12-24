@@ -10,7 +10,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
-import { Icon } from '@/components/core/Icon';
 import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
@@ -99,7 +98,7 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
     return (
       <Screen bg={t.bg} scroll={false} noTopPad padH={0} header={<View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10 }}><RoundBackHeader title="بوابات التوحيد" href="/tawheed" /></View>}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <Txt size={16} color={t.muted}>
+          <Txt size={15} color={t.muted}>
             البوابة المطلوبة غير موجودة
           </Txt>
         </View>
@@ -143,18 +142,19 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
               onPress={() => setActiveTab(tab.key as TabType)}
               label={tab.label}
               style={{
-                flex: 1,
-                minWidth: 84,
+                flexGrow: 1,
+                flexShrink: 0,
+                minHeight: 44,
                 paddingHorizontal: 8,
                 paddingVertical: 8,
-                borderRadius: r(10),
-                backgroundColor: isSelected ? (dark ? 'rgba(197, 155, 39, 0.2)' : t.goldSoft) : 'transparent',
+                borderRadius: r(8),
+                backgroundColor: isSelected ? t.goldSoft : 'transparent',
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 1,
                 borderColor: isSelected ? gc : 'transparent',
               }}>
-              <Txt size={12} weight={isSelected ? 700 : 500} color={isSelected ? gc : t.muted}>
+              <Txt size={13} weight={isSelected ? 700 : 500} color={isSelected ? t.goldInk : t.muted}>
                 {tab.label}
               </Txt>
             </Press>
@@ -186,19 +186,16 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
               return (
                 <Card
                   pad={16}
-                  radius={18}
+                  radius={20}
                   style={{
-                    backgroundColor: dark ? '#132821' : '#F4F9F6',
-                    borderColor: 'rgba(46, 125, 90, 0.4)',
-                    borderWidth: 1,
+                    borderColor: t.primary,
                   }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <Icon d={ICON.star8} size={18} color={gc} />
-                    <Txt size={14} weight={700} color={t.ink}>
+                    <Txt size={15} weight={700} color={t.ink}>
                       الأصل العقدي المقرر
                     </Txt>
                   </View>
-                  <Txt size={14} color={t.ink} lh={1.8} selectable>
+                  <Txt size={15} color={t.ink} lh={1.8} selectable>
                     {gate.corePrinciple}
                   </Txt>
                   <NotebookSaveButton noteText={coreNote} itemLabel="الأصل العقدي" share style={{ marginTop: 10 }} />
@@ -209,11 +206,11 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
             {(() => {
               const summaryNote = `${gate.summary}\n\n— البيان والإيضاح (البوابة ${gate.number}: ${gate.title})`;
               return (
-                <Card pad={16} radius={18} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
-                  <Txt size={15} weight={700} color={gc} style={{ marginBottom: 6 }}>
+                <Card pad={16} radius={20} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
+                  <Txt size={15} weight={700} color={t.goldInk} style={{ marginBottom: 6 }}>
                     البيان والإيضاح
                   </Txt>
-                  <Txt size={14} color={t.ink} lh={1.8} selectable>
+                  <Txt size={15} color={t.ink} lh={1.8} selectable>
                     {gate.summary}
                   </Txt>
                   <NotebookSaveButton noteText={summaryNote} itemLabel="البيان" share style={{ marginTop: 10 }} />
@@ -223,15 +220,15 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
 
             {/* الآيات القرآنية المحكمة */}
             <View style={{ marginTop: 6, gap: 12 }}>
-              <Txt size={16} weight={700} color={t.ink}>
+              <Txt size={15} weight={700} color={t.ink}>
                 الآيات القرآنية المحكمة
               </Txt>
               {gate.verses.map((v, i) => {
                 const verseNote = `﴿${v.text}﴾\n\n— سورة ${v.surah} · آية ${v.ayah}\nالتفسير: ${v.tafsirSnippet}\n(البوابة ${gate.number}: ${gate.title})`;
                 return (
-                  <Card key={i} pad={16} radius={16} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
+                  <Card key={i} pad={16} radius={14} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                      <Txt size={12} weight={700} color={gc}>
+                      <Txt size={13} weight={700} color={t.goldInk}>
                         سورة {v.surah} · آية {v.ayah}
                       </Txt>
                     </View>
@@ -241,15 +238,9 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                     <View
                       style={{
                         marginTop: 4,
-                        padding: 12,
-                        borderRadius: r(12),
-                        backgroundColor: dark ? '#15241E' : '#F2F8F5',
-                        borderWidth: 1,
-                        borderColor: dark ? 'rgba(46, 125, 90, 0.3)' : 'rgba(46, 125, 90, 0.18)',
                       }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                        <Icon d={ICON.tafsir} size={14} color={gc} />
-                        <Txt size={12} weight={700} color={gc}>
+                        <Txt size={13} weight={700} color={t.goldInk}>
                           التفسير والبيان السلفي:
                         </Txt>
                       </View>
@@ -266,10 +257,8 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
             <Button
               size="lg"
               onPress={() => setActiveTab('sunnah')}
-              style={{ marginTop: 10, backgroundColor: gc }}>
-              <Txt size={16} weight={700} color="#182D29">
-                الانتقال إلى صحيح السنة والآثار ←
-              </Txt>
+              style={{ marginTop: 10 }}>
+              الانتقال إلى صحيح السنة والآثار
             </Button>
           </View>
         )}
@@ -279,22 +268,20 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
           <View style={{ gap: 16 }}>
             {/* الأحاديث النبوية */}
             <View style={{ gap: 12 }}>
-              <Txt size={16} weight={700} color={t.ink}>
+              <Txt size={15} weight={700} color={t.ink}>
                 صحيح السنة النبوية
               </Txt>
               {gate.hadiths.map((h, i) => {
                 const hadithNote = `«${h.text}»\n\n— ${h.narrator} · المصدر: ${h.source}\nالفقه والتوجيه: ${h.explanation}\n(البوابة ${gate.number}: ${gate.title})`;
                 return (
-                  <Card key={i} pad={16} radius={16} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
+                  <Card key={i} pad={16} radius={14} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-                      <Txt size={13} weight={700} color={gc} style={{ flexShrink: 1 }}>
+                      <Txt size={13} weight={700} color={t.goldInk} style={{ flexShrink: 1 }}>
                         {h.narrator}
                       </Txt>
-                      <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: dark ? '#18241F' : t.goldSoft }}>
-                        <Txt size={11} weight={600} color={gc} style={{ flexShrink: 0 }}>
+                      <Txt size={13} weight={600} color={t.goldInk} style={{ flexShrink: 0 }}>
                           {h.source}
                         </Txt>
-                      </View>
                     </View>
                     <Txt size={15} weight={600} color={t.ink} lh={1.85} selectable style={{ marginBottom: 10 }}>
                       «{h.text}»
@@ -302,15 +289,9 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                     <View
                       style={{
                         marginTop: 4,
-                        padding: 12,
-                        borderRadius: r(12),
-                        backgroundColor: dark ? '#18241F' : '#F6FAF8',
-                        borderWidth: 1,
-                        borderColor: t.line,
                       }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <Icon d={ICON.hadith} size={13} color={gc} />
-                        <Txt size={12} weight={700} color={gc}>
+                        <Txt size={13} weight={700} color={t.goldInk}>
                           الفقه والتوجيه العقدي:
                         </Txt>
                       </View>
@@ -326,24 +307,24 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
 
             {/* أقوال سلف الأمة وأئمة الهدى */}
             <View style={{ marginTop: 6, gap: 12 }}>
-              <Txt size={16} weight={700} color={t.ink}>
+              <Txt size={15} weight={700} color={t.ink}>
                 نقولات أئمة السلف والتحقيق
               </Txt>
               {gate.scholarlyQuotes.map((q, i) => {
                 const quoteNote = `«${q.quote}»\n\n— ${q.scholar} · المصدر: ${q.book}\nالسياق والتحقيق: ${q.context}\n(البوابة ${gate.number}: ${gate.title})`;
                 return (
-                  <Card key={i} pad={16} radius={16} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
+                  <Card key={i} pad={16} radius={14} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-                      <Txt size={14} weight={700} color={gc} style={{ flexShrink: 1 }}>
+                      <Txt size={15} weight={700} color={t.goldInk} style={{ flexShrink: 1 }}>
                         {q.scholar}
                       </Txt>
                       {q.era && (
-                        <Txt size={11} color={t.muted} style={{ flexShrink: 0 }}>
+                        <Txt size={13} color={t.muted} style={{ flexShrink: 0 }}>
                           {q.era}
                         </Txt>
                       )}
                     </View>
-                    <Txt size={12} color={t.muted} style={{ marginBottom: 10 }}>
+                    <Txt size={13} color={t.muted} style={{ marginBottom: 10 }}>
                       المصدر: {q.book}
                     </Txt>
                     <Txt size={15} color={t.ink} lh={1.85} selectable style={{ marginBottom: 10 }}>
@@ -352,14 +333,9 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                     <View
                       style={{
                         marginTop: 4,
-                        padding: 12,
-                        borderRadius: r(10),
-                        backgroundColor: dark ? '#18241F' : '#F6FAF8',
-                        borderWidth: 1,
-                        borderColor: t.line,
                       }}>
-                      <Txt size={12} color={t.muted} lh={1.6} selectable>
-                        <Txt size={12} weight={700} color={gc}>السياق والتحقيق: </Txt>
+                      <Txt size={13} color={t.muted} lh={1.6} selectable>
+                        <Txt size={13} weight={700} color={t.goldInk}>السياق والتحقيق: </Txt>
                         {q.context}
                       </Txt>
                     </View>
@@ -372,10 +348,8 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
             <Button
               size="lg"
               onPress={() => setActiveTab('shubuhat')}
-              style={{ marginTop: 10, backgroundColor: gc }}>
-              <Txt size={16} weight={700} color="#182D29">
-                الانتقال إلى رد الشبهات ←
-              </Txt>
+              style={{ marginTop: 10 }}>
+              الانتقال إلى رد الشبهات
             </Button>
           </View>
         )}
@@ -383,26 +357,24 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
         {/* ── تبويب 3: رد الشبهات ── */}
         {activeTab === 'shubuhat' && (
           <View style={{ gap: 16 }}>
-            <Txt size={16} weight={700} color={t.ink}>
+            <Txt size={15} weight={700} color={t.ink}>
               دحض الشبهات العصرية بالبراهين
             </Txt>
             {gate.shubuhat.map((s, i) => {
               const shubhaNote = `الشبهة: ${s.shubha}\n\nالبيان والتحرير: ${s.clarification}\nالدليل: ${s.evidence}\n(البوابة ${gate.number}: ${gate.title})`;
               return (
-                <Card key={i} pad={16} radius={18} style={{ gap: 10, backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
+                <Card key={i} pad={16} radius={20} style={{ gap: 10, backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
                   {/* الشبهة */}
                   <View
                     style={{
-                      backgroundColor: dark ? '#2A1818' : '#FDF0ED',
+                      backgroundColor: t.errBg,
                       padding: 12,
-                      borderRadius: r(12),
-                      borderWidth: 1,
-                      borderColor: 'rgba(217, 83, 79, 0.3)',
+                      borderRadius: r(14),
                     }}>
-                    <Txt size={12} weight={700} color="#D9534F" style={{ marginBottom: 4 }}>
+                    <Txt size={13} weight={700} color={t.errInk} style={{ marginBottom: 4 }}>
                       الشبهة المطروحة:
                     </Txt>
-                    <Txt size={13} color={dark ? '#FFB8B5' : '#8A201C'} lh={1.65} selectable>
+                    <Txt size={13} color={t.body} lh={1.65} selectable>
                       {s.shubha}
                     </Txt>
                   </View>
@@ -410,13 +382,11 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                   {/* الرد والتحرير */}
                   <View
                     style={{
-                      backgroundColor: dark ? '#132821' : '#F2F8F5',
+                      backgroundColor: t.soft,
                       padding: 12,
-                      borderRadius: r(12),
-                      borderWidth: 1,
-                      borderColor: 'rgba(46, 125, 90, 0.3)',
+                      borderRadius: r(14),
                     }}>
-                    <Txt size={12} weight={700} color={t.primary} style={{ marginBottom: 4 }}>
+                    <Txt size={13} weight={700} color={t.primary} style={{ marginBottom: 4 }}>
                       البيان والتحرير الموثق:
                     </Txt>
                     <Txt size={13} color={t.ink} lh={1.7} selectable>
@@ -426,8 +396,7 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
 
                   {/* الدليل المعتمد */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                    <Icon d={ICON.star8} size={14} color={gc} />
-                    <Txt size={12} weight={600} color={gc} selectable style={{ flex: 1 }}>
+                    <Txt size={13} weight={600} color={t.goldInk} selectable style={{ flex: 1 }}>
                       الدليل: {s.evidence}
                     </Txt>
                   </View>
@@ -439,10 +408,8 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
             <Button
               size="lg"
               onPress={() => setActiveTab('quiz')}
-              style={{ marginTop: 10, backgroundColor: gc }}>
-              <Txt size={16} weight={700} color="#182D29">
-                دخول تثبيت المعرفة وفك القفل ←
-              </Txt>
+              style={{ marginTop: 10 }}>
+              دخول تثبيت المعرفة وفك القفل
             </Button>
           </View>
         )}
@@ -452,15 +419,12 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
           <View style={{ gap: 18 }}>
             <Card
               pad={16}
-              radius={18}
+              radius={20}
               style={{
-                backgroundColor: dark ? '#18241F' : '#F6FAF8',
-                borderColor: gc,
-                borderWidth: 1,
+                backgroundColor: t.soft,
               }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <Icon d={ICON.star8} size={20} color={gc} />
-                <Txt size={16} weight={700} color={t.ink}>
+                <Txt size={15} weight={700} color={t.ink}>
                   تثبيت المعرفة وبراهين النجاة
                 </Txt>
               </View>
@@ -475,7 +439,7 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
               const isCorrect = selectedOpt === q.correctIndex;
 
               return (
-                <Card key={q.id} pad={16} radius={18} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
+                <Card key={q.id} pad={16} radius={20} style={{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12, width: '100%' }}>
                     <View
                       style={{
@@ -487,7 +451,7 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                         justifyContent: 'center',
                         flexShrink: 0,
                       }}>
-                      <Txt size={12} weight={700} color={gc}>
+                      <Txt size={13} weight={700} color={t.goldInk}>
                         سؤال {qIndex + 1} / {gate.quiz.length}
                       </Txt>
                     </View>
@@ -500,24 +464,24 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                   <View style={{ gap: 8 }}>
                     {q.options.map((opt, optIndex) => {
                       const isChosen = selectedOpt === optIndex;
-                      let optBg = dark ? '#222B27' : '#F8F9FA';
+                      let optBg = t.bg;
                       let optBorder = t.line;
                       let optColor = t.ink;
 
                       if (isQuizSubmitted) {
                         if (optIndex === q.correctIndex) {
-                          optBg = dark ? '#132821' : '#E8F5E9';
+                          optBg = t.soft;
                           optBorder = t.primary;
                           optColor = t.primary;
                         } else if (isChosen && !isCorrect) {
-                          optBg = dark ? '#2A1818' : '#FFEBEE';
-                          optBorder = '#D9534F';
-                          optColor = '#D9534F';
+                          optBg = t.errBg;
+                          optBorder = t.errInk;
+                          optColor = t.errInk;
                         }
                       } else if (isChosen) {
-                        optBg = dark ? 'rgba(197, 155, 39, 0.2)' : t.goldSoft;
+                        optBg = t.goldSoft;
                         optBorder = gc;
-                        optColor = gc;
+                        optColor = t.goldInk;
                       }
 
                       return (
@@ -528,12 +492,12 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                           label={opt}
                           style={{
                             padding: 12,
-                            borderRadius: r(12),
+                            borderRadius: r(14),
                             backgroundColor: optBg,
                             borderWidth: 1,
                             borderColor: optBorder,
                           }}>
-                          <Txt size={14} weight={isChosen ? 700 : 500} color={optColor} lh={1.4}>
+                          <Txt size={15} weight={isChosen ? 700 : 500} color={optColor} lh={1.4}>
                             {opt}
                           </Txt>
                         </Press>
@@ -547,21 +511,15 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                       style={{
                         marginTop: 12,
                         padding: 10,
-                        borderRadius: r(10),
-                        backgroundColor: isCorrect
-                          ? dark
-                            ? '#132821'
-                            : '#E8F5E9'
-                          : dark
-                            ? '#2A1818'
-                            : '#FFEBEE',
+                        borderRadius: r(8),
+                        backgroundColor: isCorrect ? t.soft : t.errBg,
                         borderWidth: 1,
-                        borderColor: isCorrect ? t.primary : '#D9534F',
+                        borderColor: isCorrect ? t.primary : t.errInk,
                       }}>
-                      <Txt size={12} weight={700} color={isCorrect ? t.primary : '#D9534F'} style={{ marginBottom: 2 }}>
+                      <Txt size={13} weight={700} color={isCorrect ? t.primary : t.errInk} style={{ marginBottom: 2 }}>
                         {isCorrect ? 'إجابة صحيحة ✓' : 'إجابة غير دقيقة ✗'}
                       </Txt>
-                      <Txt size={12} color={t.ink} lh={1.5}>
+                      <Txt size={13} color={t.ink} lh={1.5}>
                         {q.explanation}
                       </Txt>
                     </View>
@@ -576,26 +534,24 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                 size="xl"
                 disabled={!allQuestionsAnswered}
                 onPress={handleFinishQuiz}
-                style={{ marginTop: 8, backgroundColor: allQuestionsAnswered ? gc : t.line }}>
-                <Txt size={17} weight={700} color={allQuestionsAnswered ? '#182D29' : t.muted}>
-                  {allQuestionsAnswered ? 'اعتماد الإجابات وتقييم الإتقان' : 'يرجى الإجابة عن جميع الأسئلة'}
-                </Txt>
+                style={{ marginTop: 8 }}>
+                {allQuestionsAnswered ? 'اعتماد الإجابات وتقييم الإتقان' : 'يرجى الإجابة عن جميع الأسئلة'}
               </Button>
             ) : (
               <View style={{ gap: 12, marginTop: 8 }}>
                 <Card
                   pad={16}
-                  radius={16}
+                  radius={14}
                   style={{
                     alignItems: 'center',
-                    backgroundColor: quizScore >= 70 ? (dark ? '#132821' : '#E8F5E9') : dark ? '#2A1818' : '#FFEBEE',
-                    borderColor: quizScore >= 70 ? t.primary : '#D9534F',
+                    backgroundColor: quizScore >= 70 ? t.soft : t.errBg,
+                    borderColor: quizScore >= 70 ? t.primary : t.errInk,
                     borderWidth: 1,
                   }}>
-                  <Txt size={20} weight={700} color={quizScore >= 70 ? t.primary : '#D9534F'}>
+                  <Txt size={20} weight={700} color={quizScore >= 70 ? t.primary : t.errInk}>
                     النتيجة: {quizScore}% ({gate.quiz.filter((q) => selectedAnswers[q.id] === q.correctIndex).length} من {gate.quiz.length})
                   </Txt>
-                  <Txt size={14} color={t.ink} align="center" style={{ marginTop: 4 }}>
+                  <Txt size={15} color={t.ink} align="center" style={{ marginTop: 4 }}>
                     {quizScore >= 70
                       ? 'مبارك! أتقنت براهين هذه البوابة وفُك قفل البوابة التالية بنجاح.'
                       : 'لم تجتز النسبة المطلوبة (٧٠٪). يمكنك مراجعة الأدلة والآثار وإعادة المحاولة.'}
@@ -607,11 +563,8 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                     size="xl"
                     onPress={() => {
                       router.replace({ pathname: '/tawheed/[id]', params: { id: nextGate.id } });
-                    }}
-                    style={{ backgroundColor: gc }}>
-                    <Txt size={16} weight={700} color="#182D29">
-                      الانتقال للبوابة التالية ({nextGate.number}: {nextGate.title}) ←
-                    </Txt>
+                    }}>
+                    الانتقال للبوابة التالية ({nextGate.number}: {nextGate.title})
                   </Button>
                 )}
 
@@ -620,16 +573,13 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                     size="xl"
                     onPress={() => {
                       router.replace('/tawheed');
-                    }}
-                    style={{ backgroundColor: gc }}>
-                    <Txt size={16} weight={700} color="#182D29">
-                      عرض وسام التوحيد المكتمل وخريطة البوابات 🏆
-                    </Txt>
+                    }}>
+                    عرض وسام التوحيد المكتمل وخريطة البوابات
                   </Button>
                 )}
 
                 {quizScore < 70 && (
-                  <Button size="lg" tone="ivory" onPress={handleRetakeQuiz}>
+                  <Button size="lg" variant="secondary" onPress={handleRetakeQuiz}>
                     إعادة محاولة الاختبار
                   </Button>
                 )}

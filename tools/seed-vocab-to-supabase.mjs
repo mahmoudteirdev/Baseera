@@ -38,7 +38,7 @@ async function seed() {
     process.exit(1);
   }
 
-  const { DEFAULT_VOCAB } = await import('../src/data/defaults.ts');
+  const { DEFAULT_VOCAB } = await import('../src/data/defaultVocab.ts');
   console.log(`Connecting to Supabase at: ${url}`);
   console.log(`Found ${DEFAULT_VOCAB.length} vocabulary items to seed.`);
 

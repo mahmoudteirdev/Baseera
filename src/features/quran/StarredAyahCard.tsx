@@ -52,7 +52,7 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
   return (
     <Card
       variant="app"
-      radius={18}
+      radius={20}
       pad={14}
       style={{
         gap: 10,
@@ -62,13 +62,13 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
       {/* Header: Surah · Ayah + Page/Juz + Unstar */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, flexWrap: 'wrap' }}>
-          <Txt size={17} color={gc}>
+          <Txt size={17} color={t.goldInk}>
             ★
           </Txt>
-          <Txt font="display" size={18} weight={700} color={t.ink}>
+          <Txt font="display" size={20} weight={700} color={t.ink}>
             سورة {sMeta.name} · الآية {toArabicDigits(ayahNum)}
           </Txt>
-          <Pill label={`${juzName(juz)} · ص ${toArabicDigits(page)}`} bg={t.soft} fg={t.primary} size={11} />
+          <Pill label={`${juzName(juz)} · ص ${toArabicDigits(page)}`} bg={t.soft} fg={t.primary} size={13} />
         </View>
 
         <Press
@@ -87,7 +87,7 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
             borderColor: gc,
             justifyContent: 'center',
           }}>
-          <Txt size={11.5} weight={700} color={t.goldInk}>
+          <Txt size={13} weight={700} color={t.goldInk}>
             ★ إزالة
           </Txt>
         </Press>
@@ -103,7 +103,7 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
             ﴿{ayahText}﴾
           </Txt>
         ) : (
-          <Txt size={13.5} color={t.muted}>
+          <Txt size={15} color={t.muted}>
             جارٍ تحميل نص الآية الكريمة...
           </Txt>
         )}
@@ -114,7 +114,7 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
           onPress={() => setExpanded((v) => !v)}
           label={expanded ? 'طي نص الآية' : 'عرض الآية كاملة'}
           style={{ alignSelf: 'flex-start' }}>
-          <Txt size={12.5} weight={700} color={t.primary}>
+          <Txt size={13} weight={700} color={t.primary}>
             {expanded ? 'عرض أقل ▲' : 'عرض الآية كاملة ▾'}
           </Txt>
         </Press>
@@ -125,15 +125,13 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
         <View
           style={{
             backgroundColor: noteTheme?.bg ?? t.soft,
-            borderRadius: r(12),
+            borderRadius: r(14),
             paddingHorizontal: 11,
             paddingVertical: 8,
-            borderRightWidth: 3,
-            borderRightColor: noteTheme?.accent ?? t.primary,
             gap: 2,
           }}>
-          <Txt size={11} weight={700} color={noteTheme?.accent ?? t.primary}>
-            {userNote?.text ? '✎ ملاحظتي على الآية:' : `💡 ${curated?.title ?? 'فائدة علمية'}:`}
+          <Txt size={13} weight={700} color={noteTheme?.accent ?? t.primary}>
+            {userNote?.text ? '✎ ملاحظتي على الآية:' : `${curated?.title ?? 'فائدة علمية'}:`}
           </Txt>
           <Txt size={13} lh={1.7} color={t.body} numberOfLines={3}>
             {noteSummary}
@@ -162,13 +160,13 @@ export function StarredAyahCard({ surahNum, ayahNum, rawText, onOpenReader }: St
           style={{
             minHeight: 34,
             paddingHorizontal: 12,
-            borderRadius: r(10),
+            borderRadius: r(8),
             backgroundColor: t.soft,
             borderWidth: 1,
             borderColor: t.line,
             justifyContent: 'center',
           }}>
-          <Txt size={12.5} weight={700} color={t.primary}>
+          <Txt size={13} weight={700} color={t.primary}>
             قراءة وتفسير ⤢
           </Txt>
         </Press>

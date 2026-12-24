@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
+import { LockIcon } from '@/components/core/Icon';
 import { IconTile, Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
@@ -70,19 +71,22 @@ export default function Academy() {
             width: 44,
             height: 44,
             borderRadius: 22,
-            backgroundColor: active ? pc : locked ? (dark ? '#1A2924' : '#EAEFEA') : t.soft,
+            backgroundColor: active ? pc : locked ? t.lockBg : t.soft,
             alignItems: 'center',
             justifyContent: 'center',
             borderWidth: active ? 2 : 1,
-            borderColor: active ? gc : locked ? t.line : t.line,
-            opacity: locked ? 0.75 : 1,
+            borderColor: active ? gc : t.line,
           }}>
-          <Txt size={locked ? 15 : 18} weight={700} color={active ? '#FFFFFF' : locked ? t.muted : t.ink}>
-            {locked ? '🔒' : n}
-          </Txt>
+          {locked ? (
+            <LockIcon size={18} color={t.muted} />
+          ) : (
+            <Txt size={17} weight={700} color={active ? '#FFFFFF' : t.ink}>
+              {n}
+            </Txt>
+          )}
         </Press>
-        <Txt size={12} weight={active ? 700 : 500} color={active ? t.primary : locked ? t.muted : t.ink}>
-          {locked ? `${label} 🔒` : active ? 'المختارة' : label}
+        <Txt size={13} weight={active ? 700 : 500} color={active ? t.primary : locked ? t.muted : t.ink}>
+          {label}
         </Txt>
       </View>
     );
@@ -101,7 +105,7 @@ export default function Academy() {
           label="خريطة العلم التفاعلية"
           style={{
             backgroundColor: t.goldSoft,
-            borderRadius: r(18),
+            borderRadius: r(20),
             minHeight: 56,
             paddingHorizontal: 16,
             paddingVertical: 14,
@@ -109,11 +113,11 @@ export default function Academy() {
             alignItems: 'center',
             gap: 12,
           }}>
-          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: gc, boxShadow: `0px 0px 8px ${gc}` }} />
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: gc }} />
           <Txt size={17} weight={700} color={t.goldInk} style={{ flex: 1 }}>
-            خريطة العلم التفاعلية (19 عقدة معرفية)
+            خريطة العلم
           </Txt>
-          <Txt size={14} color={t.goldInk} ltr>
+          <Txt size={15} color={t.goldInk} ltr>
             {map.lit}/{map.total}
           </Txt>
         </Press>
@@ -132,14 +136,9 @@ export default function Academy() {
       {activeStage === 1 && (
         <>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <View style={{ gap: 2 }}>
-              <Txt size={19} weight={700}>
-                المرحلة الأولى: التأسيس · 6 مواد
-              </Txt>
-              <Txt size={13} color={t.muted}>
-                العقيدة، الفقه، التفسير، الحديث، السيرة، والتزكية (53 درسًا)
-              </Txt>
-            </View>
+            <Txt size={20} weight={700}>
+              المرحلة الأولى · 6 مواد
+            </Txt>
             <Txt size={15} weight={700} color={t.primary}>
               {ac.stagePct}%
             </Txt>
@@ -151,14 +150,8 @@ export default function Academy() {
               pad={14}
               onPress={() => handleSelectStage(2)}
               style={{ backgroundColor: t.goldSoft, borderColor: gc, borderWidth: 1.5, gap: 4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Txt size={20}>🎉</Txt>
-                <Txt size={16} weight={700} color={t.goldInk} style={{ flex: 1 }}>
-                  مبارك! أتممت متطلبات المرحلة الأولى بنجاح
-                </Txt>
-              </View>
-              <Txt size={13} color={t.goldInk} lh={1.6}>
-                تم فتح المرحلة الثانية (المستوى التأصيلي). اضغط هنا للانتقال إليها ومتابعة دراسة المتون المعتمدة.
+              <Txt size={17} weight={700} color={t.goldInk}>
+                أتممت المرحلة الأولى. انتقل إلى المرحلة الثانية
               </Txt>
             </Card>
           )}
@@ -176,13 +169,10 @@ export default function Academy() {
             <Txt size={17} weight={700} color={t.primary}>
               المرحلة الثانية: التأصيل والعلوم الآلية
             </Txt>
-            <Pill label="9 مواد · 108 دروس" bg={t.soft} fg={t.primary} size={12} />
+            <Pill label="9 مواد · 108 دروس" bg={t.soft} fg={t.primary} size={13} />
           </View>
           <Txt size={13} color={t.muted} lh={1.6}>
             المعاملات المالية، فقه الأسرة، الفرائض، أصول الفقه، مصطلح الحديث، الواسطية، علوم القرآن، والنحو القرآني.
-          </Txt>
-          <Txt size={12} weight={700} color={gc}>
-            اضغط لعرض الخطة والمتون المعتمدة ومراجعة متطلبات المرحلة الأولى ⤢
           </Txt>
         </Card>
       )}
@@ -193,18 +183,15 @@ export default function Academy() {
           pad={14}
           onPress={() => router.push('/academy/locked/3')}
           label="تفاصيل خطة المرحلة الثالثة"
-          style={{ borderWidth: 1.5, borderColor: gc, backgroundColor: dark ? '#132821' : '#F6FAF8', gap: 6 }}>
+          style={{ borderWidth: 1.5, borderColor: gc, backgroundColor: t.soft, gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Txt size={17} weight={700} color={t.primary}>
               المرحلة الثالثة: التخصص والاجتهاد والترجيح
             </Txt>
-            <Pill label="5 مواد تخصصية · 70 درسًا" bg={t.goldSoft} fg={t.goldInk} size={12} />
+            <Pill label="5 مواد تخصصية · 70 درسًا" bg={t.goldSoft} fg={t.goldInk} size={13} />
           </View>
           <Txt size={13} color={t.ink} lh={1.6}>
             الفقه المقارن، أصول الفقه الموسع، علل الحديث وصحيح البخاري، التفسير المقارن، وفقه النوازل والمجامع الفقهية.
-          </Txt>
-          <Txt size={12} weight={700} color={gc}>
-            اضغط لتصفح مصادر المرحلة وأمهات الكتب وقرارات المجامع ⤢
           </Txt>
         </Card>
       )}
@@ -235,7 +222,7 @@ export default function Academy() {
                 backgroundColor: t.card,
                 borderWidth: 1,
                 borderColor: i === 0 && activeStage === 1 ? (dark ? '#6FD0B3' : pc) : t.line,
-                borderRadius: r(18),
+                borderRadius: r(20),
                 paddingVertical: 14,
                 paddingHorizontal: 14,
                 flexDirection: 'row',
@@ -245,7 +232,7 @@ export default function Academy() {
               <IconTile d={s.icon} bg={t.goldSoft} color={t.goldInk} />
               <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Txt size={16} weight={700} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+                  <Txt size={15} weight={700} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
                     {s.name}
                   </Txt>
                   <Txt size={13} weight={700} color={t.primary} style={{ flexShrink: 0, marginStart: 8 }}>
@@ -253,18 +240,20 @@ export default function Academy() {
                   </Txt>
                 </View>
                 {bookName ? (
-                  <Txt size={12} color={t.goldInk} numberOfLines={1}>
-                    📖 {bookName}
+                  <Txt size={13} color={t.goldInk} numberOfLines={1}>
+                    {bookName}
                   </Txt>
                 ) : null}
                 <ProgressBar value={pct} height={4} />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Txt size={12} color={t.muted}>
+                  <Txt size={13} color={t.muted}>
                     {lessonCountLabel(ac.planned(s.id))}
                   </Txt>
-                  <Txt size={11} color={has ? t.primary : t.muted} weight={has ? 600 : 400}>
-                    {has ? 'دروس جاهزة' : 'بانتظار النشر'}
-                  </Txt>
+                  {!has && (
+                    <Txt size={13} color={t.muted}>
+                      بانتظار النشر
+                    </Txt>
+                  )}
                 </View>
               </View>
             </Press>

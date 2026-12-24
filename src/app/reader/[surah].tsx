@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayGlyph } from '@/components/core/PlayGlyph';
 import { Button } from '@/components/core/Button';
 import { Icon } from '@/components/core/Icon';
+import { FillIn } from '@/components/core/motion';
 import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
 import { ChoiceChips, Diamond, EvidenceActions, PendingSlot, Segmented, Skeleton } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
@@ -341,7 +342,7 @@ const AyahCardItem = memo(function AyahCardItem({
         borderColor: isSel ? t.primary : isNow ? gc : noteStyle ? noteStyle.border : t.line,
         borderRightWidth: noteStyle ? 4 : isSel || isNow ? 2 : 1,
         borderRightColor: noteStyle ? noteStyle.accent : isSel ? t.primary : isNow ? gc : t.line,
-        borderRadius: r(18),
+        borderRadius: r(20),
         padding: 14,
         gap: 10,
       }}>
@@ -369,11 +370,11 @@ const AyahCardItem = memo(function AyahCardItem({
             return (
               <View key={cn.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <View style={{ backgroundColor: st.chipBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                  <Txt size={11} weight={700} color={st.accent}>
+                  <Txt size={13} weight={700} color={st.accent}>
                     ◆ {st.shortLabel}
                   </Txt>
                 </View>
-                <Txt size={12} weight={600} color={st.accent} numberOfLines={1} style={{ flex: 1 }}>
+                <Txt size={13} weight={600} color={st.accent} numberOfLines={1} style={{ flex: 1 }}>
                   {cn.title}
                 </Txt>
               </View>
@@ -382,11 +383,11 @@ const AyahCardItem = memo(function AyahCardItem({
           {userNote?.text ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ backgroundColor: noteStyle?.chipBg ?? t.goldSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                <Txt size={11} weight={700} color={noteStyle?.accent ?? t.goldInk}>
+                <Txt size={13} weight={700} color={noteStyle?.accent ?? t.goldInk}>
                   ✎ ملاحظتي
                 </Txt>
               </View>
-              <Txt size={12} color={t.ink} numberOfLines={1} style={{ flex: 1 }}>
+              <Txt size={13} color={t.ink} numberOfLines={1} style={{ flex: 1 }}>
                 {userNote.text}
               </Txt>
             </View>
@@ -463,11 +464,11 @@ function AyahTafsirContent({
       </View>
 
       {/* ترويسة التفسير الحالي والمصدر */}
-      <View style={{ backgroundColor: t.goldSoft, borderRadius: r(12), padding: 10, gap: 2 }}>
-        <Txt size={14} weight={700} color={t.goldInk}>
+      <View style={{ backgroundColor: t.goldSoft, borderRadius: r(14), padding: 10, gap: 2 }}>
+        <Txt size={15} weight={700} color={t.goldInk}>
           {tafsirInfo.name} · {tafsirInfo.source}
         </Txt>
-        <Txt size={12} color={t.goldInk} style={{ opacity: 0.85 }}>
+        <Txt size={13} color={t.goldInk} style={{ opacity: 0.85 }}>
           {tafsirInfo.author}
         </Txt>
       </View>
@@ -482,18 +483,18 @@ function AyahTafsirContent({
         </View>
       ) : error && !displayText ? (
         <View style={{ backgroundColor: t.errBg, borderRadius: r(14), padding: 14, gap: 8 }}>
-          <Txt size={14} color={t.errInk} lh={1.8}>
+          <Txt size={15} color={t.errInk} lh={1.8}>
             تعذّر تحميل تفسير هذه الآية بدون اتصال، وتفسير هذه الآية غير محفوظ محلياً بعد.
           </Txt>
           <Button variant="secondary" onPress={retry} style={{ alignSelf: 'flex-start', borderColor: t.errInk, minHeight: 36 }}>
-            <Txt size={14} weight={600} color={t.errInk}>
+            <Txt size={15} weight={600} color={t.errInk}>
               إعادة المحاولة
             </Txt>
           </Button>
         </View>
       ) : displayText ? (
         <View style={{ gap: 10 }}>
-          <Txt size={16} lh={2} color={t.ink} selectable>
+          <Txt size={17} lh={2} color={t.ink} selectable>
             {displayText}
           </Txt>
           <EvidenceActions
@@ -1155,8 +1156,8 @@ export default function Reader() {
               borderColor: 'rgba(196,166,106,0.35)',
             }
           : {
-              borderBottomLeftRadius: 22,
-              borderBottomRightRadius: 22,
+              borderBottomLeftRadius: 20,
+              borderBottomRightRadius: 20,
               paddingTop: top,
               paddingBottom: 12,
               paddingHorizontal: 16,
@@ -1170,7 +1171,7 @@ export default function Reader() {
           <Txt font="display" size={24} weight={700} lh={1.25} color="#FFFFFF" accessibilityRole="header" numberOfLines={1}>
             سورة {s.name}
           </Txt>
-          <Txt size={11} color="#CFE0DA" numberOfLines={1}>
+          <Txt size={13} color="#CFE0DA" numberOfLines={1}>
             ص {toArabicDigits(currentPage)} · {juzName(currentJuz)} · {s.type}
           </Txt>
         </View>
@@ -1205,7 +1206,7 @@ export default function Reader() {
             accessibilityState={{ checked: isPageMode }}
             label="نمط قراءة القرآن"
             style={pillStyle(isPageMode)}>
-            <Txt size={12} weight={600} color={isPageMode ? gc : '#FFFFFF'}>
+            <Txt size={13} weight={600} color={isPageMode ? gc : '#FFFFFF'}>
               {isPageMode ? 'صفحات ✓' : 'مجزأة'}
             </Txt>
           </Press>
@@ -1215,7 +1216,7 @@ export default function Reader() {
             accessibilityState={{ checked: rt === 'sepia' }}
             label="الوضع الورقي"
             style={pillStyle(rt === 'sepia')}>
-            <Txt size={12} weight={600} color={rt === 'sepia' ? gc : '#FFFFFF'}>
+            <Txt size={13} weight={600} color={rt === 'sepia' ? gc : '#FFFFFF'}>
               {rt === 'sepia' ? 'ورقي ✓' : 'ورقي'}
             </Txt>
           </Press>
@@ -1227,13 +1228,17 @@ export default function Reader() {
                   ? sel
                   : currentAyah;
               setQuranBookmark(n, bookmarkAyah, currentPage);
-              flash(`تم حفظ فاصل القراءة عند سورة ${s.name} · الآية ${bookmarkAyah} 🔖`);
+              flash(`تم حفظ فاصل القراءة عند سورة ${s.name} · الآية ${bookmarkAyah}`);
             }}
             accessibilityRole="button"
             label="حفظ فاصل القراءة"
             style={pillStyle(isBookmarkHere)}>
-            <Icon d={ICON.bookmark} size={13} color={isBookmarkHere ? gc : '#FFFFFF'} filled={isBookmarkHere} sw={2} />
-            <Txt size={12} weight={600} color={isBookmarkHere ? gc : '#FFFFFF'}>
+            <FillIn
+              on={isBookmarkHere}
+              empty={<Icon d={ICON.bookmark} size={13} color="#FFFFFF" sw={2} />}
+              full={<Icon d={ICON.bookmark} size={13} color={gc} filled sw={2} />}
+            />
+            <Txt size={13} weight={600} color={isBookmarkHere ? gc : '#FFFFFF'}>
               {isBookmarkHere ? 'الفاصل' : 'فاصل'}
             </Txt>
           </Press>
@@ -1247,7 +1252,7 @@ export default function Reader() {
             accessibilityState={{ checked: quranBright }}
             label="إضاءة عالية أثناء القراءة"
             style={pillStyle(quranBright)}>
-            <Txt size={12} weight={600} color={quranBright ? gc : '#FFFFFF'}>
+            <Txt size={13} weight={600} color={quranBright ? gc : '#FFFFFF'}>
               {quranBright ? 'سطوع ✓' : 'سطوع'}
             </Txt>
           </Press>
@@ -1261,7 +1266,7 @@ export default function Reader() {
             accessibilityState={{ checked: showQuranNotes }}
             label="إظهار أو إخفاء الملاحظات الملونة"
             style={pillStyle(showQuranNotes)}>
-            <Txt size={12} weight={600} color={showQuranNotes ? gc : '#FFFFFF'}>
+            <Txt size={13} weight={600} color={showQuranNotes ? gc : '#FFFFFF'}>
               {showQuranNotes ? 'ملاحظات ✓' : 'ملاحظات'}
             </Txt>
           </Press>
@@ -1273,7 +1278,7 @@ export default function Reader() {
             accessibilityRole="button"
             label="وضع القراءة الغامر"
             style={pillStyle(false)}>
-            <Txt size={12} weight={600} color="#FFFFFF">
+            <Txt size={13} weight={600} color="#FFFFFF">
               تركيز
             </Txt>
           </Press>
@@ -1288,7 +1293,7 @@ export default function Reader() {
               backgroundColor: 'rgba(255,255,255,0.12)',
               borderColor: 'rgba(196,166,106,0.55)',
               borderWidth: 1,
-              borderRadius: 12,
+              borderRadius: 14,
               paddingHorizontal: 12,
               height: 40,
             }}>
@@ -1321,13 +1326,13 @@ export default function Reader() {
                   label={`الآية ${h.ayah}`}
                   style={{
                     backgroundColor: 'rgba(14, 42, 37, 0.85)',
-                    borderRadius: 10,
+                    borderRadius: 8,
                     paddingVertical: 8,
                     paddingHorizontal: 10,
                     borderWidth: 1,
                     borderColor: 'rgba(196,166,106,0.35)',
                   }}>
-                  <Txt size={12} weight={700} color={gc}>
+                  <Txt size={13} weight={700} color={gc}>
                     الآية {toArabicDigits(h.ayah)}
                   </Txt>
                   <HighlightedQuranText
@@ -1386,7 +1391,7 @@ export default function Reader() {
             opacity: 0.92,
           }}>
           <Icon d={ICON.close} size={13} color="#FFFFFF" sw={2.2} />
-          <Txt size={12} weight={700} color="#FFFFFF">
+          <Txt size={13} weight={700} color="#FFFFFF">
             إظهار الأدوات
           </Txt>
         </Press>
@@ -1452,14 +1457,14 @@ export default function Reader() {
                 style={{
                   flex: 1,
                   height: 36,
-                  borderRadius: r(12),
+                  borderRadius: r(14),
                   backgroundColor: t.soft,
                   borderWidth: 1,
                   borderColor: t.line,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
-                <Txt size={12} weight={700} color={t.primary}>
+                <Txt size={13} weight={700} color={t.primary}>
                   {isPageMode ? '↑ عرض الصفحات السابقة' : '↑ عرض الآيات السابقة'}
                 </Txt>
               </Press>
@@ -1473,14 +1478,14 @@ export default function Reader() {
                 style={{
                   height: 36,
                   paddingHorizontal: 14,
-                  borderRadius: r(12),
+                  borderRadius: r(14),
                   backgroundColor: t.goldSoft,
                   borderWidth: 1,
                   borderColor: gc,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
-                <Txt size={12} weight={700} color={t.goldInk}>
+                <Txt size={13} weight={700} color={t.goldInk}>
                   أول السورة
                 </Txt>
               </Press>
@@ -1489,7 +1494,7 @@ export default function Reader() {
         }
         ListEmptyComponent={
           textError ? (
-            <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
+            <View style={{ backgroundColor: t.errBg, borderRadius: r(14), padding: 14, gap: 8 }}>
               <Txt size={15} color={t.errInk} lh={1.8}>
                 تعذّر تحميل نص المصحف.
               </Txt>
@@ -1527,11 +1532,11 @@ export default function Reader() {
                 {n < 114 ? `${surah(n + 1).name} ›` : 'نهاية المصحف'}
               </Button>
             </View>
-            <Txt size={12} color={t.muted} align="center" lh={1.6}>
+            <Txt size={13} color={t.muted} align="center" lh={1.6}>
               اضغط على أي آية لعرض التفسير والاستماع والتجويد ووضع الفاصل.
             </Txt>
             <Press onPress={() => Linking.openURL('https://tanzil.net')} label="مصدر النص: مشروع تنزيل" accessibilityRole="link" style={{ paddingVertical: 4 }}>
-              <Txt size={12} color={t.muted} align="center" lh={1.6}>
+              <Txt size={13} color={t.muted} align="center" lh={1.6}>
                 نص المصحف بالرسم العثماني من مشروع تنزيل (tanzil.net) — برخصة المشاع الإبداعي 3.0.
               </Txt>
             </Press>
@@ -1648,15 +1653,15 @@ export default function Reader() {
               <Txt size={13} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
                 {nowAyah ? `الآية ${toArabicDigits(nowAyah)}` : sel ? `الآية ${toArabicDigits(sel)}` : 'تشغيل'} · {reciterShortName(reciter)}
               </Txt>
-              <Txt size={12} weight={700} color={t.primary}>
+              <Txt size={13} weight={700} color={t.primary}>
                 ▾
               </Txt>
               {activeCov ? (
-                <Txt size={10} weight={700} color={t.goldInk}>
+                <Txt size={13} weight={700} color={t.goldInk}>
                   {activeCov.complete ? '✓ أوفلاين' : `✓ ${formatAyahRanges(activeCov.ranges)}`}
                 </Txt>
               ) : !online && surahDlCovs.length > 0 ? (
-                <Txt size={10} weight={700} color={t.goldInk} numberOfLines={1}>
+                <Txt size={13} weight={700} color={t.goldInk} numberOfLines={1}>
                   منزّل: {reciterShortName(surahDlCovs[0].reciterId)}
                 </Txt>
               ) : null}
@@ -1675,14 +1680,14 @@ export default function Reader() {
             style={{
               height: 32,
               paddingHorizontal: 9,
-              borderRadius: 10,
+              borderRadius: 8,
               backgroundColor: repeat !== 1 ? t.goldSoft : t.soft,
               borderWidth: 1,
               borderColor: repeat !== 1 ? gc : t.line,
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Txt size={12} weight={700} color={repeat !== 1 ? t.goldInk : t.primary}>
+            <Txt size={13} weight={700} color={repeat !== 1 ? t.goldInk : t.primary}>
               {repeat === 0 ? '∞' : `${toArabicDigits(repeat)}×`}
             </Txt>
           </Press>
@@ -1698,14 +1703,14 @@ export default function Reader() {
             style={{
               height: 32,
               paddingHorizontal: 8,
-              borderRadius: 10,
+              borderRadius: 8,
               backgroundColor: rate !== 1 ? t.soft : t.bg,
               borderWidth: 1,
               borderColor: t.line,
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Txt size={11} weight={700} color={t.ink} ltr>
+            <Txt size={13} weight={700} color={t.ink} ltr>
               {rate}×
             </Txt>
           </Press>
@@ -1748,7 +1753,7 @@ export default function Reader() {
                   onPress={() => {
                     const page = pageSegments.find((p) => sel >= p.startAyah && sel <= p.endAyah)?.page;
                     setQuranBookmark(n, sel, page);
-                    flash(`تم حفظ فاصل القراءة عند سورة ${s.name} · الآية ${sel} 🔖`);
+                    flash(`تم حفظ فاصل القراءة عند سورة ${s.name} · الآية ${sel}`);
                   }}
                   accessibilityRole="button"
                   label="وضع فاصل القراءة عند هذه الآية"
@@ -1758,20 +1763,18 @@ export default function Reader() {
                     gap: 4,
                     paddingHorizontal: 10,
                     height: 36,
-                    borderRadius: r(12),
+                    borderRadius: r(14),
                     backgroundColor: quranBookmark?.surah === n && quranBookmark?.ayah === sel ? t.goldSoft : t.soft,
                     borderWidth: 1,
                     borderColor: quranBookmark?.surah === n && quranBookmark?.ayah === sel ? gc : t.line,
                   }}>
-                  <Icon
-                    d={ICON.bookmark}
-                    size={15}
-                    color={quranBookmark?.surah === n && quranBookmark?.ayah === sel ? (dark ? t.goldInk : '#4A3610') : t.primary}
-                    filled={quranBookmark?.surah === n && quranBookmark?.ayah === sel}
-                    sw={2}
+                  <FillIn
+                    on={quranBookmark?.surah === n && quranBookmark?.ayah === sel}
+                    empty={<Icon d={ICON.bookmark} size={15} color={t.primary} sw={2} />}
+                    full={<Icon d={ICON.bookmark} size={15} color={t.goldInk} filled sw={2} />}
                   />
-                  <Txt size={12} weight={700} color={quranBookmark?.surah === n && quranBookmark?.ayah === sel ? t.goldInk : t.primary}>
-                    {quranBookmark?.surah === n && quranBookmark?.ayah === sel ? 'الفاصل هنا ✓' : 'حفظ كفاصل 🔖'}
+                  <Txt size={13} weight={700} color={quranBookmark?.surah === n && quranBookmark?.ayah === sel ? t.goldInk : t.primary}>
+                    {quranBookmark?.surah === n && quranBookmark?.ayah === sel ? 'الفاصل هنا ✓' : 'حفظ كفاصل'}
                   </Txt>
                 </Press>
 
@@ -1787,16 +1790,18 @@ export default function Reader() {
                   style={{
                     width: 38,
                     height: 36,
-                    borderRadius: r(12),
+                    borderRadius: r(14),
                     backgroundColor: starAyahs[`${n}:${sel}`] ? t.goldSoft : t.soft,
                     borderWidth: 1,
                     borderColor: starAyahs[`${n}:${sel}`] ? gc : t.line,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>
-                  <Txt size={18} color={starAyahs[`${n}:${sel}`] ? gc : t.muted}>
-                    {starAyahs[`${n}:${sel}`] ? '★' : '☆'}
-                  </Txt>
+                  <FillIn
+                    on={!!starAyahs[`${n}:${sel}`]}
+                    empty={<Txt size={17} color={t.muted}>☆</Txt>}
+                    full={<Txt size={17} color={gc}>★</Txt>}
+                  />
                 </Press>
 
                 {/* حفظ السورة كاملة */}
@@ -1811,7 +1816,7 @@ export default function Reader() {
                   style={{
                     height: 36,
                     paddingHorizontal: 8,
-                    borderRadius: r(12),
+                    borderRadius: r(14),
                     backgroundColor: marked ? t.goldSoft : t.soft,
                     borderWidth: 1,
                     borderColor: marked ? gc : t.line,
@@ -1822,7 +1827,7 @@ export default function Reader() {
                   <Txt size={15} color={marked ? gc : t.muted}>
                     {marked ? '★' : '☆'}
                   </Txt>
-                  <Txt size={11} color={marked ? t.goldInk : t.muted}>
+                  <Txt size={13} color={marked ? t.goldInk : t.muted}>
                     {marked ? fold[n] : 'سورة'}
                   </Txt>
                 </Press>
@@ -1852,7 +1857,7 @@ export default function Reader() {
                     backgroundColor: badgeTheme?.bg ?? t.goldSoft,
                     borderWidth: 1,
                     borderColor: badgeTheme?.border ?? gc,
-                    borderRadius: r(12),
+                    borderRadius: r(14),
                     paddingHorizontal: 12,
                     paddingVertical: 8,
                     flexDirection: 'row',
@@ -1863,7 +1868,7 @@ export default function Reader() {
                   <Txt size={13} weight={700} color={badgeTheme?.accent ?? t.goldInk} numberOfLines={1} style={{ flex: 1 }}>
                     {selCurated[0] ? `◆ ${selCurated[0].title}` : '✎ لديك ملاحظة وتلوين على هذه الآية'}
                   </Txt>
-                  <Txt size={12} weight={700} color={badgeTheme?.accent ?? t.goldInk}>
+                  <Txt size={13} weight={700} color={badgeTheme?.accent ?? t.goldInk}>
                     {selCurated.length > 1 ? `(${selCurated.length}) عرض ‹` : 'عرض ‹'}
                   </Txt>
                 </Press>
@@ -1882,11 +1887,11 @@ export default function Reader() {
               label="أقسام الآية"
             />
             {!online && tab !== 'tajweed' && tab !== 'notes' && !(tab === 'listen' && (hasAnyOfflineForSurah || isAyahDownloadedForReciter(reciter, sel))) ? (
-              <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
+              <View style={{ backgroundColor: t.errBg, borderRadius: r(14), padding: 14, gap: 8 }}>
                 <Txt size={15} color={t.errInk} lh={1.8}>
                   تعذّر تحميل هذا القسم بدون اتصال.
                 </Txt>
-                <Press onPress={() => flash(online ? 'تمت إعادة الاتصال' : 'ما زال الاتصال منقطعًا')} label="إعادة المحاولة" style={{ alignSelf: 'flex-start', borderWidth: 1.5, borderColor: t.errInk, borderRadius: r(10), paddingHorizontal: 14, height: 36, justifyContent: 'center' }}>
+                <Press onPress={() => flash(online ? 'تمت إعادة الاتصال' : 'ما زال الاتصال منقطعًا')} label="إعادة المحاولة" style={{ alignSelf: 'flex-start', borderWidth: 1.5, borderColor: t.errInk, borderRadius: r(8), paddingHorizontal: 14, height: 36, justifyContent: 'center' }}>
                   <Txt size={15} weight={600} color={t.errInk}>
                     إعادة المحاولة
                   </Txt>
@@ -1902,7 +1907,7 @@ export default function Reader() {
                       {/* بطاقات الملاحظات العلمية الموثقة على الآية */}
                       {curatedList.length > 0 ? (
                         <View style={{ gap: 10 }}>
-                          <Txt size={14} weight={700} color={t.primary}>
+                          <Txt size={15} weight={700} color={t.primary}>
                             فوائد وملاحظات علمية موثّقة:
                           </Txt>
                           {curatedList.map((cn) => {
@@ -1922,18 +1927,18 @@ export default function Reader() {
                                 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                   <View style={{ backgroundColor: st.chipBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                                    <Txt size={11} weight={700} color={st.accent}>
+                                    <Txt size={13} weight={700} color={st.accent}>
                                       {st.label}
                                     </Txt>
                                   </View>
-                                  <Txt size={11} color={t.muted} numberOfLines={1} style={{ flex: 1, textAlign: 'left' }}>
+                                  <Txt size={13} color={t.muted} numberOfLines={1} style={{ flex: 1, textAlign: 'left' }}>
                                     {cn.source}
                                   </Txt>
                                 </View>
                                 <Txt size={15} weight={700} color={t.ink}>
                                   {cn.title}
                                 </Txt>
-                                <Txt size={14} lh={1.85} color={t.body}>
+                                <Txt size={15} lh={1.85} color={t.body}>
                                   {cn.summary}
                                 </Txt>
                                 {cn.termId ? (
@@ -1944,7 +1949,7 @@ export default function Reader() {
                                     }}
                                     label="عرض المصطلح في مفردات القرآن"
                                     style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-                                    <Txt size={12} weight={700} color={st.accent}>
+                                    <Txt size={13} weight={700} color={st.accent}>
                                       افتح التفصيل في غريب القرآن ←
                                     </Txt>
                                   </Press>
@@ -1967,11 +1972,11 @@ export default function Reader() {
                           backgroundColor: t.card,
                           borderWidth: 1,
                           borderColor: t.line,
-                          borderRadius: r(16),
+                          borderRadius: r(14),
                           padding: 14,
                           gap: 10,
                         }}>
-                        <Txt size={14} weight={700} color={t.ink}>
+                        <Txt size={15} weight={700} color={t.ink}>
                           تلوين الآية وملاحظتي الخاصة:
                         </Txt>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -1992,13 +1997,13 @@ export default function Reader() {
                                   gap: 6,
                                   paddingHorizontal: 10,
                                   height: 34,
-                                  borderRadius: r(10),
+                                  borderRadius: r(8),
                                   backgroundColor: selected ? st.chipBg : t.bg,
                                   borderWidth: selected ? 1.5 : 1,
                                   borderColor: selected ? st.accent : t.line,
                                 }}>
                                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: st.dot }} />
-                                <Txt size={12} weight={selected ? 700 : 500} color={selected ? st.accent : t.ink}>
+                                <Txt size={13} weight={selected ? 700 : 500} color={selected ? st.accent : t.ink}>
                                   {st.shortLabel}
                                 </Txt>
                               </Press>
@@ -2014,13 +2019,13 @@ export default function Reader() {
                               style={{
                                 paddingHorizontal: 10,
                                 height: 34,
-                                borderRadius: r(10),
+                                borderRadius: r(8),
                                 backgroundColor: t.bg,
                                 borderWidth: 1,
                                 borderColor: t.line,
                                 justifyContent: 'center',
                               }}>
-                              <Txt size={12} color={t.muted}>
+                              <Txt size={13} color={t.muted}>
                                 إزالة اللون
                               </Txt>
                             </Press>
@@ -2038,10 +2043,10 @@ export default function Reader() {
                             backgroundColor: t.bg,
                             borderWidth: 1,
                             borderColor: t.line,
-                            borderRadius: r(12),
+                            borderRadius: r(14),
                             padding: 10,
                             fontFamily: font('ui'),
-                            fontSize: 14,
+                            fontSize: 15,
                             color: t.ink,
                             textAlign: 'right',
                             textAlignVertical: 'top',
@@ -2095,7 +2100,7 @@ export default function Reader() {
                           }}
                           label="عرض فهرس جميع ملاحظات المصحف"
                           style={{ paddingTop: 4, alignSelf: 'flex-start' }}>
-                          <Txt size={12} weight={700} color={t.primary}>
+                          <Txt size={13} weight={700} color={t.primary}>
                             فهرس كل ملاحظاتي وبصائر المصحف ←
                           </Txt>
                         </Press>
@@ -2132,7 +2137,7 @@ export default function Reader() {
                   </Press>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Txt size={14} color={t.muted} style={{ width: 54 }}>
+                  <Txt size={15} color={t.muted} style={{ width: 54 }}>
                     التكرار
                   </Txt>
                   <View style={{ flex: 1 }}>
@@ -2151,7 +2156,7 @@ export default function Reader() {
                       backgroundColor: t.goldSoft,
                       borderWidth: 1,
                       borderColor: gc,
-                      borderRadius: r(12),
+                      borderRadius: r(14),
                       paddingVertical: 8,
                       paddingHorizontal: 12,
                       flexDirection: 'row',
@@ -2173,10 +2178,10 @@ export default function Reader() {
                   }}
                   label="تغيير القارئ"
                   style={{ minHeight: 32 }}>
-                  <Txt size={14} color={t.muted}>
+                  <Txt size={15} color={t.muted}>
                     القارئ: {reciterName(reciter)}
                     {isAyahDownloadedForReciter(reciter, sel) ? ' (منزّل ✓)' : ''} ·{' '}
-                    <Txt size={14} color={t.primary} weight={600}>
+                    <Txt size={15} color={t.primary} weight={600}>
                       تغيير القارئ
                     </Txt>
                   </Txt>
@@ -2184,7 +2189,7 @@ export default function Reader() {
               </View>
             ) : (
               <View style={{ gap: 10 }}>
-                <Txt size={16} lh={1.9} color={t.body}>
+                <Txt size={17} lh={1.9} color={t.body}>
                   أحكام التجويد في هذه الآية تظهر هنا بألوان توضيحية مع اسم الحكم وشرحه المختصر، بعد المراجعة العلمية.
                 </Txt>
                 <Button
@@ -2194,7 +2199,7 @@ export default function Reader() {
                   }}
                   style={{ backgroundColor: t.goldSoft, minHeight: 46 }}
                   radius={r(14)}>
-                  <Txt size={16} weight={700} color={t.goldInk}>
+                  <Txt size={15} weight={700} color={t.goldInk}>
                     افتح دروس التجويد
                   </Txt>
                 </Button>
@@ -2218,13 +2223,13 @@ export default function Reader() {
             <Txt font="display" size={24} weight={700} accessibilityRole="header">
               اختر القارئ
             </Txt>
-            <Txt size={12} color={surahDlCovs.length > 0 ? t.goldInk : t.muted} weight={surahDlCovs.length > 0 ? 700 : 400}>
+            <Txt size={13} color={surahDlCovs.length > 0 ? t.goldInk : t.muted} weight={surahDlCovs.length > 0 ? 700 : 400}>
               {surahDlCovs.length > 0 ? `${surahDlCovs.length} منزّل للسورة` : 'تلاوات متصلة لكل السور'}
             </Txt>
           </View>
           {!online && (
-            <View style={{ backgroundColor: t.goldSoft, borderRadius: r(12), paddingVertical: 8, paddingHorizontal: 12 }}>
-              <Txt size={12.5} weight={700} color={t.goldInk}>
+            <View style={{ backgroundColor: t.goldSoft, borderRadius: r(14), paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Txt size={13} weight={700} color={t.goldInk}>
                 {surahDlCovs.length > 0
                   ? 'لا يوجد اتصال — اختر أحد القراء المنزّلين بالأسفل للتشغيل بدون نت.'
                   : 'لا يوجد اتصال بالإنترنت، ولا يوجد تنزيل محلي لهذه السورة بعد.'}
@@ -2277,7 +2282,7 @@ export default function Reader() {
                           {rec.name}
                         </Txt>
                         {covText && (
-                          <Txt size={11.5} weight={cov ? 700 : 400} color={cov ? t.goldInk : t.muted}>
+                          <Txt size={13} weight={cov ? 700 : 400} color={cov ? t.goldInk : t.muted}>
                             {covText}
                           </Txt>
                         )}

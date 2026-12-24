@@ -94,6 +94,8 @@ function Bar({ children, wide, isWebWide, colW }: { children?: ReactNode; wide: 
   const set = useApp((s) => s.set);
 
   if (isWebWide) {
+    // The full nav needs about 960px; tablets get icon-only prayer button and no tagline.
+    const compact = colW < 1000;
     return (
       <View
         style={{
@@ -111,11 +113,11 @@ function Bar({ children, wide, isWebWide, colW }: { children?: ReactNode; wide: 
             width: '100%',
             maxWidth: colW,
             height: '100%',
-            paddingHorizontal: 32,
+            paddingHorizontal: compact ? 16 : 32,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 20,
+            gap: compact ? 12 : 20,
           }}>
           <Press onPress={() => router.navigate('/')} label="بصيرة · الصفحة الرئيسية" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Logo size={38} pc={pc} gc={gc} />
@@ -123,9 +125,11 @@ function Bar({ children, wide, isWebWide, colW }: { children?: ReactNode; wide: 
               <Txt font="display" size={22} weight={700} color={t.ink} lh={1.15} fixed>
                 بصيرة
               </Txt>
-              <Txt size={11} color={t.muted} fixed>
-                من الكتاب والسنة بفهم السلف
-              </Txt>
+              {!compact && (
+                <Txt size={11} color={t.muted} fixed>
+                  من الكتاب والسنة بفهم السلف
+                </Txt>
+              )}
             </View>
           </Press>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -137,9 +141,11 @@ function Bar({ children, wide, isWebWide, colW }: { children?: ReactNode; wide: 
               label="مواقيت الصلاة والأذكار"
               style={{ height: 38, paddingHorizontal: 12, borderRadius: 10, backgroundColor: t.soft, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Icon d={ICON.clock} size={15} color={t.primary} sw={2} />
-              <Txt size={13} weight={600} color={t.primary} fixed>
-                الصلاة والأذكار
-              </Txt>
+              {!compact && (
+                <Txt size={13} weight={600} color={t.primary} fixed>
+                  الصلاة والأذكار
+                </Txt>
+              )}
             </Press>
             <Press
               onPress={() => set({ dark: !dark })}

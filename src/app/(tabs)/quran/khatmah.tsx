@@ -93,19 +93,16 @@ export default function KhatmahScreen() {
 
   return (
     <Screen gap={16}>
-      <RoundBackHeader title="ختمة القرآن" href="/quran" size={28} />
+      <RoundBackHeader title="ختمة القرآن" href="/quran" size={30} />
 
       {!active ? (
         /* Empty State: Create a New Khatmah */
         <View style={{ gap: 14 }}>
-          <Hero radius={24} pad={20} gap={10} diamond={{ size: 120, left: -30, top: -30, color: 'rgba(196,166,106,.4)' }} lattice={false}>
-            <Txt size={14} weight={600} color={gc}>
-              برنامج ختم القرآن الكريم
-            </Txt>
-            <Txt font="display" size={26} weight={700} color="#FFFFFF" lh={1.4}>
+          <Hero radius={20} pad={20} gap={10} diamond={{ size: 120, left: -30, top: -30, color: 'rgba(196,166,106,.4)' }} lattice={false}>
+            <Txt font="display" size={24} weight={700} color="#FFFFFF" lh={1.4}>
               ابدأ ختمتك المباركة اليوم
             </Txt>
-            <Txt size={14} color="#CFE0DA" lh={1.7}>
+            <Txt size={15} color="#CFE0DA" lh={1.7}>
               حدد المدة التي تناسب وقتك (30 يومًا، 60 يومًا، أو مدة مخصصة) وتابع وردك اليومي خطوة بخطوة حتى ختم كتاب الله.
             </Txt>
             <View style={{ paddingTop: 6 }}>
@@ -117,10 +114,10 @@ export default function KhatmahScreen() {
                   backgroundColor: '#FAF8F2',
                   paddingHorizontal: 20,
                   height: 44,
-                  borderRadius: r(12),
+                  borderRadius: r(14),
                   justifyContent: 'center',
                 }}>
-                <Txt size={16} weight={700} color={pc}>
+                <Txt size={15} weight={700} color={pc}>
                   + ابدأ ختمة جديدة
                 </Txt>
               </Press>
@@ -138,11 +135,11 @@ export default function KhatmahScreen() {
                 { title: 'ختمة في 60 يومًا', desc: 'نصف جزء (10 صفحات) يومياً · بمعدل صفحتين بعد كل صلاة' },
                 { title: 'ختمة في 15 يومًا', desc: 'جزآن (40 صفحة) يومياً لمن أراد الإكثار كالعشر الأواخر' },
               ].map((item) => (
-                <View key={item.title} style={{ backgroundColor: t.soft, borderRadius: r(12), padding: 12, gap: 2 }}>
-                  <Txt size={14} weight={700} color={t.ink}>
+                <View key={item.title} style={{ gap: 2 }}>
+                  <Txt size={15} weight={700} color={t.ink}>
                     {item.title}
                   </Txt>
-                  <Txt size={12} color={t.muted}>
+                  <Txt size={13} color={t.muted}>
                     {item.desc}
                   </Txt>
                 </View>
@@ -153,17 +150,17 @@ export default function KhatmahScreen() {
       ) : (
         /* Active Khatmah View */
         <View style={{ gap: 14 }}>
-          <Hero radius={26} pad={20} gap={14} diamond={{ size: 140, left: -36, top: -36, color: 'rgba(196,166,106,.5)' }} lattice={false}>
+          <Hero radius={28} pad={20} gap={14} diamond={{ size: 140, left: -36, top: -36, color: 'rgba(196,166,106,.5)' }} lattice={false}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ gap: 2 }}>
                 <Txt size={13} weight={600} color={gc}>
                   الختمة الحالية
                 </Txt>
-                <Txt font="display" size={26} weight={700} color="#FFFFFF">
+                <Txt font="display" size={24} weight={700} color="#FFFFFF">
                   {active.title}
                 </Txt>
               </View>
-              <View style={{ backgroundColor: 'rgba(255,255,255,.15)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: r(10) }}>
+              <View style={{ backgroundColor: 'rgba(255,255,255,.15)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: r(8) }}>
                 <Txt size={13} weight={700} color="#FFFFFF">
                   باقٍ {daysLeft} يوم
                 </Txt>
@@ -173,10 +170,10 @@ export default function KhatmahScreen() {
             {/* Progress */}
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt size={14} color="#CFE0DA">
+                <Txt size={15} color="#CFE0DA">
                   الصفحة {curPage} من 604 ({juzName(curJuz)})
                 </Txt>
-                <Txt size={16} weight={700} color={gc}>
+                <Txt size={15} weight={700} color={gc}>
                   {pct}%
                 </Txt>
               </View>
@@ -184,7 +181,7 @@ export default function KhatmahScreen() {
             </View>
 
             {/* Daily Portion Card */}
-            <View style={{ backgroundColor: 'rgba(0,0,0,.25)', borderRadius: r(16), padding: 14, gap: 6 }}>
+            <View style={{ gap: 2 }}>
               <Txt size={13} color={gc} weight={600}>
                 ورد اليوم المقترح:
               </Txt>
@@ -202,7 +199,7 @@ export default function KhatmahScreen() {
                   flex: 1,
                   backgroundColor: '#FAF8F2',
                   height: 44,
-                  borderRadius: r(12),
+                  borderRadius: r(14),
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
@@ -218,19 +215,19 @@ export default function KhatmahScreen() {
                   paddingHorizontal: 14,
                   backgroundColor: 'rgba(255,255,255,.15)',
                   height: 44,
-                  borderRadius: r(12),
+                  borderRadius: r(14),
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
                 <Txt size={13} weight={600} color="#FFFFFF">
-                  انتقال لصفحة ✎
+                  انتقال لصفحة
                 </Txt>
               </Press>
             </View>
           </Hero>
 
           {/* Stepper manual update */}
-          <Card variant="app" radius={18} pad={14} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Card variant="app" radius={20} pad={14} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Press
               onPress={() => curPage > 1 && updateKhatmahPage(curPage - 1)}
               label="الصفحة السابقة"
@@ -244,7 +241,7 @@ export default function KhatmahScreen() {
               <Txt size={13} color={t.muted}>
                 الموضع الحالي بالمصحف
               </Txt>
-              <Txt size={22} weight={700} color={t.primary} ltr>
+              <Txt size={20} weight={700} color={t.primary} ltr>
                 صفحة {curPage}
               </Txt>
             </View>
@@ -265,14 +262,14 @@ export default function KhatmahScreen() {
               <Txt font="display" size={24} weight={700} color={t.goldInk} align="center">
                 مبارك! أتممت قراءة القرآن الكريم كاملًا
               </Txt>
-              <Txt size={14} color={t.goldInk} align="center">
+              <Txt size={15} color={t.goldInk} align="center">
                 تقبل الله طاعتكم، يُستحب الآن قراءة دعاء ختم القرآن الكريم.
               </Txt>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Press
                   onPress={() => setModalDua(true)}
                   label="دعاء ختم القرآن"
-                  style={{ backgroundColor: pc, paddingHorizontal: 20, height: 44, borderRadius: r(12), justifyContent: 'center' }}>
+                  style={{ backgroundColor: pc, paddingHorizontal: 20, height: 44, borderRadius: r(14), justifyContent: 'center' }}>
                   <Txt size={15} weight={700} color="#FFFFFF">
                     دعاء ختم القرآن
                   </Txt>
@@ -283,8 +280,8 @@ export default function KhatmahScreen() {
                     flash('تم تسجيل الختمة في سجلك المبارك، هنيئاً لك!');
                   }}
                   label="حفظ وإتمام الختمة"
-                  style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, paddingHorizontal: 16, height: 44, borderRadius: r(12), justifyContent: 'center' }}>
-                  <Txt size={14} weight={600} color={t.ink}>
+                  style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, paddingHorizontal: 16, height: 44, borderRadius: r(14), justifyContent: 'center' }}>
+                  <Txt size={15} weight={600} color={t.ink}>
                     حفظ في السجل
                   </Txt>
                 </Press>
@@ -298,7 +295,7 @@ export default function KhatmahScreen() {
             label="متابعة القراءة في المصحف"
             style={{
               backgroundColor: t.soft,
-              borderRadius: r(16),
+              borderRadius: r(14),
               minHeight: 52,
               paddingHorizontal: 16,
               flexDirection: 'row',
@@ -319,7 +316,7 @@ export default function KhatmahScreen() {
         label="دعاء ختم القرآن الكريم"
         style={{
           backgroundColor: t.goldSoft,
-          borderRadius: r(18),
+          borderRadius: r(20),
           padding: 16,
           flexDirection: 'row',
           alignItems: 'center',
@@ -331,7 +328,7 @@ export default function KhatmahScreen() {
           </Txt>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={16} weight={700} color={t.goldInk}>
+          <Txt size={15} weight={700} color={t.goldInk}>
             دعاء ختم القرآن الكريم
           </Txt>
           <Txt size={13} color={t.goldInk} style={{ opacity: 0.85 }}>
@@ -348,7 +345,7 @@ export default function KhatmahScreen() {
             سجل الختمات السابقة ({history.length})
           </Txt>
           {history.map((h, i) => (
-            <Card key={h.id || i} variant="app" radius={16} pad={14} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Card key={h.id || i} variant="app" radius={14} pad={14} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ gap: 2 }}>
                 <Txt size={15} weight={700}>
                   {h.title}
@@ -370,7 +367,7 @@ export default function KhatmahScreen() {
       {/* Modal: New Khatmah */}
       <Modal visible={modalNew} transparent animationType="fade" onRequestClose={() => setModalNew(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.6)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ width: '100%', maxWidth: 400, backgroundColor: t.card, borderRadius: r(22), padding: 20, gap: 14, borderWidth: 1, borderColor: t.line }}>
+          <View style={{ width: '100%', maxWidth: 400, backgroundColor: t.card, borderRadius: r(20), padding: 20, gap: 14, borderWidth: 1, borderColor: t.line }}>
             <Txt font="display" size={20} weight={700}>
               إعداد خطة الختمة
             </Txt>
@@ -381,7 +378,7 @@ export default function KhatmahScreen() {
               <TextInput
                 value={inputTitle}
                 onChangeText={setInputTitle}
-                style={{ borderWidth: 1, borderColor: t.line, borderRadius: r(12), padding: 10, fontSize: 15, color: t.ink, textAlign: 'right' }}
+                style={{ borderWidth: 1, borderColor: t.line, borderRadius: r(14), padding: 10, fontSize: 15, color: t.ink, textAlign: 'right' }}
               />
             </View>
 
@@ -402,11 +399,11 @@ export default function KhatmahScreen() {
                     style={{
                       flex: 1,
                       paddingVertical: 10,
-                      borderRadius: r(10),
+                      borderRadius: r(8),
                       backgroundColor: inputDays === item.days ? pc : t.soft,
                       alignItems: 'center',
                     }}>
-                    <Txt size={12} weight={inputDays === item.days ? 700 : 500} color={inputDays === item.days ? '#FFFFFF' : t.ink} align="center">
+                    <Txt size={13} weight={inputDays === item.days ? 700 : 500} color={inputDays === item.days ? '#FFFFFF' : t.ink} align="center">
                       {item.label}
                     </Txt>
                   </Press>
@@ -415,13 +412,13 @@ export default function KhatmahScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end', paddingTop: 6 }}>
-              <Press onPress={() => setModalNew(false)} label="إلغاء" style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: r(10), backgroundColor: t.soft }}>
-                <Txt size={14} color={t.muted}>
+              <Press onPress={() => setModalNew(false)} label="إلغاء" style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: r(8), backgroundColor: t.soft }}>
+                <Txt size={15} color={t.muted}>
                   إلغاء
                 </Txt>
               </Press>
-              <Press onPress={handleStartNew} label="بدء الختمة" style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: r(10), backgroundColor: pc }}>
-                <Txt size={14} weight={700} color="#FFFFFF">
+              <Press onPress={handleStartNew} label="بدء الختمة" style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: r(8), backgroundColor: pc }}>
+                <Txt size={15} weight={700} color="#FFFFFF">
                   توكلنا على الله
                 </Txt>
               </Press>
@@ -449,22 +446,22 @@ export default function KhatmahScreen() {
               style={{
                 borderWidth: 1,
                 borderColor: t.line,
-                borderRadius: r(12),
+                borderRadius: r(14),
                 padding: 12,
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: '700',
                 color: t.ink,
                 textAlign: 'center',
               }}
             />
             <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
-              <Press onPress={() => setModalSetPage(false)} label="إلغاء" style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: r(10), backgroundColor: t.soft }}>
-                <Txt size={14} color={t.muted}>
+              <Press onPress={() => setModalSetPage(false)} label="إلغاء" style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: r(8), backgroundColor: t.soft }}>
+                <Txt size={15} color={t.muted}>
                   إلغاء
                 </Txt>
               </Press>
-              <Press onPress={handleSetCustomPage} label="تحديث" style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: r(10), backgroundColor: pc }}>
-                <Txt size={14} weight={700} color="#FFFFFF">
+              <Press onPress={handleSetCustomPage} label="تحديث" style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: r(8), backgroundColor: pc }}>
+                <Txt size={15} weight={700} color="#FFFFFF">
                   تحديث
                 </Txt>
               </Press>
@@ -493,21 +490,21 @@ export default function KhatmahScreen() {
                 دعاء ختم القرآن الكريم
               </Txt>
               <Press onPress={() => setModalDua(false)} label="إغلاق" style={{ padding: 6 }}>
-                <Txt size={18} color={t.muted}>
+                <Txt size={17} color={t.muted}>
                   ✕
                 </Txt>
               </Press>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
-              <View style={{ backgroundColor: t.bg, borderRadius: r(16), padding: 16, borderWidth: 1, borderColor: t.line }}>
-                <Txt font="display" size={18} lh={2.3} color={t.ink}>
+              <View style={{ backgroundColor: t.bg, borderRadius: r(14), padding: 16, borderWidth: 1, borderColor: t.line }}>
+                <Txt font="display" size={20} lh={2.3} color={t.ink}>
                   {KHATM_DUA}
                 </Txt>
               </View>
             </ScrollView>
 
-            <Press onPress={() => setModalDua(false)} label="تم" style={{ height: 44, borderRadius: r(12), backgroundColor: pc, alignItems: 'center', justifyContent: 'center' }}>
+            <Press onPress={() => setModalDua(false)} label="تم" style={{ height: 44, borderRadius: r(14), backgroundColor: pc, alignItems: 'center', justifyContent: 'center' }}>
               <Txt size={15} weight={700} color="#FFFFFF">
                 آمين يا رب العالمين
               </Txt>

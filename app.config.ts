@@ -148,6 +148,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
+    // Web: each route loads only the shared code it needs, instead of one chunk shared by every page.
+    chunking: { mode: 'granular' },
     ...(BASE_URL ? { baseUrl: BASE_URL } : {}),
   },
   extra: {

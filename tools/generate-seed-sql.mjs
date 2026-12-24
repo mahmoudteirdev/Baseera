@@ -1,4 +1,4 @@
-import { DEFAULT_VOCAB } from '../src/data/defaults.ts';
+import { DEFAULT_VOCAB } from '../src/data/defaultVocab.ts';
 import fs from 'fs';
 
 let sql = `-- =============================================================================

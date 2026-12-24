@@ -226,7 +226,7 @@ export default function Notebook() {
   const handleShareAll = async () => {
     const list = filteredNotes.length ? filteredNotes : sortedNotes;
     if (!list.length) return;
-    const header = `📒 دفتر الفوائد (${toArabicDigits(list.length)} فائدة)\n${'═'.repeat(18)}\n\n`;
+    const header = `دفتر الفوائد (${toArabicDigits(list.length)} فائدة)\n${'═'.repeat(18)}\n\n`;
     const body = list
       .map((n, idx) => `${toArabicDigits(idx + 1)}. ${n.category && n.category !== 'عام' ? `[${n.category}] ` : ''}${n.text.trim()}`)
       .join('\n\n──────────\n\n');
@@ -272,7 +272,7 @@ export default function Notebook() {
           <BottomSheet visible={Boolean(editingNote)} onClose={() => setEditingNote(null)} maxHeight={0.86} label="تعديل الفائدة">
             <View style={{ gap: 14 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Txt font="display" size={22} weight={700} color={t.ink}>
+                <Txt font="display" size={24} weight={700} color={t.ink}>
                   تعديل الفائدة
                 </Txt>
                 <Press
@@ -315,11 +315,11 @@ export default function Notebook() {
                   maxHeight: 260,
                   borderWidth: 1.5,
                   borderColor: t.primary,
-                  borderRadius: r(16),
+                  borderRadius: r(14),
                   backgroundColor: t.bg,
                   color: t.ink,
                   fontFamily: font('ui'),
-                  fontSize: 16,
+                  fontSize: 15,
                   lineHeight: 26,
                   padding: 14,
                   textAlign: 'right',
@@ -339,17 +339,17 @@ export default function Notebook() {
                       gap: 5,
                       paddingHorizontal: 10,
                       minHeight: 34,
-                      borderRadius: 10,
+                      borderRadius: 8,
                       backgroundColor: t.soft,
                       borderWidth: 1,
                       borderColor: t.line,
                     }}>
                     <Icon d={ICON.tabQuran} size={13} color={t.primary} sw={2} />
-                    <Txt size={12} weight={700} color={t.primary}>
+                    <Txt size={13} weight={700} color={t.primary}>
                       إدراج آية
                     </Txt>
                   </Press>
-                  <Txt size={12} color={t.muted} ltr>
+                  <Txt size={13} color={t.muted} ltr>
                     {`${editText.length} / 2000`}
                   </Txt>
                 </View>
@@ -413,7 +413,7 @@ export default function Notebook() {
                     flex: 1,
                     color: t.ink,
                     fontFamily: font('ui'),
-                    fontSize: 14.5,
+                    fontSize: 15,
                     textAlign: 'right',
                     ...webInputExtra,
                   }}
@@ -450,10 +450,10 @@ export default function Notebook() {
                       label={`إدراج سورة ${hit.surahName} الآية ${hit.ayah}`}
                       style={{ gap: 6, borderWidth: 1, borderColor: t.line }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Txt size={12.5} weight={700} color={t.primary}>
+                        <Txt size={13} weight={700} color={t.primary}>
                           سورة {hit.surahName} · الآية {toArabicDigits(hit.ayah)}
                         </Txt>
-                        <Pill label="+ إدراج" bg={t.goldSoft} fg={t.goldInk} size={11} />
+                        <Pill label="+ إدراج" bg={t.goldSoft} fg={t.goldInk} size={13} />
                       </View>
                       <Txt font="quran" size={18} lh={1.9} color={t.ink} numberOfLines={3}>
                         ﴿{hit.text}﴾
@@ -470,7 +470,7 @@ export default function Notebook() {
             {shareTarget && (
               <View style={{ gap: 14 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Txt font="display" size={22} weight={700} color={t.ink}>
+                  <Txt font="display" size={24} weight={700} color={t.ink}>
                     مشاركة الفائدة
                   </Txt>
                   <Press
@@ -567,7 +567,7 @@ export default function Notebook() {
                   تأكيد حذف الفائدة
                 </Txt>
                 <View style={{ backgroundColor: t.soft, borderRadius: r(14), padding: 12, borderWidth: 1, borderColor: t.line }}>
-                  <Txt size={14} lh={1.7} color={t.body} numberOfLines={3}>
+                  <Txt size={15} lh={1.7} color={t.body} numberOfLines={3}>
                     {deleteTarget.text}
                   </Txt>
                 </View>
@@ -584,8 +584,8 @@ export default function Notebook() {
                       setDeleteTarget(null);
                       flash('حُذفت الفائدة');
                     }}
-                    style={{ flex: 1, backgroundColor: '#C83E3B' }}>
-                    <Txt size={15} weight={700} color="#FFFFFF">
+                    style={{ flex: 1, backgroundColor: t.errInk }}>
+                    <Txt size={15} weight={700} color={t.onPrimary}>
                       نعم، احذف
                     </Txt>
                   </Button>
@@ -615,12 +615,12 @@ export default function Notebook() {
                 gap: 5,
                 paddingHorizontal: 12,
                 minHeight: 36,
-                borderRadius: r(12),
+                borderRadius: r(14),
                 backgroundColor: composerOpen ? t.soft : pc,
                 borderWidth: 1,
                 borderColor: composerOpen ? t.line : pc,
               }}>
-              <Txt size={12.5} weight={700} color={composerOpen ? t.primary : '#FFFFFF'}>
+              <Txt size={13} weight={700} color={composerOpen ? t.primary : '#FFFFFF'}>
                 {composerOpen ? 'طي الإضافة ▲' : '＋ فائدة جديدة'}
               </Txt>
             </Press>
@@ -636,13 +636,13 @@ export default function Notebook() {
                 gap: 6,
                 paddingHorizontal: 12,
                 minHeight: 36,
-                borderRadius: r(12),
+                borderRadius: r(14),
                 backgroundColor: t.soft,
                 borderWidth: 1,
                 borderColor: t.line,
               }}>
               <Icon d={ICON.share} size={14} color={t.primary} sw={2} />
-              <Txt size={12.5} weight={700} color={t.primary}>
+              <Txt size={13} weight={700} color={t.primary}>
                 مشاركة الدفتر
               </Txt>
             </Press>
@@ -654,7 +654,7 @@ export default function Notebook() {
       {composerOpen && (
         <Card
           variant="app"
-          radius={18}
+          radius={20}
           pad={14}
           style={{
             gap: 10,
@@ -662,7 +662,7 @@ export default function Notebook() {
             borderColor: draft.trim() ? pc : t.line,
           }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <Txt size={13.5} weight={700} color={t.ink}>
+            <Txt size={15} weight={700} color={t.ink}>
               تدوين فائدة جديدة
             </Txt>
             <Press
@@ -681,7 +681,7 @@ export default function Notebook() {
                 borderColor: gc,
               }}>
               <Icon d={ICON.tabQuran} size={13} color={t.goldInk} sw={2} />
-              <Txt size={12} weight={700} color={t.goldInk}>
+              <Txt size={13} weight={700} color={t.goldInk}>
                 إدراج آية من القرآن
               </Txt>
             </Press>
@@ -704,7 +704,7 @@ export default function Notebook() {
               backgroundColor: t.bg,
               color: t.ink,
               fontFamily: font('ui'),
-              fontSize: 15.5,
+              fontSize: 15,
               lineHeight: 24,
               paddingHorizontal: 14,
               paddingVertical: 12,
@@ -723,16 +723,16 @@ export default function Notebook() {
                 active={draftCategory === cat}
                 onPress={() => setDraftCategory(cat)}
                 height={32}
-                fontSize={12.5}
+                fontSize={13}
               />
             ))}
           </ScrollView>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <Txt size={11.5} color={t.muted} ltr>
+            <Txt size={13} color={t.muted} ltr>
               {draft.length > 0 ? `${draft.length} / 2000` : 'التصنيف المختار: ' + draftCategory}
             </Txt>
-            <Button onPress={handleAdd} disabled={!draft.trim()} radius={r(12)} size="sm" style={{ paddingHorizontal: 22 }}>
+            <Button onPress={handleAdd} disabled={!draft.trim()} radius={r(14)} size="sm" style={{ paddingHorizontal: 22 }}>
               إضافة
             </Button>
           </View>
@@ -781,7 +781,7 @@ export default function Notebook() {
             </View>
 
             {activeQuery.length > 0 && (
-              <Txt size={12.5} weight={700} color={pc}>
+              <Txt size={13} weight={700} color={t.primary}>
                 نتائج البحث: {toArabicDigits(filteredNotes.length)} فائدة
               </Txt>
             )}
@@ -791,7 +791,7 @@ export default function Notebook() {
                 <Chip label={`الكل (${toArabicDigits(sortedNotes.length)})`} outline active={filter === 'الكل'} onPress={() => setFilter('الكل')} height={34} fontSize={13} />
                 {pinnedCount > 0 && (
                   <Chip
-                    label={`مثبتة 📌 (${toArabicDigits(pinnedCount)})`}
+                    label={`مثبتة (${toArabicDigits(pinnedCount)})`}
                     outline
                     active={filter === 'مثبتة'}
                     onPress={() => setFilter('مثبتة')}
@@ -818,17 +818,14 @@ export default function Notebook() {
           {!activeQuery && reviewNote && sortedNotes.length >= 2 && (
             <Card
               variant="app"
-              radius={18}
+              radius={20}
               pad={14}
               style={{
                 backgroundColor: t.soft,
-                borderWidth: 1,
-                borderColor: gc,
                 gap: 8,
               }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Icon d={ICON.sparkle} size={15} color={t.goldInk} sw={2} />
                   <Txt size={13} weight={700} color={t.goldInk}>
                     تذكرة من فوائدك للمراجعة
                   </Txt>
@@ -847,26 +844,26 @@ export default function Notebook() {
                     borderWidth: 1,
                     borderColor: t.line,
                   }}>
-                  <Txt size={11.5} weight={700} color={t.primary}>
+                  <Txt size={13} weight={700} color={t.primary}>
                     فائدة أخرى ↻
                   </Txt>
                 </Press>
               </View>
-              <Txt size={14.5} lh={1.8} color={t.ink} numberOfLines={3}>
+              <Txt size={15} lh={1.8} color={t.ink} numberOfLines={3}>
                 {splitNoteSource(reviewNote.text).body}
               </Txt>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Txt size={11.5} color={t.muted}>
+                <Txt size={13} color={t.muted}>
                   {formatArabicDate(reviewNote.updatedAt ?? reviewNote.at)}
                 </Txt>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Press onPress={() => openEdit(reviewNote)} label="تعديل الفائدة المعروضة">
-                    <Txt size={12} weight={700} color={t.primary}>
+                    <Txt size={13} weight={700} color={t.primary}>
                       ✎ تعديل
                     </Txt>
                   </Press>
                   <Press onPress={() => setShareTarget(reviewNote)} label="مشاركة الفائدة المعروضة">
-                    <Txt size={12} weight={700} color={t.primary}>
+                    <Txt size={13} weight={700} color={t.primary}>
                       مشاركة
                     </Txt>
                   </Press>
@@ -892,7 +889,7 @@ export default function Notebook() {
                 <Card
                   key={n.id}
                   variant="app"
-                  radius={18}
+                  radius={20}
                   pad={14}
                   style={{
                     gap: 10,
@@ -902,10 +899,10 @@ export default function Notebook() {
                   {/* Card Meta Header */}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <Pill label={n.category ?? 'عام'} bg={t.soft} fg={t.primary} size={11} />
-                      {n.pinned && <Pill label="📌 مثبتة" bg={t.goldSoft} fg={t.goldInk} size={11} />}
+                      <Pill label={n.category ?? 'عام'} bg={t.soft} fg={t.primary} size={13} />
+                      {n.pinned && <Pill label="مثبتة" bg={t.goldSoft} fg={t.goldInk} size={13} />}
                     </View>
-                    <Txt size={11.5} color={t.muted}>
+                    <Txt size={13} color={t.muted}>
                       {wasEdited ? `عُدّلت · ${dateLabel}` : dateLabel}
                     </Txt>
                   </View>
@@ -915,13 +912,13 @@ export default function Notebook() {
                     <HighlightedQuranText
                       font="ui"
                       parts={bodyParts}
-                      size={16.5}
+                      size={17}
                       lh={1.9}
                       color={t.ink}
                       selectable
                     />
                   ) : (
-                    <Txt size={16.5} lh={1.9} color={t.ink} selectable numberOfLines={isLong && !isExpanded ? 6 : undefined}>
+                    <Txt size={17} lh={1.9} color={t.ink} selectable numberOfLines={isLong && !isExpanded ? 6 : undefined}>
                       {body}
                     </Txt>
                   )}
@@ -931,7 +928,7 @@ export default function Notebook() {
                       onPress={() => setExpandedIds((prev) => ({ ...prev, [n.id]: !isExpanded }))}
                       label={isExpanded ? 'طي النص' : 'عرض الفائدة كاملة'}
                       style={{ alignSelf: 'flex-start' }}>
-                      <Txt size={12.5} weight={700} color={t.primary}>
+                      <Txt size={13} weight={700} color={t.primary}>
                         {isExpanded ? 'عرض أقل ▲' : 'عرض الفائدة كاملة ▾'}
                       </Txt>
                     </Press>
@@ -939,27 +936,19 @@ export default function Notebook() {
 
                   {/* Extracted Source Badge */}
                   {source && (
-                    <View
-                      style={{
-                        backgroundColor: t.soft,
-                        borderRadius: r(10),
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRightWidth: 3,
-                        borderRightColor: pc,
-                      }}>
+                    <View>
                       {sourceParts ? (
                         <HighlightedQuranText
                           font="ui"
-                          parts={[{ text: '📚 المصدر: ', highlight: false }, ...sourceParts]}
-                          size={12.5}
+                          parts={[{ text: 'المصدر: ', highlight: false }, ...sourceParts]}
+                          size={13}
                           lh={1.6}
                           color={t.muted}
                           selectable
                         />
                       ) : (
-                        <Txt size={12.5} weight={600} color={t.muted} selectable>
-                          📚 المصدر: {source}
+                        <Txt size={13} weight={600} color={t.muted} selectable>
+                          المصدر: {source}
                         </Txt>
                       )}
                     </View>
@@ -988,12 +977,12 @@ export default function Notebook() {
                           gap: 4,
                           minHeight: 34,
                           paddingHorizontal: 11,
-                          borderRadius: r(10),
+                          borderRadius: r(8),
                           backgroundColor: t.soft,
                           borderWidth: 1,
                           borderColor: t.line,
                         }}>
-                        <Txt size={12.5} weight={700} color={t.primary}>
+                        <Txt size={13} weight={700} color={t.primary}>
                           ✎ تعديل
                         </Txt>
                       </Press>
@@ -1008,13 +997,13 @@ export default function Notebook() {
                           gap: 5,
                           minHeight: 34,
                           paddingHorizontal: 11,
-                          borderRadius: r(10),
+                          borderRadius: r(8),
                           backgroundColor: t.soft,
                           borderWidth: 1,
                           borderColor: t.line,
                         }}>
                         <Icon d={ICON.share} size={13} color={t.primary} sw={2} />
-                        <Txt size={12.5} weight={700} color={t.primary}>
+                        <Txt size={13} weight={700} color={t.primary}>
                           مشاركة
                         </Txt>
                       </Press>
@@ -1022,21 +1011,21 @@ export default function Notebook() {
                       <Press
                         onPress={() => {
                           togglePinNote(n.id);
-                          flash(n.pinned ? 'أُلغي التثبيت' : 'تم تثبيت الفائدة بالأعلى 📌');
+                          flash(n.pinned ? 'أُلغي التثبيت' : 'تم تثبيت الفائدة بالأعلى');
                         }}
                         accessibilityRole="button"
                         label={n.pinned ? 'إلغاء تثبيت الفائدة' : 'تثبيت الفائدة'}
                         style={{
                           minHeight: 34,
                           paddingHorizontal: 10,
-                          borderRadius: r(10),
+                          borderRadius: r(8),
                           backgroundColor: n.pinned ? t.goldSoft : 'transparent',
                           borderWidth: 1,
                           borderColor: n.pinned ? gc : t.line,
                           justifyContent: 'center',
                         }}>
-                        <Txt size={12} weight={700} color={n.pinned ? t.goldInk : t.muted}>
-                          {n.pinned ? '📌 مثبتة' : 'تثبيت'}
+                        <Txt size={13} weight={700} color={n.pinned ? t.goldInk : t.muted}>
+                          {n.pinned ? 'مثبتة' : 'تثبيت'}
                         </Txt>
                       </Press>
                     </View>
@@ -1048,7 +1037,7 @@ export default function Notebook() {
                       style={{
                         width: 34,
                         height: 34,
-                        borderRadius: r(10),
+                        borderRadius: r(8),
                         backgroundColor: 'transparent',
                         borderWidth: 1,
                         borderColor: t.line,

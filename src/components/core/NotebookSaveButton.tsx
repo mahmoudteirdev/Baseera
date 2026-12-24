@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
+import { FillIn } from '@/components/core/motion';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { ICON } from '@/data/structural';
@@ -78,12 +79,10 @@ export function NotebookSaveButton({
         },
         !share ? style : undefined,
       ]}>
-      <Icon
-        d={ICON.bookmark}
-        size={compact ? 13 : 14}
-        color={saved ? savedIconColor : t.primary}
-        filled={saved}
-        sw={2}
+      <FillIn
+        on={saved}
+        empty={<Icon d={ICON.bookmark} size={compact ? 13 : 14} color={t.primary} sw={2} />}
+        full={<Icon d={ICON.bookmark} size={compact ? 13 : 14} color={savedIconColor} filled sw={2} />}
       />
       <Txt size={compact ? 11.5 : 12} weight={700} color={saved ? savedIconColor : t.primary}>
         {saved ? 'في دفتر الفوائد ✓' : '+ دفتر الفوائد'}

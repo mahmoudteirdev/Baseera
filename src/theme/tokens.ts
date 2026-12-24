@@ -40,7 +40,8 @@ export const brand = {
 
 export const space = { s1: 8, s2: 12, s3: 16, s4: 20, s5: 24, screenPad: 20, tap: 44 } as const;
 
-export const radius = { button: 14, card: 20, sheet: 28, pill: 99 } as const;
+/** Corner scale. Circles use half their size; hairline bars use their own height. */
+export const radius = { sm: 8, button: 14, card: 20, sheet: 28, pill: 99 } as const;
 
 export const shadow = {
   card: '0px 2px 14px rgba(24,45,41,0.10)',
@@ -58,10 +59,12 @@ export const motion = {
 } as const;
 
 export const type = {
+  /** Smallest size used anywhere in the UI. */
   caption: 13,
-  chip: 15,
+  label: 15,
   body: 17,
-  card: 21,
+  card: 20,
+  section: 24,
   title: 30,
   lhUi: 1.7,
   lhReading: 2.1,
@@ -93,9 +96,11 @@ export interface Palette {
   body: string;
   muted: string;
   line: string;
+  /** Brand green; also the success colour (with `soft` as its background). */
   primary: string;
   soft: string;
   goldSoft: string;
+  /** Gold text on light surfaces, and the warning colour. The plain gold is for lines and green surfaces only. */
   goldInk: string;
   lockBg: string;
   btn: string;

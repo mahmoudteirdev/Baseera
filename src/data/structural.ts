@@ -157,6 +157,12 @@ export const STAGE2_LESSON_CODES: string[] = STAGE2_SUBJECTS_LIST.flatMap((s) =>
 
 export const STAGE3_LESSON_CODES: string[] = STAGE3_SUBJECTS_LIST.flatMap((s) => Array.from({ length: s.count }, (_, i) => `${s.prefix}-${String(i + 1).padStart(2, '0')}`));
 
+/** Codes of the lessons bundled in `stage3Lessons.ts`, for progress totals without loading the lessons. */
+export const DEFAULT_STAGE3_CODES: string[] = ['CF', 'AU', 'IL', 'TC', 'NW'].flatMap((p) => ['01', '02', '03'].map((n) => `${p}-${n}`));
+
+/** Number of entries in `namesOfAllahData.ts`, for menus that only show the count. */
+export const NAMES_OF_ALLAH_COUNT = 104;
+
 export const ALL_LESSON_CODES: string[] = [...LESSON_CODES, ...STAGE2_LESSON_CODES, ...STAGE3_LESSON_CODES];
 
 export const lessonCountLabel = (n: number) => `${n}${n === 11 ? ' درسًا' : ' دروس'}`;

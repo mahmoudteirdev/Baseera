@@ -6,7 +6,7 @@ import { extname, join, normalize } from 'node:path';
 
 const port = Number(process.argv[2] ?? 4173);
 const root = join(process.cwd(), process.argv[3] ?? 'dist');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml' };
 const REWRITES = [
   [/^\/book\/[^/]+$/, '/book/[id].html'],
   [/^\/player\/[^/]+$/, '/player/[id].html'],

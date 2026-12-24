@@ -7,7 +7,7 @@ import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
 import { Icon } from '@/components/core/Icon';
 import { PlayGlyph } from '@/components/core/PlayGlyph';
-import { Diamond, DiamondBullet, EmptyState, Pill, Segmented } from '@/components/core/parts';
+import { Diamond, RowGroup, EmptyState, Pill, Segmented } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
@@ -72,28 +72,28 @@ const AyahHitCard = memo(function AyahHitCard({
   cellStyle?: { flex: number; maxWidth: '33%' | '49.5%' };
   onPress: (hit: QuranSearchHit) => void;
 }) {
-  const { t, pc } = useTheme();
+  const { t } = useTheme();
   const card = (
     <Card
       variant="app"
-      radius={16}
+      radius={14}
       pad={12}
       onPress={() => onPress(hit)}
       label={`سورة ${hit.surahName} آية ${hit.ayah}`}
       style={{ gap: 6, borderWidth: 1, borderColor: t.line }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Txt size={13} weight={700} color={pc} style={{ flex: 1 }}>
+        <Txt size={13} weight={700} color={t.primary} style={{ flex: 1 }}>
           سورة {hit.surahName} · الآية {toArabicDigits(hit.ayah)}
         </Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {hit.matchKind === 'words' && (
             <View style={{ backgroundColor: t.goldSoft, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99 }}>
-              <Txt size={10} weight={700} color={t.goldInk}>
+              <Txt size={13} weight={700} color={t.goldInk}>
                 كلمات متفرقة
               </Txt>
             </View>
           )}
-          <Txt size={11} color={t.muted} weight={600}>
+          <Txt size={13} color={t.muted} weight={600}>
             ص {toArabicDigits(hit.page)}
           </Txt>
         </View>
@@ -131,7 +131,7 @@ const JuzCard = memo(function JuzCard({
       <Card
         variant="app"
         flat
-        radius={18}
+        radius={20}
         pad={0}
         style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Press
@@ -140,14 +140,14 @@ const JuzCard = memo(function JuzCard({
           style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <Diamond n={item.juz} color={gc} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt font="display" size={21} weight={700} lh={1.3}>
+            <Txt font="display" size={20} weight={700} lh={1.3}>
               {item.name}
             </Txt>
             <Txt size={13} color={t.muted}>
               يبدأ من سورة {item.surahName} (الآية {toArabicDigits(item.ayah)}) · ص {toArabicDigits(item.page)}
             </Txt>
             {juzDl && (
-              <Txt size={12} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
+              <Txt size={13} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
                 ✓ منزّل بصوت: {juzReciterLabel}
               </Txt>
             )}
@@ -164,14 +164,14 @@ const JuzCard = memo(function JuzCard({
               style={{
                 height: 34,
                 paddingHorizontal: 10,
-                borderRadius: 12,
+                borderRadius: 14,
                 backgroundColor: pc,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 5,
               }}>
               <PlayGlyph size={11} color="#FFFFFF" />
-              <Txt size={12} weight={700} color="#FFFFFF">
+              <Txt size={13} weight={700} color="#FFFFFF">
                 تشغيل
               </Txt>
             </Press>
@@ -183,7 +183,7 @@ const JuzCard = memo(function JuzCard({
               style={{
                 height: 34,
                 paddingHorizontal: 10,
-                borderRadius: 12,
+                borderRadius: 14,
                 borderWidth: 1,
                 borderColor: juzActiveDl ? gc : juzDl ? t.primary : t.line,
                 backgroundColor: juzActiveDl ? t.goldSoft : t.soft,
@@ -192,13 +192,13 @@ const JuzCard = memo(function JuzCard({
                 gap: 5,
               }}>
               {juzDl ? (
-                <Txt size={12} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
+                <Txt size={13} weight={700} color={juzActiveDl ? t.goldInk : t.primary}>
                   ✓ قراء
                 </Txt>
               ) : (
                 <>
-                  <Icon d={ICON.download} size={14} color={pc} sw={2.2} />
-                  <Txt size={12} weight={700} color={pc}>
+                  <Icon d={ICON.download} size={14} color={t.primary} sw={2.2} />
+                  <Txt size={13} weight={700} color={t.primary}>
                     تنزيل
                   </Txt>
                 </>
@@ -236,7 +236,7 @@ const SurahCard = memo(function SurahCard({
   onDownload: (surahNum: number) => void;
   onCycleFold: (surahNum: number) => void;
 }) {
-  const { t, gc, pc } = useTheme();
+  const { t, gc } = useTheme();
   const marked = !!foldLabel;
   const surahDlAny = surahCovs.length > 0;
   const activeCov = surahCovs.find((c) => c.reciterId === activeReciter);
@@ -247,20 +247,20 @@ const SurahCard = memo(function SurahCard({
 
   return (
     <View style={cellStyle}>
-      <Card variant="app" flat radius={18} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <Card variant="app" flat radius={20} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Diamond n={s.n} color={gc} />
         <Press
           onPress={() => onOpen(s.n)}
           label={`سورة ${s.name} · ${s.type} · ${s.ayas} آية`}
           style={{ flex: 1, gap: 2 }}>
-          <Txt font="display" size={23} weight={700} lh={1.3}>
+          <Txt font="display" size={24} weight={700} lh={1.3}>
             سورة {s.name}
           </Txt>
-          <Txt size={14} color={t.muted}>
+          <Txt size={15} color={t.muted}>
             {s.type} · {s.ayas} آية{foldLabel ? ` · ${foldLabel}` : ''}
           </Txt>
           {surahDlAny && (
-            <Txt size={12} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
+            <Txt size={13} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
               {`✓ منزّل${!anyComplete && firstCov ? ` (${formatAyahRanges(firstCov.ranges)})` : ''} · بصوت: ${reciterLabel}`}
             </Txt>
           )}
@@ -276,7 +276,7 @@ const SurahCard = memo(function SurahCard({
                 style={{
                   height: 34,
                   paddingHorizontal: 10,
-                  borderRadius: 12,
+                  borderRadius: 14,
                   borderWidth: 1,
                   borderColor: surahActiveDl ? gc : surahDlAny ? t.primary : t.line,
                   backgroundColor: surahActiveDl ? t.goldSoft : t.soft,
@@ -285,13 +285,13 @@ const SurahCard = memo(function SurahCard({
                   gap: 5,
                 }}>
                 {surahDlAny ? (
-                  <Txt size={12} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
+                  <Txt size={13} weight={700} color={surahActiveDl ? t.goldInk : t.primary}>
                     {anyComplete ? '✓ منزّل' : '✓ جزئي'}
                   </Txt>
                 ) : (
                   <>
-                    <Icon d={ICON.download} size={14} color={pc} sw={2.2} />
-                    <Txt size={12} weight={700} color={pc}>
+                    <Icon d={ICON.download} size={14} color={t.primary} sw={2.2} />
+                    <Txt size={13} weight={700} color={t.primary}>
                       تنزيل
                     </Txt>
                   </>
@@ -303,7 +303,7 @@ const SurahCard = memo(function SurahCard({
               accessibilityRole="button"
               label={marked ? `علامة مرجعية: ${foldLabel} — اضغط للتغيير` : 'إضافة علامة مرجعية'}
               style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt size={22} color={marked ? gc : t.muted}>
+              <Txt size={20} color={marked ? gc : t.muted}>
                 {marked ? '★' : '☆'}
               </Txt>
             </Press>
@@ -486,10 +486,10 @@ export default function Quran() {
   const header = (
     <View style={{ gap: 14, paddingBottom: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Txt font="display" size={32} weight={700} accessibilityRole="header">
+        <Txt font="display" size={30} weight={700} accessibilityRole="header">
           القرآن الكريم
         </Txt>
-        <Txt size={14} color={t.muted}>
+        <Txt size={15} color={t.muted}>
           114 سورة · متاح للجميع
         </Txt>
       </View>
@@ -508,7 +508,7 @@ export default function Quran() {
               ? '0px 0px 0px 3px rgba(111,208,179,0.22)'
               : '0px 0px 0px 3px rgba(20,92,75,0.12)'
             : cs.boxShadow,
-          borderRadius: r(16),
+          borderRadius: r(14),
           paddingHorizontal: 14,
           height: 48,
         }}>
@@ -559,7 +559,7 @@ export default function Quran() {
                 borderWidth: 1,
                 borderColor: t.line,
               }}>
-              <Txt size={12} weight={600} color={t.primary}>
+              <Txt size={13} weight={600} color={t.primary}>
                 {pk.label}
               </Txt>
             </Press>
@@ -579,12 +579,12 @@ export default function Quran() {
             })
           }
           label={quickJump.label}
-          style={{ backgroundColor: t.goldSoft, borderWidth: 1.5, borderColor: gc, borderRadius: r(16), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          style={{ backgroundColor: t.goldSoft, borderWidth: 1.5, borderColor: gc, borderRadius: r(14), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt size={12} weight={700} color={t.goldInk}>
+            <Txt size={13} weight={700} color={t.goldInk}>
               انتقال مباشر
             </Txt>
-            <Txt font="display" size={19} weight={700} color={t.ink}>
+            <Txt font="display" size={20} weight={700} color={t.ink}>
               {quickJump.label}
             </Txt>
           </View>
@@ -597,10 +597,10 @@ export default function Quran() {
         <View style={{ gap: 10 }}>
           {filteredSurahs.length > 0 && !needsFullText && !quickJump && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <Txt size={13} weight={700} color={pc}>
+              <Txt size={13} weight={700} color={t.primary}>
                 السور المطابقة ({filteredSurahs.length})
               </Txt>
-              <Txt size={11.5} color={t.muted}>
+              <Txt size={13} color={t.muted}>
                 اكتب حرفاً إضافياً للبحث في الآيات
               </Txt>
             </View>
@@ -609,7 +609,7 @@ export default function Quran() {
           {filteredSurahs.length > 0 && needsFullText && (
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <Txt size={13} weight={700} color={pc}>
+                <Txt size={13} weight={700} color={t.primary}>
                   السور المطابقة ({filteredSurahs.length})
                 </Txt>
                 {filteredSurahs.length > 6 && (
@@ -617,7 +617,7 @@ export default function Quran() {
                     onPress={() => setExpandedSurahsForQ((prev) => (prev === trimmedSearchQ ? null : trimmedSearchQ))}
                     label={showAllMatchedSurahs ? 'عرض أقل' : `عرض الكل (${filteredSurahs.length})`}
                     style={{ paddingVertical: 2, paddingHorizontal: 6 }}>
-                    <Txt size={12} weight={700} color={t.primary}>
+                    <Txt size={13} weight={700} color={t.primary}>
                       {showAllMatchedSurahs ? 'عرض أقل' : `عرض الكل (${toArabicDigits(filteredSurahs.length)})`}
                     </Txt>
                   </Press>
@@ -639,7 +639,7 @@ export default function Quran() {
                       gap: 10,
                       paddingHorizontal: 12,
                       paddingVertical: 10,
-                      borderRadius: r(16),
+                      borderRadius: r(14),
                       backgroundColor: cs.backgroundColor,
                       borderWidth: cs.borderWidth,
                       borderColor: cs.borderWidth ? cs.borderColor : t.line,
@@ -647,10 +647,10 @@ export default function Quran() {
                     }}>
                     <Diamond n={sItem.n} size={32} color={gc} />
                     <View style={{ flex: 1 }}>
-                      <Txt font="display" size={19} weight={700} color={t.ink} lh={1.3}>
+                      <Txt font="display" size={20} weight={700} color={t.ink} lh={1.3}>
                         سورة {sItem.name}
                       </Txt>
-                      <Txt size={12} color={t.muted}>
+                      <Txt size={13} color={t.muted}>
                         {sItem.type} · {sItem.ayas} آية
                       </Txt>
                     </View>
@@ -664,7 +664,7 @@ export default function Quran() {
           {needsFullText && (
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Txt size={14} weight={700} color={pc}>
+                <Txt size={15} weight={700} color={t.primary}>
                   نتائج الآيات ({ayahHits.length}{ayahHits.length >= 40 ? '+' : ''})
                 </Txt>
                 {!allQuranText && <ActivityIndicator size="small" color={pc} />}
@@ -692,7 +692,7 @@ export default function Quran() {
       {!isSearching && liveAudioPos && (
         <Card
           variant="app"
-          radius={18}
+          radius={20}
           pad={14}
           onPress={() =>
             router.push({
@@ -703,8 +703,6 @@ export default function Quran() {
           label="الانتقال إلى الآية التي تتلى الآن"
           style={{
             backgroundColor: t.goldSoft,
-            borderWidth: 1.5,
-            borderColor: gc,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -713,34 +711,29 @@ export default function Quran() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
             <Icon d={ICON.headphones} size={20} color={t.goldInk} sw={2} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Txt size={12} weight={700} color={t.goldInk}>
+              <Txt size={13} weight={700} color={t.goldInk}>
                 {isPlayingAudio ? 'تلاوة جارية الآن' : 'تلاوة متوقفة مؤقتًا'}
               </Txt>
-              <Txt font="display" size={18} weight={700} color={t.ink} numberOfLines={1}>
+              <Txt font="display" size={20} weight={700} color={t.ink} numberOfLines={1}>
                 سورة {surah(liveAudioPos.surah).name} · الآية {toArabicDigits(liveAudioPos.ayah)}
               </Txt>
             </View>
           </View>
-          <Txt size={13} weight={700} color={t.primary}>
-            لموضع التلاوة ⤢
-          </Txt>
+          <Icon d={ICON.forward} size={16} color={t.goldInk} sw={2.2} directional />
         </Card>
       )}
 
       {!isSearching && (
         <>
-          <Hero radius={26} pad={20} gap={14} diamond={{ size: 150, left: -46, top: -46, color: 'rgba(196,166,106,.5)' }} secondDiamond={{ size: 96, left: -20, top: -20, color: 'rgba(196,166,106,.35)' }}>
+          <Hero radius={28} pad={20} gap={14} diamond={{ size: 150, left: -46, top: -46, color: 'rgba(196,166,106,.5)' }} secondDiamond={{ size: 96, left: -20, top: -20, color: 'rgba(196,166,106,.35)' }}>
             <View style={{ gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {hasBookmark && <Icon d={ICON.bookmark} size={16} color={gc} sw={2} />}
-                <Txt size={14} weight={700} color={gc}>
-                  {hasBookmark ? 'علامتك المرجعية (فاصل القراءة)' : 'تابع القراءة'}
-                </Txt>
-              </View>
+              <Txt size={15} weight={600} color={gc}>
+                {hasBookmark ? 'فاصل القراءة' : 'تابع القراءة'}
+              </Txt>
               <Txt font="display" size={35} weight={700} lh={1.4} color="#FFFFFF">
                 سورة {ls.name}
               </Txt>
-              <Txt size={14} color="#CFE0DA">
+              <Txt size={15} color="#CFE0DA">
                 الآية {activePos.ayah} من {ls.ayas} · {ls.type}
                 {quranBookmark?.page ? ` · صفحة ${toArabicDigits(quranBookmark.page)}` : ''}
               </Txt>
@@ -752,151 +745,40 @@ export default function Quran() {
                 label={hasBookmark ? 'متابعة من فاصل القراءة' : 'استئناف القراءة'}
                 style={{ height: 46, borderRadius: r(14), backgroundColor: '#FAF8F2', paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {hasBookmark ? <Icon d={ICON.bookmark} size={16} color={pc} sw={2} /> : <PlayGlyph size={12} color={pc} />}
-                <Txt size={16} weight={700} color={pc}>
-                  {hasBookmark ? 'متابعة من الفاصل 🔖' : 'استئناف'}
+                <Txt size={15} weight={700} color={pc}>
+                  {hasBookmark ? 'متابعة من الفاصل' : 'استئناف'}
                 </Txt>
               </Press>
-              <Txt size={14} color="#CFE0DA" style={{ flexShrink: 1 }}>
+              <Txt size={15} color="#CFE0DA" style={{ flexShrink: 1 }}>
                 القارئ: {reciterName(activeReciter)}
               </Txt>
             </View>
           </Hero>
-          <Press
-            onPress={() => router.navigate('/quran/khatmah')}
-            label="ختمة القرآن الكريم"
-            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <DiamondBullet color={gc} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={17} weight={700} color={t.goldInk}>
-                ختمة القرآن الكريم
-              </Txt>
-              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
-                خطط الختم ومتابعة الورد ودعاء ختم القرآن
-              </Txt>
-            </View>
-            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
-          </Press>
-          <Press
-            onPress={() => router.navigate('/quran/tajweed')}
-            label="تعلّم التجويد"
-            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <DiamondBullet color={gc} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={17} weight={700} color={t.goldInk}>
-                تعلّم التجويد
-              </Txt>
-              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
-                دروس قصيرة بالاستماع والتطبيق
-              </Txt>
-            </View>
-            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
-          </Press>
-          <Press
-            onPress={() => router.navigate('/quran/vocab')}
-            label="مفردات وغريب القرآن"
-            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <DiamondBullet color={gc} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={17} weight={700} color={t.goldInk}>
-                مفردات وغريب القرآن
-              </Txt>
-              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
-                بيان الكلمات المركزية بالآيات والتفاسير وأقوال السلف
-              </Txt>
-            </View>
-            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
-          </Press>
-          <Press
-            onPress={() => router.navigate('/quran/tawheed-verses' as Href)}
-            label="بصائر التوحيد في القرآن"
-            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <DiamondBullet color={gc} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={17} weight={700} color={t.goldInk}>
-                بصائر التوحيد في القرآن
-              </Txt>
-              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
-                النفي والإثبات، البراهين العقلية، الحصر، التنزيه، وإبطال الشرك
-              </Txt>
-            </View>
-            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
-          </Press>
-          <Press
-            onPress={() => router.navigate('/quran/notes' as Href)}
-            label="ملاحظات وبصائر القرآن الملوَّنة"
-            style={{ backgroundColor: t.goldSoft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <DiamondBullet color={gc} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={17} weight={700} color={t.goldInk}>
-                ملاحظات وبصائر القرآن الملوَّنة
-              </Txt>
-              <Txt size={14} color={t.goldInk} style={{ opacity: 0.85 }}>
-                تفسير وأحكام وعقيدة ومصطلحات + ملاحظاتك وتلوينك الخاص
-              </Txt>
-            </View>
-            <Icon d={ICON.forward} size={18} color={t.goldInk} sw={2.2} directional />
-          </Press>
-          <Press
-            onPress={() => router.navigate('/quran/log')}
-            label="سجل القراءة"
-            style={{ backgroundColor: t.soft, borderRadius: r(18), paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <DiamondBullet color={pc} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt size={17} weight={700} color={t.primary}>
-                سجل القراءة
-              </Txt>
-              <Txt size={14} color={t.muted}>
-                {todayAyahs > 0 ? `قرأت اليوم ${todayAyahs} آية` : 'ما قرأته واستمعت إليه كل يوم'}
-              </Txt>
-            </View>
-            <Icon d={ICON.forward} size={18} color={t.primary} sw={2.2} directional />
-          </Press>
-          {downloadsSupported && (
-            <Press
-              onPress={() => setDlTarget({ kind: 'surah', surah: activePos.surah })}
-              label="تنزيل تلاوات القرآن الكريم بدون إنترنت"
-              style={{
-                backgroundColor: t.card,
-                borderWidth: 1,
-                borderColor: gc,
-                borderRadius: r(16),
-                paddingVertical: 11,
-                paddingHorizontal: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-              }}>
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 11,
-                  backgroundColor: t.goldSoft,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <Icon d={ICON.download} size={18} color={t.goldInk} sw={2} />
-              </View>
-              <View style={{ flex: 1, gap: 1 }}>
-                <Txt size={14} weight={700} color={t.ink}>
-                  تنزيل السور والأجزاء للاستماع بدون إنترنت
-                </Txt>
-                <Txt size={12} color={t.muted}>
-                  {dlCount > 0
-                    ? `${dlCount} ${dlCount === 1 ? 'ملف منزّل' : 'ملفات منزّلة'} · اضغط «تنزيل» بجانب أي سورة أو جزء`
-                    : `القارئ الحالي: ${reciterName(activeReciter)} · جودة عالية 128kbps`}
-                </Txt>
-              </View>
-              <Txt size={12.5} weight={700} color={t.goldInk}>
-                سورة {ls.name} ⤢
-              </Txt>
-            </Press>
-          )}
+          <RowGroup
+            rows={[
+              { label: 'ختمة القرآن الكريم', onPress: () => router.navigate('/quran/khatmah') },
+              { label: 'تعلّم التجويد', onPress: () => router.navigate('/quran/tajweed') },
+              { label: 'مفردات وغريب القرآن', onPress: () => router.navigate('/quran/vocab') },
+              { label: 'بصائر التوحيد في القرآن', onPress: () => router.navigate('/quran/tawheed-verses' as Href) },
+              { label: 'ملاحظات وبصائر القرآن الملوَّنة', onPress: () => router.navigate('/quran/notes' as Href) },
+              { label: 'سجل القراءة', value: todayAyahs > 0 ? `اليوم ${todayAyahs} آية` : undefined, onPress: () => router.navigate('/quran/log') },
+              ...(downloadsSupported
+                ? [
+                    {
+                      label: 'التنزيل للاستماع بلا إنترنت',
+                      a11y: 'تنزيل تلاوات القرآن الكريم بدون إنترنت',
+                      value: dlCount > 0 ? `${dlCount} منزّل` : undefined,
+                      onPress: () => setDlTarget({ kind: 'surah', surah: activePos.surah }),
+                    },
+                  ]
+                : []),
+            ]}
+          />
           <Segmented
             options={[
               { value: 'surah', label: 'السور' },
               { value: 'juz', label: 'الأجزاء' },
-              { value: 'marks', label: 'المحفوظات ★' },
+              { value: 'marks', label: 'المحفوظات' },
               { value: 'hifz', label: 'الحفظ' },
             ]}
             value={tab}
@@ -904,8 +786,8 @@ export default function Quran() {
             label="عرض القرآن"
           />
           {tab === 'juz' && (
-            <Card variant="app" pad={12} style={{ gap: 8, borderRadius: r(18) }}>
-              <Txt size={14} weight={700} color={t.ink}>
+            <Card variant="app" pad={12} style={{ gap: 8, borderRadius: r(20) }}>
+              <Txt size={15} weight={700} color={t.ink}>
                 الانتقال المباشر لصفحة في المصحف (١ – ٦٠٤)
               </Txt>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -920,11 +802,11 @@ export default function Quran() {
                     backgroundColor: t.bg,
                     borderWidth: 1,
                     borderColor: t.line,
-                    borderRadius: r(12),
+                    borderRadius: r(14),
                     paddingHorizontal: 12,
                     height: 40,
                     fontFamily: font('ui'),
-                    fontSize: 14,
+                    fontSize: 15,
                     color: t.ink,
                     textAlign: 'right',
                   }}
@@ -939,8 +821,8 @@ export default function Quran() {
                     }
                   }}
                   label="فتح الصفحة"
-                  style={{ height: 40, paddingHorizontal: 16, borderRadius: r(12), backgroundColor: pc, justifyContent: 'center' }}>
-                  <Txt size={14} weight={700} color="#FFFFFF">
+                  style={{ height: 40, paddingHorizontal: 16, borderRadius: r(14), backgroundColor: pc, justifyContent: 'center' }}>
+                  <Txt size={15} weight={700} color="#FFFFFF">
                     افتح
                   </Txt>
                 </Press>
@@ -949,13 +831,13 @@ export default function Quran() {
           )}
           {tab === 'hifz' && (
             <Hero radius={20} pad={16} gap={4} diamond={null} lattice={false} onPress={() => router.push({ pathname: '/coach/[surah]', params: { surah: String(activePos.surah) } })} label="مدرب الحفظ · ابدأ جلسة حفظ">
-              <Txt size={14} weight={600} color={gc}>
+              <Txt size={15} weight={600} color={gc}>
                 مدرب الحفظ
               </Txt>
               <Txt font="display" size={24} weight={700} color="#FFFFFF">
                 ابدأ جلسة حفظ
               </Txt>
-              <Txt size={14} color="#CFE0DA">
+              <Txt size={15} color="#CFE0DA">
                 إخفاء الآيات، تكرار، ثم تقييم ذاتي · سورة {ls.name}
               </Txt>
             </Hero>
@@ -978,32 +860,26 @@ export default function Quran() {
                 label="متابعة القراءة من العلامة المرجعية"
                 style={{
                   backgroundColor: hasBookmark ? t.goldSoft : t.soft,
-                  borderWidth: 1.5,
-                  borderColor: hasBookmark ? gc : t.line,
-                  borderRadius: r(18),
+                  borderRadius: r(20),
                   gap: 6,
                 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Icon d={ICON.bookmark} size={18} color={hasBookmark ? (pc === t.primary ? t.goldInk : '#4A3610') : t.primary} filled={hasBookmark} sw={2.2} />
-                    <Txt size={14} weight={700} color={hasBookmark ? t.goldInk : t.primary}>
-                      {hasBookmark ? 'فاصل القراءة الحالي (العلامة المرجعية)' : 'آخر موضع قراءة'}
+                    <Icon d={ICON.bookmark} size={18} color={hasBookmark ? t.goldInk : t.primary} filled={hasBookmark} sw={2.2} />
+                    <Txt size={15} weight={700} color={hasBookmark ? t.goldInk : t.primary}>
+                      {hasBookmark ? 'فاصل القراءة' : 'آخر موضع قراءة'}
                     </Txt>
                   </View>
-                  <View style={{ backgroundColor: '#FAF8F2', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
-                    <Txt size={12} weight={700} color={pc}>
-                      متابعة ⤢
-                    </Txt>
-                  </View>
+                  <Icon d={ICON.forward} size={16} color={hasBookmark ? t.goldInk : t.primary} sw={2.2} directional />
                 </View>
-                <Txt font="display" size={22} weight={700} color={hasBookmark ? t.goldInk : t.ink}>
+                <Txt font="display" size={24} weight={700} color={hasBookmark ? t.goldInk : t.ink}>
                   سورة {surah(activePos.surah).name} · الآية {toArabicDigits(activePos.ayah)}
                 </Txt>
-                <Txt size={13} color={t.muted}>
-                  {quranBookmark?.page
-                    ? `مصحف المدينة · صفحة ${toArabicDigits(quranBookmark.page)} — اضغط للمتابعة الفورية`
-                    : 'اضغط لمتابعة القراءة من موضع وقوفك مباشرة'}
-                </Txt>
+                {quranBookmark?.page ? (
+                  <Txt size={13} color={t.muted}>
+                    صفحة {toArabicDigits(quranBookmark.page)}
+                  </Txt>
+                ) : null}
               </Card>
 
               {/* فلاتر المحفوظات */}
@@ -1047,7 +923,7 @@ export default function Quran() {
             <EmptyState>لا توجد سور أو آيات في المحفوظات. اضغط ★ بجانب أي سورة أو آية لحفظها هنا.</EmptyState>
           )}
           {tab === 'hifz' && (
-            <Txt size={14} color={t.muted}>
+            <Txt size={15} color={t.muted}>
               اختر سورة لتبدأ جلسة حفظها، أو غيّر حالتها من «المحفوظات» في حسابي.
             </Txt>
           )}

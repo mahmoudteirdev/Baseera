@@ -64,12 +64,15 @@ export function WebGrid({
   cols = 2,
   tabletCols,
   gap = 14,
+  align = 'stretch',
   style,
 }: {
   children: ReactNode;
   cols?: number;
   tabletCols?: number;
   gap?: number;
+  /** Vertical alignment of cells inside a grid row (columns only). */
+  align?: 'stretch' | 'start';
   style?: StyleProp<ViewStyle>;
 }) {
   const { isWebWide, isWebDesktop } = useLayout();
@@ -81,7 +84,7 @@ export function WebGrid({
     display: 'grid',
     gridTemplateColumns: `repeat(${activeCols}, minmax(0, 1fr))`,
     gap,
-    alignItems: 'stretch',
+    alignItems: align,
   } as unknown as ViewStyle;
   return <View style={[webGridStyle, style]}>{children}</View>;
 }
@@ -239,14 +242,14 @@ export function BackLink({ label, href, color, onPress }: { label: string; href?
 }
 
 /** Round 44px back button with a title (settings, qibla map, kaaba). */
-export function RoundBackHeader({ title, href, size = 32, right }: { title: string; href: Href; size?: number; right?: ReactNode }) {
+export function RoundBackHeader({ title, href, onBack, size = 32, right }: { title: string; href: Href; onBack?: () => void; size?: number; right?: ReactNode }) {
   const { t } = useTheme();
   const back = useBackTo(href);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
         <Press
-          onPress={back}
+          onPress={onBack ?? back}
           label="رجوع"
           style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Icon d={ICON.back} size={20} color={t.ink} sw={2.2} directional />

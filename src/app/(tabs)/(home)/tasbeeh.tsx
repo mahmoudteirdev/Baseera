@@ -3,12 +3,14 @@
  * circular beaded progress dial, target cycle tracking, and persistent daily/cumulative counts.
  */
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, TextInput, Vibration, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
+import { AnimatedCircle } from '@/components/core/motion';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { Screen, WebGrid, useBackTo, useTopPad } from '@/components/layout/Screen';
@@ -37,7 +39,7 @@ const CIRCUMFERENCE = 2 * Math.PI * TRACK_RADIUS;
 
 export default function TasbeehScreen() {
   const router = useRouter();
-  const { t, pc, r } = useTheme();
+  const { t, pc, r, reduceMotion } = useTheme();
   const topPad = useTopPad(6);
   const flash = useUi((s) => s.flash);
   const tasbeehState = useApp((s) => s.tasbeeh);
@@ -52,6 +54,8 @@ export default function TasbeehScreen() {
   const [hapticLevel, setHapticLevel] = useState<HapticLevel>('medium');
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [customText, setCustomText] = useState<string>('');
+
+  const pulse = useSharedValue(1);
 
   const todayCount = (tasbeehState?.daily ?? {})[dayKey()] ?? 0;
   const totalCount = tasbeehState?.total ?? 0;
@@ -78,11 +82,12 @@ export default function TasbeehScreen() {
     }
 
     tapTasbeeh();
+    if (!reduceMotion) pulse.set(withSequence(withTiming(1.1, { duration: 60 }), withTiming(1, { duration: 120 })));
 
     if (target > 0 && next >= target) {
       setSessionCount(0);
       setCycles((c) => c + 1);
-      flash(`تم بحمد الله إكمال دورة ${target} تسبيحة ✨`);
+      flash(`تم بحمد الله إكمال دورة ${target} تسبيحة`);
     } else {
       setSessionCount(next);
     }
@@ -126,7 +131,19 @@ export default function TasbeehScreen() {
 
   // Circular progress calculations
   const progressRatio = target > 0 ? Math.min(1, sessionCount / target) : 0;
-  const strokeDashoffset = CIRCUMFERENCE * (1 - progressRatio);
+  const ring = useSharedValue(progressRatio);
+  const lastCycles = useRef(cycles);
+  useEffect(() => {
+    const completed = cycles > lastCycles.current;
+    lastCycles.current = cycles;
+    const ease = { duration: 180, easing: Easing.out(Easing.quad) };
+    if (reduceMotion) ring.set(progressRatio);
+    // The count is already back at 0 when a cycle ends, so close the ring first, then empty it.
+    else if (completed) ring.set(withSequence(withTiming(1, ease), withTiming(progressRatio, { duration: 420 })));
+    else ring.set(withTiming(progressRatio, ease));
+  }, [cycles, progressRatio, reduceMotion, ring]);
+  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: CIRCUMFERENCE * (1 - ring.get()), strokeOpacity: ring.get() === 0 ? 0 : 1 }));
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }] }));
 
   return (
     <Screen
@@ -169,7 +186,7 @@ export default function TasbeehScreen() {
             <Txt font="display" size={20} weight={700} color={t.ink}>
               المسبحة الإلكترونية
             </Txt>
-            <Txt size={11} color={t.muted}>
+            <Txt size={13} color={t.muted}>
               «أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»
             </Txt>
           </View>
@@ -305,13 +322,13 @@ export default function TasbeehScreen() {
                 marginBottom: 12,
               }}>
               <Icon d={ICON.sparkle} size={13} color={t.goldInk} sw={2} />
-              <Txt size={12} weight={700} color={t.goldInk}>
+              <Txt size={13} weight={700} color={t.goldInk}>
                 الذِّكْرُ الْمُخْتَارُ
               </Txt>
             </View>
             <Txt
               font="display"
-              size={23}
+              size={24}
               weight={700}
               color={t.primary}
               align="center"
@@ -339,7 +356,7 @@ export default function TasbeehScreen() {
               borderColor: t.line,
             }}>
             <View style={{ alignItems: 'center', gap: 2 }}>
-              <Txt size={12} color={t.muted}>
+              <Txt size={13} color={t.muted}>
                 تسبيحات اليوم
               </Txt>
               <Txt size={20} weight={700} color={t.primary} ltr>
@@ -348,7 +365,7 @@ export default function TasbeehScreen() {
             </View>
             <View style={{ width: 1, height: 28, backgroundColor: t.line }} />
             <View style={{ alignItems: 'center', gap: 2 }}>
-              <Txt size={12} color={t.muted}>
+              <Txt size={13} color={t.muted}>
                 الدورات المنجزة
               </Txt>
               <Txt size={20} weight={700} color={t.goldInk} ltr>
@@ -357,7 +374,7 @@ export default function TasbeehScreen() {
             </View>
             <View style={{ width: 1, height: 28, backgroundColor: t.line }} />
             <View style={{ alignItems: 'center', gap: 2 }}>
-              <Txt size={12} color={t.muted}>
+              <Txt size={13} color={t.muted}>
                 المجموع الكلي
               </Txt>
               <Txt size={20} weight={700} color={t.ink} ltr>
@@ -380,14 +397,14 @@ export default function TasbeehScreen() {
               }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon d={ICON.sparkle} size={16} color={t.goldInk} sw={2} />
-                <Txt size={14} weight={700} color={t.goldInk}>
+                <Txt size={15} weight={700} color={t.goldInk}>
                   فضل هذا الذكر من السنة النبوية
                 </Txt>
               </View>
-              <Txt size={14} lh={1.8} color={t.ink}>
+              <Txt size={15} lh={1.8} color={t.ink}>
                 «{selectedPreset.virtue}»
               </Txt>
-              <Txt size={12} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
+              <Txt size={13} color={t.muted} ltr style={{ alignSelf: 'flex-start' }}>
                 {selectedPreset.ref}
               </Txt>
             </Card>
@@ -412,14 +429,14 @@ export default function TasbeehScreen() {
 
             {/* Glowing Golden Progress Arc */}
             {target > 0 && (
-              <Circle
+              <AnimatedCircle
                 cx={CENTER}
                 cy={CENTER}
                 r={TRACK_RADIUS}
                 stroke="#C4A66A"
                 strokeWidth={7}
-                strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-                strokeDashoffset={strokeDashoffset}
+                strokeDasharray={[CIRCUMFERENCE, CIRCUMFERENCE]}
+                animatedProps={ringProps}
                 strokeLinecap="round"
                 fill="none"
                 transform={`rotate(-90 ${CENTER} ${CENTER})`}
@@ -473,21 +490,23 @@ export default function TasbeehScreen() {
                   borderRadius: 10,
                   backgroundColor: 'rgba(196, 166, 106, 0.18)',
                 }}>
-                <Txt size={11} weight={600} color="#E5C378">
+                <Txt size={13} weight={600} color="#E5C378">
                   {cycles > 0 ? `الدورة ${cycles + 1}` : 'الدورة ١'}
                 </Txt>
               </View>
 
               {/* Main counter number */}
-              <Txt
-                font="display"
-                size={54}
-                weight={700}
-                color="#FAF8F2"
-                ltr
-                style={{ lineHeight: 58, marginVertical: 2 }}>
-                {sessionCount}
-              </Txt>
+              <Animated.View style={pulseStyle}>
+                <Txt
+                  font="display"
+                  size={54}
+                  weight={700}
+                  color="#FAF8F2"
+                  ltr
+                  style={{ lineHeight: 58, marginVertical: 2 }}>
+                  {sessionCount}
+                </Txt>
+              </Animated.View>
 
               {/* Target / Free reminder */}
               <Txt size={13} weight={600} color="#C4A66A">
@@ -497,7 +516,7 @@ export default function TasbeehScreen() {
           </Pressable>
         </View>
 
-        <Txt size={12} color={t.muted} style={{ marginTop: 8 }}>
+        <Txt size={13} color={t.muted} style={{ marginTop: 8 }}>
           المس القرص للتسبيح
         </Txt>
       </View>
@@ -542,7 +561,7 @@ export default function TasbeehScreen() {
       {/* 5. Vibration strength selector */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 2 }}>
         <Icon d={VIBRATE_ICON} size={15} color={hapticLevel !== 'off' ? t.goldInk : t.muted} sw={2} />
-        <Txt size={12} weight={600} color={t.muted}>
+        <Txt size={13} weight={600} color={t.muted}>
           الاهتزاز:
         </Txt>
         {(['off', 'light', 'medium', 'strong'] as const).map((lvl) => {
@@ -573,7 +592,7 @@ export default function TasbeehScreen() {
                 justifyContent: 'center',
                 alignItems: 'center',
               }}>
-              <Txt size={11} weight={isAct ? 700 : 500} color={isAct ? (lvl === 'off' ? t.ink : t.goldInk) : t.muted}>
+              <Txt size={13} weight={isAct ? 700 : 500} color={isAct ? (lvl === 'off' ? t.ink : t.goldInk) : t.muted}>
                 {labels[lvl]}
               </Txt>
             </Press>
@@ -622,7 +641,7 @@ export default function TasbeehScreen() {
                 borderColor: t.line,
                 borderRadius: r(12),
                 padding: 12,
-                fontSize: 16,
+                fontSize: 15,
                 color: t.ink,
                 textAlign: 'right',
                 backgroundColor: t.bg,
@@ -633,7 +652,7 @@ export default function TasbeehScreen() {
                 onPress={() => setModalOpen(false)}
                 label="إلغاء"
                 style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: r(12), backgroundColor: t.soft }}>
-                <Txt size={14} color={t.muted}>
+                <Txt size={15} color={t.muted}>
                   إلغاء
                 </Txt>
               </Press>
@@ -641,7 +660,7 @@ export default function TasbeehScreen() {
                 onPress={handleAddCustom}
                 label="إضافة"
                 style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: r(12), backgroundColor: pc }}>
-                <Txt size={14} weight={700} color="#FFFFFF">
+                <Txt size={15} weight={700} color="#FFFFFF">
                   إضافة
                 </Txt>
               </Press>

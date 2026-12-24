@@ -1,11 +1,12 @@
 /** خريطة العلم — `s.map`: 19 concepts, lit / available / locked, prerequisites and a details sheet. */
 import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/core/Button';
 import { LockIcon } from '@/components/core/Icon';
+import { DrawnPath } from '@/components/core/motion';
 import { Pill } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
@@ -168,7 +169,7 @@ const DEFAULT_MAP_LINKS: Record<string, { label: string; target: Href; icon: str
 };
 
 export default function KnowledgeMap() {
-  const { t, gc, dark } = useTheme();
+  const { t, pc, gc, r } = useTheme();
   const router = useRouter();
   const top = useTopPad(0);
   const passed = useApp((s) => s.passed);
@@ -189,7 +190,15 @@ export default function KnowledgeMap() {
       const ym = (y1 + y2) / 2;
       const on = m.mastered(b.id);
       const av = m.available(b.id);
-      return { key: `${p}-${b.id}`, d: `M${a.x} ${y1} C${a.x} ${ym} ${b.x} ${ym} ${b.x} ${y2}`, c: on ? gc : av ? t.primary : t.line, w: on ? 3 : 2, dash: on || av ? undefined : '5 5' };
+      return {
+        key: `${p}-${b.id}`,
+        d: `M${a.x} ${y1} C${a.x} ${ym} ${b.x} ${ym} ${b.x} ${y2}`,
+        on,
+        // Upper bound of the curve's length (its control polygon); enough to hide and reveal it fully.
+        len: Math.abs(y2 - y1) + Math.abs(b.x - a.x),
+        c: av && !on ? t.primary : t.line,
+        dash: on || av ? undefined : '5 5',
+      };
     }),
   );
 
@@ -246,7 +255,10 @@ export default function KnowledgeMap() {
         <View style={{ width: 350, height: 900, direction: 'ltr' }}>
           <Svg width={350} height={900} style={{ position: 'absolute', left: 0, top: 0 }}>
             {edges.map((e) => (
-              <Path key={e.key} d={e.d} fill="none" stroke={e.c} strokeWidth={e.w} strokeDasharray={e.dash} strokeLinecap="round" />
+              <Fragment key={e.key}>
+                <Path d={e.d} fill="none" stroke={e.c} strokeWidth={2} strokeDasharray={e.dash} strokeLinecap="round" />
+                <DrawnPath d={e.d} on={e.on} length={e.len} color={gc} width={3} duration={600} />
+              </Fragment>
             ))}
           </Svg>
           {MAP_NODES.map((n) => {
@@ -264,48 +276,23 @@ export default function KnowledgeMap() {
                     width: 52,
                     height: 52,
                     borderRadius: 26,
-                    backgroundColor: nOn ? (dark ? '#122E26' : '#123B33') : nAv ? t.card : t.lockBg,
+                    backgroundColor: nOn ? pc : nAv ? t.card : t.lockBg,
                     borderWidth: nOn ? 2.5 : nAv ? 2 : 1.5,
                     borderColor: nOn ? gc : nAv ? t.primary : t.line,
-                    shadowColor: nOn ? gc : '#000000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: nOn ? 0.35 : 0.08,
-                    shadowRadius: 5,
-                    elevation: nOn ? 4 : 1,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>
                   {locked ? (
                     <LockIcon color={t.muted} />
                   ) : (
-                    <Txt size={22} weight={700} color={nOn ? gc : t.primary}>
+                    <Txt size={20} weight={700} color={nOn ? gc : t.primary}>
                       {nOn ? '✓' : '◆'}
                     </Txt>
                   )}
                 </View>
-                <View
-                  style={{
-                    backgroundColor: nOn ? (dark ? '#182E26' : '#EFF5F2') : nAv ? t.card : t.card,
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                    borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: nOn ? gc : nAv ? t.line : 'transparent',
-                    marginTop: 2,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minWidth: 60,
-                    maxWidth: 96,
-                  }}>
-                  <Txt
-                    size={12}
-                    weight={700}
-                    color={nOn ? (dark ? gc : '#123B33') : locked ? t.muted : t.ink}
-                    align="center"
-                    lh={1.3}>
-                    {n.name}
-                  </Txt>
-                </View>
+                <Txt size={13} weight={700} color={locked ? t.muted : t.ink} align="center" lh={1.3} style={{ backgroundColor: t.bg, paddingHorizontal: 4 }}>
+                  {n.name}
+                </Txt>
               </Press>
             );
           })}
@@ -316,7 +303,7 @@ export default function KnowledgeMap() {
         {node && (
           <>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Txt font="display" size={26} weight={700} accessibilityRole="header">
+              <Txt font="display" size={24} weight={700} accessibilityRole="header">
                 {node.name}
               </Txt>
               <Pill
@@ -343,7 +330,7 @@ export default function KnowledgeMap() {
                           {ok ? '✓' : ''}
                         </Txt>
                       </View>
-                      <Txt size={16}>{byId[p].name}</Txt>
+                      <Txt size={15}>{byId[p].name}</Txt>
                     </View>
                   );
                 })}
@@ -352,7 +339,7 @@ export default function KnowledgeMap() {
 
             <View style={{ gap: 8 }}>
               <Txt size={15} weight={700}>
-                المصادر والمراجع المقررة:
+                المصادر والمراجع
               </Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {resolvedLinks.map((l) => {
@@ -369,20 +356,14 @@ export default function KnowledgeMap() {
                       style={{
                         width: '48%',
                         flexGrow: 1,
-                        borderWidth: 1.5,
-                        borderColor: isBook ? gc : t.line,
-                        backgroundColor: isBook ? (dark ? '#1A2923' : '#F6F3EC') : t.card,
-                        borderRadius: 14,
+                        borderRadius: r(14),
+                        backgroundColor: isBook ? t.goldSoft : t.soft,
                         padding: 12,
-                        minHeight: 56,
+                        minHeight: 48,
                         justifyContent: 'center',
-                        gap: 2,
                       }}>
-                      <Txt size={14} weight={700} color={isBook ? t.goldInk : t.primary}>
+                      <Txt size={15} weight={700} color={isBook ? t.goldInk : t.primary}>
                         {l.label}
-                      </Txt>
-                      <Txt size={11} color={t.muted}>
-                        {isBook ? '📖 متن أصلي بالمكتبة' : '✓ مادة معتمدة'}
                       </Txt>
                     </Press>
                   );
@@ -391,12 +372,12 @@ export default function KnowledgeMap() {
             </View>
 
             {stage2Sub && (
-              <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 12, gap: 4 }}>
-                <Txt size={14} weight={700} color={t.primary}>
-                  مقرر المرحلة الثانية التأصيلي:
+              <View style={{ gap: 4 }}>
+                <Txt size={15} weight={700} color={t.primary}>
+                  مقرر المرحلة الثانية
                 </Txt>
                 <Txt size={15} weight={700} color={t.ink}>
-                  📖 {stage2Sub.bookTitle}
+                  {stage2Sub.bookTitle}
                 </Txt>
                 <Txt size={13} color={t.muted}>
                   المؤلف: {stage2Sub.author} ({stage2Sub.era})

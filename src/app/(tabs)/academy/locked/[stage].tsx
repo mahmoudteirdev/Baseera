@@ -47,7 +47,7 @@ export default function Locked() {
         <LockIcon size={42} color={allStage1Done ? t.goldInk : t.muted} sw={1.6} />
       </View>
       <Title align="center">{s2 ? (allStage1Done ? 'المرحلة الثانية: المستوى التأصيلي' : 'المرحلة الثانية مغلقة') : 'المرحلة الثالثة مغلقة'}</Title>
-      <Txt size={16} color={t.muted} lh={1.9} align="center" style={{ paddingHorizontal: 8 }}>
+      <Txt size={15} color={t.muted} lh={1.9} align="center" style={{ paddingHorizontal: 8 }}>
         {s2
           ? allStage1Done
             ? `أحسنت! أكملت متطلبات المرحلة الأولى بنجاح. إليك خريطة مقررات ومصادر المرحلة الثانية (${STAGE2_TOTAL_LESSONS} درسًا تأصيليًا).`
@@ -58,7 +58,7 @@ export default function Locked() {
       {s2 && (
         <>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Txt size={18} weight={700}>
+            <Txt size={17} weight={700}>
               متطلبات المرحلة الأولى
             </Txt>
             <Pill label={allStage1Done ? 'مكتملة بالكامل ✓' : 'قيد الإنجاز'} bg={allStage1Done ? t.goldSoft : t.soft} fg={allStage1Done ? t.goldInk : t.primary} size={13} />
@@ -67,14 +67,14 @@ export default function Locked() {
             {items.map((it, i) => (
               <View key={it.name} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 11, borderBottomWidth: i < items.length - 1 ? 1 : 0, borderColor: t.line }}>
                 <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: it.ok ? t.primary : t.lockBg, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt size={14} color={t.onPrimary}>
+                  <Txt size={15} color={t.onPrimary}>
                     {it.ok ? '✓' : ''}
                   </Txt>
                 </View>
-                <Txt size={16} weight={600} style={{ flex: 1 }}>
+                <Txt size={15} weight={600} style={{ flex: 1 }}>
                   {it.name}
                 </Txt>
-                <Txt size={14} color={t.muted}>
+                <Txt size={15} color={t.muted}>
                   {it.state}
                 </Txt>
               </View>
@@ -85,9 +85,6 @@ export default function Locked() {
             <Txt size={20} weight={700} accessibilityRole="header">
               خطة مقررات ومتون المرحلة الثانية
             </Txt>
-            <Txt size={14} color={t.muted} lh={1.6}>
-              مستوى التأصيل العلمي ودراسة أمهات المتون المعتمدة والعلوم الآلية:
-            </Txt>
           </View>
 
           <View style={{ gap: 12 }}>
@@ -95,22 +92,22 @@ export default function Locked() {
               <Card
                 key={sub.id}
                 variant="app"
-                radius={18}
+                radius={20}
                 pad={14}
                 style={{ gap: 8 }}
                 onPress={() => router.push({ pathname: '/academy/subject/[id]', params: { id: sub.id } })}
                 label={sub.name}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <Txt size={16} weight={700} color={t.primary} style={{ flex: 1, minWidth: 0 }}>
+                  <Txt size={15} weight={700} color={t.primary} style={{ flex: 1, minWidth: 0 }}>
                     {idx + 1}. {sub.name}
                   </Txt>
-                  <View style={{ flexShrink: 0 }}>
-                    <Pill label={`${sub.lessonsCount} درسًا`} bg={t.soft} fg={t.primary} size={11} />
-                  </View>
+                  <Txt size={13} color={t.muted}>
+                    {sub.lessonsCount} درسًا
+                  </Txt>
                 </View>
-                <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 10, gap: 4 }}>
+                <View style={{ gap: 4 }}>
                   <Txt size={15} weight={700} color={t.ink}>
-                    📖 المتن المعتمد: {sub.bookTitle}
+                    المتن المعتمد: {sub.bookTitle}
                   </Txt>
                   <Txt size={13} color={t.muted}>
                     المؤلف: {sub.author} ({sub.era})
@@ -119,29 +116,14 @@ export default function Locked() {
                     المرجع والشرح: {sub.referenceCommentary}
                   </Txt>
                 </View>
-                <Txt size={14} color={t.body} lh={1.7}>
+                <Txt size={15} color={t.body} lh={1.7}>
                   {sub.description}
                 </Txt>
                 <View style={{ gap: 6, marginTop: 4 }}>
                   {sub.keyTopics.map((top) => (
-                    <View
-                      key={top}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'flex-start',
-                        gap: 8,
-                        backgroundColor: t.soft,
-                        borderRadius: 8,
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                      }}>
-                      <Txt size={14} color={t.primary} weight={700}>
-                        •
-                      </Txt>
-                      <Txt size={12} color={t.ink} lh={1.6} style={{ flex: 1 }}>
-                        {top}
-                      </Txt>
-                    </View>
+                    <Txt key={top} size={13} color={t.body} lh={1.7}>
+                      • {top}
+                    </Txt>
                   ))}
                 </View>
               </Card>
@@ -156,7 +138,7 @@ export default function Locked() {
             <Txt size={20} weight={700} accessibilityRole="header">
               خطة مقررات ومصادر المرحلة الثالثة
             </Txt>
-            <Txt size={14} color={t.muted} lh={1.6}>
+            <Txt size={15} color={t.muted} lh={1.6}>
               مرحلة التخريج والاجتهاد والترجيح المقارن وفقه النوازل المعاصرة ({STAGE3_TOTAL_LESSONS} درسًا):
             </Txt>
           </View>
@@ -166,22 +148,22 @@ export default function Locked() {
               <Card
                 key={sub.id}
                 variant="app"
-                radius={18}
+                radius={20}
                 pad={14}
                 style={{ gap: 8 }}
                 onPress={() => router.push({ pathname: '/academy/subject/[id]', params: { id: sub.id } })}
                 label={sub.name}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <Txt size={16} weight={700} color={t.primary} style={{ flex: 1, minWidth: 0 }}>
+                  <Txt size={15} weight={700} color={t.primary} style={{ flex: 1, minWidth: 0 }}>
                     {idx + 1}. {sub.name}
                   </Txt>
-                  <View style={{ flexShrink: 0 }}>
-                    <Pill label={`${sub.lessonsCount} درسًا`} bg={t.soft} fg={t.primary} size={11} />
-                  </View>
+                  <Txt size={13} color={t.muted}>
+                    {sub.lessonsCount} درسًا
+                  </Txt>
                 </View>
-                <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 10, gap: 4 }}>
+                <View style={{ gap: 4 }}>
                   <Txt size={15} weight={700} color={t.ink}>
-                    📖 المرجع المعتمد: {sub.bookTitle}
+                    المرجع المعتمد: {sub.bookTitle}
                   </Txt>
                   <Txt size={13} color={t.muted}>
                     المؤلف: {sub.author} ({sub.era})
@@ -190,29 +172,14 @@ export default function Locked() {
                     المرجع والشرح: {sub.referenceCommentary}
                   </Txt>
                 </View>
-                <Txt size={14} color={t.body} lh={1.7}>
+                <Txt size={15} color={t.body} lh={1.7}>
                   {sub.description}
                 </Txt>
                 <View style={{ gap: 6, marginTop: 4 }}>
                   {sub.keyTopics.map((top) => (
-                    <View
-                      key={top}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'flex-start',
-                        gap: 8,
-                        backgroundColor: t.soft,
-                        borderRadius: 8,
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                      }}>
-                      <Txt size={14} color={t.primary} weight={700}>
-                        •
-                      </Txt>
-                      <Txt size={12} color={t.ink} lh={1.6} style={{ flex: 1 }}>
-                        {top}
-                      </Txt>
-                    </View>
+                    <Txt key={top} size={13} color={t.body} lh={1.7}>
+                      • {top}
+                    </Txt>
                   ))}
                 </View>
               </Card>

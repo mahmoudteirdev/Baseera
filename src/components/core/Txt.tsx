@@ -1,5 +1,7 @@
+import { loadAsync } from 'expo-font';
 import { Platform, Text, type TextProps, type TextStyle } from 'react-native';
 
+import { QURAN_FONT_ASSETS } from '@/theme/fontAssets';
 import type { FontRole, Weight } from '@/theme/fonts';
 import { useTheme } from '@/theme/theme';
 import type { Mutable } from '@/utils/types';
@@ -19,12 +21,29 @@ export interface TxtProps extends TextProps {
   fixed?: boolean;
 }
 
+let quranFontRequested = false;
+
+/**
+ * Web only: fetch the mushaf font the first time Quran text renders. The static render registers it
+ * on every page that shows Quran text, so those pages (and no others) preload it.
+ */
+function requestQuranFont() {
+  if (typeof window !== 'undefined') {
+    if (quranFontRequested) return;
+    quranFontRequested = true;
+  }
+  loadAsync(QURAN_FONT_ASSETS).catch(() => {
+    quranFontRequested = false;
+  });
+}
+
 /**
  * Text primitive. Resolves the custom font family per weight (Android cannot synthesise weights),
  * applies the «حجم الخط» scale and converts unitless line-heights to points.
  */
 export function Txt({ font: role = 'ui', size = 17, weight = 400, color, lh, align, ltr, fixed, style, ...rest }: TxtProps) {
   const th = useTheme();
+  if (Platform.OS === 'web' && role === 'quran') requestQuranFont();
   const fontSize = fixed ? size : Math.round(size * th.scale * 10) / 10;
   const s: Mutable<TextStyle> = {
     fontFamily: th.font(role, weight),

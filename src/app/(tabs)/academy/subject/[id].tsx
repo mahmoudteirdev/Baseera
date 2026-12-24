@@ -4,7 +4,6 @@ import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
 import { LessonRow } from '@/components/core/LessonRow';
-import { Pill } from '@/components/core/parts';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
@@ -12,7 +11,7 @@ import { BackLink, Lead, Screen, Title, useTopPad } from '@/components/layout/Sc
 import { STAGE2_SUBJECTS } from '@/data/stage2Data';
 import { STAGE3_SUBJECTS } from '@/data/stage3Data';
 import { ALL_SUBJECTS, STAGE2_SUBJECTS_LIST, STAGE3_SUBJECTS_LIST, SUBJECTS } from '@/data/structural';
-import { useSubjectLessons } from '@/features/academy/useAcademy';
+import { useSubjectLessons } from '@/features/academy/useSubjectLessons';
 import { lessonStates, useApp } from '@/state/app-store';
 import { plannedCount, useConfig } from '@/state/config-store';
 import { useLayout } from '@/theme/layout';
@@ -54,7 +53,7 @@ export default function Subject() {
       <Screen>
         <BackLink label={stageLabel} href="/academy" />
         <Title>{subject.name}</Title>
-        <Lead size={16}>تُنشر دروس هذه المادة هنا بعد إعدادها ومراجعتها من الإشراف العلمي.</Lead>
+        <Lead size={15}>تُنشر دروس هذه المادة هنا بعد إعدادها ومراجعتها من الإشراف العلمي.</Lead>
         <View
           style={{
             height: 260,
@@ -116,32 +115,22 @@ export default function Subject() {
               <View style={{ flex: 1 }}>
                 <ProgressBar value={pct} light />
               </View>
-              <Txt size={14} color="#FFFFFF">
+              <Txt size={15} color="#FFFFFF">
                 {doneN} من {lessons.length} دروس
               </Txt>
             </View>
-            <Txt size={14} color="#CFE0DA">
+            <Txt size={15} color="#CFE0DA">
               النجاح المطلوب في كل اختبار: {passPct}%
             </Txt>
           </Hero>
         </View>
       }>
       {s3Info && (
-        <Card variant="app" radius={18} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>
-          <View style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <Txt size={12} weight={700} color={gc} style={{ flex: 1, minWidth: 0 }}>
-                المرحلة الثالثة · المستوى التخصصي العالي
-              </Txt>
-              <View style={{ flexShrink: 0 }}>
-                <Pill label={`${lessons.length} من ${s3Info.lessonsCount} دروس`} bg={t.soft} fg={t.primary} size={11} />
-              </View>
-            </View>
-            <Txt size={16} weight={700} color={t.primary} lh={1.4}>
-              📖 المرجع المعتمد: {s3Info.bookTitle}
+        <Card variant="app" radius={20} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>
+                      <Txt size={15} weight={700} color={t.primary} lh={1.4}>
+              المرجع المعتمد: {s3Info.bookTitle}
             </Txt>
-          </View>
-          <View style={{ backgroundColor: t.soft, borderRadius: 10, padding: 8, gap: 2 }}>
+          <View style={{ gap: 2 }}>
             <Txt size={13} color={t.muted}>
               المؤلف: {s3Info.author} ({s3Info.era})
             </Txt>
@@ -154,45 +143,20 @@ export default function Subject() {
           </Txt>
           <View style={{ gap: 6, marginTop: 4 }}>
             {s3Info.keyTopics.map((top) => (
-              <View
-                key={top}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'flex-start',
-                  gap: 8,
-                  backgroundColor: t.soft,
-                  borderRadius: 8,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                }}>
-                <Txt size={14} color={gc} weight={700}>
-                  •
-                </Txt>
-                <Txt size={12} color={t.ink} lh={1.6} style={{ flex: 1 }}>
-                  {top}
-                </Txt>
-              </View>
+              <Txt key={top} size={13} color={t.body} lh={1.7}>
+                • {top}
+              </Txt>
             ))}
           </View>
         </Card>
       )}
 
       {s2Info && !s3Info && (
-        <Card variant="app" radius={18} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>
-          <View style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <Txt size={12} weight={700} color={gc} style={{ flex: 1, minWidth: 0 }}>
-                المرحلة الثانية · المستوى التأصيلي والعلوم الآلية
-              </Txt>
-              <View style={{ flexShrink: 0 }}>
-                <Pill label={`${lessons.length} من ${s2Info.lessonsCount} دروس`} bg={t.soft} fg={t.primary} size={11} />
-              </View>
-            </View>
-            <Txt size={16} weight={700} color={t.primary} lh={1.4}>
-              📖 المتن المعتمد: {s2Info.bookTitle}
+        <Card variant="app" radius={20} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>
+                      <Txt size={15} weight={700} color={t.primary} lh={1.4}>
+              المتن المعتمد: {s2Info.bookTitle}
             </Txt>
-          </View>
-          <View style={{ backgroundColor: t.soft, borderRadius: 10, padding: 8, gap: 2 }}>
+          <View style={{ gap: 2 }}>
             <Txt size={13} color={t.muted}>
               المؤلف: {s2Info.author} ({s2Info.era})
             </Txt>
@@ -205,30 +169,15 @@ export default function Subject() {
           </Txt>
           <View style={{ gap: 6, marginTop: 4 }}>
             {s2Info.keyTopics.map((top) => (
-              <View
-                key={top}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'flex-start',
-                  gap: 8,
-                  backgroundColor: t.soft,
-                  borderRadius: 8,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                }}>
-                <Txt size={14} color={gc} weight={700}>
-                  •
-                </Txt>
-                <Txt size={12} color={t.ink} lh={1.6} style={{ flex: 1 }}>
-                  {top}
-                </Txt>
-              </View>
+              <Txt key={top} size={13} color={t.body} lh={1.7}>
+                • {top}
+              </Txt>
             ))}
           </View>
         </Card>
       )}
 
-      <Txt size={18} weight={700} style={{ marginTop: 4 }}>
+      <Txt size={17} weight={700} style={{ marginTop: 4 }}>
         دروس المادة المعتمدة
       </Txt>
 
