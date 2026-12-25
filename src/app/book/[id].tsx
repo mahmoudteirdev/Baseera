@@ -1,6 +1,6 @@
 /** قارئ الكتاب — `s.book`: font size, in-book search, highlight → دفتر الفوائد (with source), report, download, page progress. */
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
@@ -19,6 +19,7 @@ import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 import { BOOK_FS } from '@/theme/tokens';
+import { useMounted } from '@/utils/useMounted';
 import { cleanBookTitle, formatChapterBlocks } from '@/utils/bookFormatter';
 
 export default function Book() {
@@ -38,9 +39,10 @@ export default function Book() {
     }
   }, [remoteItem, id]);
 
-  const item = remoteItem ?? offlineItem ?? undefined;
+  const mounted = useMounted(); // the static HTML is one template for every book
+  const item = mounted ? (remoteItem ?? offlineItem ?? undefined) : undefined;
 
-  if (item?.paged || id === 'al-bidayah-wan-nihayah') {
+  if (item?.paged || (mounted && id === 'al-bidayah-wan-nihayah')) {
     const pagedItem: LibraryItem = item ?? {
       id: 'al-bidayah-wan-nihayah',
       kind: 'book',
@@ -61,7 +63,7 @@ export default function Book() {
     return (
       <Screen>
         <BackLink label="المكتبة" href="/library" />
-        <Title>{loading ? 'جارٍ التحميل…' : 'الكتاب غير متاح'}</Title>
+        <Title>{loading || !mounted ? 'جارٍ التحميل…' : 'الكتاب غير متاح'}</Title>
       </Screen>
     );
   }
@@ -121,18 +123,19 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
     [item]
   );
 
-  const hits = useMemo(() => (q.trim() ? paras.filter((p) => p.text.includes(q.trim())) : []), [paras, q]);
+  const dq = useDeferredValue(q);
+  const hits = useMemo(() => (dq.trim() ? paras.filter((p) => p.text.includes(dq.trim())) : []), [paras, dq]);
 
   // Jump to first hit when query changes
   useEffect(() => {
-    if (hits.length > 0 && q.trim()) {
+    if (hits.length > 0 && dq.trim()) {
       const target = hits[0];
       const y = paraOffsets.current[target.key];
       if (typeof y === 'number') {
         scrollRef.current?.scrollTo({ y: Math.max(0, y - 90), animated: true });
       }
     }
-  }, [hits, q]);
+  }, [hits, dq]);
 
   const scrollToHit = (targetPara: (typeof paras)[0]) => {
     if (!targetPara) return;

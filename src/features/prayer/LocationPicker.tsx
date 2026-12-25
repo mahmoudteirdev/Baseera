@@ -1,5 +1,5 @@
 /** Location chooser: GPS (with permission) or a country and city — used by the prayer screen and settings. */
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { Button } from '@/components/core/Button';
@@ -24,7 +24,7 @@ export function CityPickerSheet({ visible, onClose }: { visible: boolean; onClos
   const setSetting = useApp((s) => s.setSetting);
   const current = useApp((s) => s.location?.cc);
   const { locate, busy } = useLocateAction();
-  const nq = normalizeSearch(q);
+  const nq = normalizeSearch(useDeferredValue(q));
   const match = (...names: string[]) => !nq || names.some((n) => normalizeSearch(n).includes(nq));
 
   const close = () => {

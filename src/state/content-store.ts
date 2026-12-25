@@ -35,7 +35,7 @@ import {
   type TafsirData,
   type TajweedData,
 } from '@/data/content';
-import { supabase } from '@/services/supabase';
+import { backendConfigured, supabase } from '@/services/supabase';
 
 export const ChapterSchema = z.object({ title: z.string(), paragraphs: z.array(z.string()) });
 export const LibraryItemSchema = z.object({
@@ -169,11 +169,36 @@ export function buildContent(rows: Row[]): ContentSnapshot {
   return out;
 }
 
+const PAGE = 1000;
+
+/** The API returns at most 1000 rows per request: read page by page until a short one. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
+    if (error) throw error;
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < PAGE) return rows;
+  }
+}
+
+type StampRow = { id: string; published_at?: string | null; sort?: number | null };
+
+/** Identifies a published set: any row added, removed, republished or reordered changes it. */
+const stampOf = (rows: StampRow[]) => rows.map((r) => `${r.id}|${r.published_at ?? ''}|${r.sort ?? ''}`).sort().join('\n');
+
+/** Re-download at least daily even when the stamp matches, in case a row was edited directly in the database. */
+const FULL_REFRESH_MS = 24 * 60 * 60_000;
+
 type Status = 'idle' | 'loading' | 'ready' | 'error' | 'unconfigured';
 
 interface ContentState extends ContentSnapshot {
   status: Status;
   loadedAt: number;
+  /** `stampOf` the content held here; empty until a full download. When the schemas or `buildContent`
+   *  change, bump the persisted `version` below so devices re-download at once instead of within a day. */
+  stamp: string;
   tafsir: Record<string, TafsirData | null>;
   books: Record<string, LibraryItem>;
   refresh: () => Promise<void>;
@@ -188,6 +213,7 @@ interface BookIndexRow {
   kind: string;
   slot: string;
   sort?: number | null;
+  published_at?: string | null;
   itemId?: unknown;
   category?: unknown;
   title?: unknown;
@@ -206,8 +232,9 @@ export const useContent = create<ContentState>()(
   persist(
     (set, get) => ({
       ...EMPTY_CONTENT,
-      status: supabase ? 'idle' : 'unconfigured',
+      status: backendConfigured ? 'idle' : 'unconfigured',
       loadedAt: 0,
+      stamp: '',
       tafsir: {},
       books: {},
       refresh: () => {
@@ -215,19 +242,30 @@ export const useContent = create<ContentState>()(
         inflight ??= (async () => {
           set({ status: get().loadedAt ? 'ready' : 'loading' });
           try {
+            // Nothing published since the last download: keep the cached copy (8 KB check instead of 180 KB).
+            if (get().stamp && Date.now() - get().loadedAt < FULL_REFRESH_MS) {
+              const current = await allRows<StampRow>((from, to) =>
+                supabase!.from('published_content').select('id, published_at, sort').neq('kind', 'tafsir').order('id').range(from, to),
+              );
+              if (stampOf(current) === get().stamp) return;
+            }
             // Fetch general content + lightweight book index separately (no chapter paragraphs at boot).
-            const [mainRes, booksRes] = await Promise.all([
-              supabase!.from('published_content').select('id, kind, slot, data, sort').not('kind', 'in', '("tafsir","book")'),
-              supabase!
-                .from('published_content')
-                .select(
-                  'id, kind, slot, sort, itemId:data->>id, category:data->>category, title:data->>title, author:data->>author, source:data->>source, url:data->>url, pages:data->pages, audio_url:data->>audio_url, size_mb:data->size_mb, paged:data->paged, indexUrl:data->>indexUrl, chapterCount:data->chapterCount',
-                )
-                .eq('kind', 'book'),
+            const [mainRows, books] = await Promise.all([
+              allRows<Row & StampRow>((from, to) =>
+                supabase!.from('published_content').select('id, kind, slot, data, sort, published_at').not('kind', 'in', '("tafsir","book")').order('id').range(from, to),
+              ),
+              allRows<BookIndexRow>((from, to) =>
+                supabase!
+                  .from('published_content')
+                  .select(
+                    'id, kind, slot, sort, published_at, itemId:data->>id, category:data->>category, title:data->>title, author:data->>author, source:data->>source, url:data->>url, pages:data->pages, audio_url:data->>audio_url, size_mb:data->size_mb, paged:data->paged, indexUrl:data->>indexUrl, chapterCount:data->chapterCount',
+                  )
+                  .eq('kind', 'book')
+                  .order('id')
+                  .range(from, to),
+              ),
             ]);
-            if (mainRes.error) throw mainRes.error;
-            if (booksRes.error) throw booksRes.error;
-            const bookRows: Row[] = ((booksRes.data ?? []) as BookIndexRow[]).map((b) => ({
+            const bookRows: Row[] = books.map((b) => ({
               id: b.id,
               kind: b.kind,
               slot: b.slot,
@@ -249,8 +287,8 @@ export const useContent = create<ContentState>()(
                 chapters: [],
               },
             }));
-            const snap = buildContent([...((mainRes.data ?? []) as Row[]), ...bookRows]);
-            set({ ...snap, library: stripBookBodies(snap.library), status: 'ready', loadedAt: Date.now() });
+            const snap = buildContent([...mainRows, ...bookRows]);
+            set({ ...snap, library: stripBookBodies(snap.library), status: 'ready', loadedAt: Date.now(), stamp: stampOf([...mainRows, ...books]) });
           } catch {
             // Keep the cached copy; screens show it (or their pending state) and retry later.
             set({ status: get().loadedAt ? 'ready' : 'error' });

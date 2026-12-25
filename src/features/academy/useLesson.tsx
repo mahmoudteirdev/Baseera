@@ -5,13 +5,16 @@ import { Skeleton, EmptyState } from '@/components/core/parts';
 import { BackLink, Screen, Title } from '@/components/layout/Screen';
 import { lessonByCode, lessonsFor, type Lesson } from '@/data/content';
 import { DEFAULT_STAGE3_LESSONS } from '@/data/stage3Lessons';
-import { ALL_SUBJECTS, SUBJECTS, type Subject } from '@/data/structural';
+import { ALL_LESSON_CODES, ALL_SUBJECTS, SUBJECTS, type Subject } from '@/data/structural';
 import { useContent } from '@/state/content-store';
+import { useMounted } from '@/utils/useMounted';
 
 export function useLesson(code: string | undefined): { lesson: Lesson | undefined; siblings: Lesson[]; subject: Subject; loading: boolean } {
   const lessons = useContent((s) => s.lessons);
   const status = useContent((s) => s.status);
-  const subject = ALL_SUBJECTS.find((s) => (code ?? '').startsWith(s.prefix + '-')) ?? SUBJECTS[0];
+  // Codes outside the planned outline share one static HTML template, which cannot know the subject.
+  const known = useMounted() || ALL_LESSON_CODES.includes(code ?? '');
+  const subject = (known && ALL_SUBJECTS.find((s) => (code ?? '').startsWith(s.prefix + '-'))) || SUBJECTS[0];
   let lesson = lessonByCode(lessons, code ?? '');
   if (!lesson) {
     lesson = DEFAULT_STAGE3_LESSONS.find((l) => l.code === (code ?? ''));

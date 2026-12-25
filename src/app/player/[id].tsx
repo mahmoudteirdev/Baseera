@@ -20,10 +20,12 @@ import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 import { mmss } from '@/utils/date';
+import { useMounted } from '@/utils/useMounted';
 
 export default function Player() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { item, loading } = useLibraryItem(id ?? '');
+  const mounted = useMounted(); // the static HTML is one template for every recording
   const { t, r } = useTheme();
   const online = useOnline();
   const downloads = useApp((s) => s.downloads);
@@ -37,11 +39,11 @@ export default function Player() {
   const rate = useAudio((s) => s.rate);
   const sleepSel = useAudio((s) => s.sleepMin);
 
-  if (!item) {
+  if (!item || !mounted) {
     return (
       <Screen>
         <BackLink label="المكتبة" href="/library" />
-        <Title>{loading ? 'جارٍ التحميل…' : 'التسجيل غير متاح'}</Title>
+        <Title>{loading || !mounted ? 'جارٍ التحميل…' : 'التسجيل غير متاح'}</Title>
       </Screen>
     );
   }

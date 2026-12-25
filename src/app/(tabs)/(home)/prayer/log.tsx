@@ -2,7 +2,7 @@
  * سجل الصلاة — every prayer the user ticked, with the time it was recorded. Saved on the device and
  * synced to the account when signed in. Past days can be corrected by tapping a prayer.
  */
-import { useState } from 'react';
+import { memo, useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
@@ -21,15 +21,72 @@ import { dayKey, lastDays } from '@/utils/date';
 
 const RANGES = [7, 30, 90] as const;
 
+/** One day. Memoised so ticking a prayer redraws that day only, not up to 90 of them. */
+const DayRow = memo(function DayRow({ day, isToday, done, at }: { day: string; isToday: boolean; done?: Record<string, boolean>; at?: Record<string, number> }) {
+  const { t, pc, r } = useTheme();
+  const toggle = useApp((s) => s.togglePrayed);
+  const hijriAdj = useConfig((s) => s.prayer.hijriAdj);
+  const h12 = useApp((s) => s.setting('clock')) === '12 ساعة';
+  const [y, m, d] = day.split('-').map(Number);
+  const date = new Date(y, m - 1, d, 12);
+  const g = date.toLocaleDateString('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+  const h = hijriLabel(toHijri(date, hijriAdj));
+  const total = LOG_PRAYERS.length;
+  const n = LOG_PRAYERS.filter((p) => done?.[p]).length;
+  return (
+    <Card variant="app" radius={16} pad={12} style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <View style={{ flexShrink: 1 }}>
+          <Txt size={15} weight={700}>
+            {isToday ? `اليوم · ${g}` : g}
+          </Txt>
+          <Txt size={13} color={t.muted}>
+            {h}
+          </Txt>
+        </View>
+        <Txt size={15} weight={600} color={n === total ? t.primary : t.muted} ltr>
+          {`${n}/${total}`}
+        </Txt>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {LOG_PRAYERS.map((p) => {
+          const on = !!done?.[p];
+          const time = at?.[p];
+          const later = time != null && dayKey(new Date(time)) !== day;
+          return (
+            <Press
+              key={p}
+              onPress={() => toggle(p, day)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              label={`${p} · ${on ? 'مؤدّاة' : 'غير مسجّلة'}`}
+              style={{ flex: 1, minHeight: 64, borderRadius: r(12), alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6, backgroundColor: on ? pc : t.soft }}>
+              <Txt size={13} weight={600} color={on ? '#FFFFFF' : t.primary}>
+                {p}
+              </Txt>
+              <Txt size={15} weight={700} color={on ? '#FFFFFF' : t.muted}>
+                {on ? '✓' : '—'}
+              </Txt>
+              {on && time != null ? (
+                <Txt size={13} color="#CFE0DA" ltr={!h12}>
+                  {later ? 'سُجّلت لاحقًا' : formatPrayerTime(new Date(time), undefined, h12)}
+                </Txt>
+              ) : null}
+            </Press>
+          );
+        })}
+      </View>
+    </Card>
+  );
+});
+
 export default function PrayerLog() {
   const { t, pc, r } = useTheme();
   const now = useMinuteClock();
   const prayed = useApp((s) => s.prayed);
   const prayedAt = useApp((s) => s.prayedAt);
-  const toggle = useApp((s) => s.togglePrayed);
-  const hijriAdj = useConfig((s) => s.prayer.hijriAdj);
   const [range, setRange] = useState<(typeof RANGES)[number]>(7);
-  const h12 = useApp((s) => s.setting('clock')) === '12 ساعة';
+  const shownRange = useDeferredValue(range); // the tab responds at once; the days follow
 
   if (!now) {
     return (
@@ -41,7 +98,7 @@ export default function PrayerLog() {
     );
   }
 
-  const days = lastDays(range, now);
+  const days = lastDays(shownRange, now);
   const week = lastDays(7, now);
   const today = dayKey(now);
   const total = LOG_PRAYERS.length;
@@ -50,12 +107,6 @@ export default function PrayerLog() {
     { label: 'آخر 7 أيام', value: `${doneOver(prayed, week)}/${total * 7}` },
     { label: 'أيام مكتملة متتالية', value: String(fullDayStreak(prayed, now)) },
   ];
-  const fmtDate = (key: string) => {
-    const [y, m, d] = key.split('-').map(Number);
-    const date = new Date(y, m - 1, d, 12);
-    const g = date.toLocaleDateString('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
-    return { g, h: hijriLabel(toHijri(date, hijriAdj)) };
-  };
 
   return (
     <Screen gap={14}>
@@ -94,55 +145,9 @@ export default function PrayerLog() {
 
       {doneOver(prayed, days) === 0 && <EmptyState>لا صلوات مسجّلة في هذه الفترة بعد. ضع ✓ على الصلاة بعد أدائها في صفحة الصلاة.</EmptyState>}
 
-      {days.map((key) => {
-        const { g, h } = fmtDate(key);
-        const n = doneOn(prayed, key);
-        return (
-          <Card key={key} variant="app" radius={16} pad={12} style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-              <View style={{ flexShrink: 1 }}>
-                <Txt size={15} weight={700}>
-                  {key === today ? `اليوم · ${g}` : g}
-                </Txt>
-                <Txt size={13} color={t.muted}>
-                  {h}
-                </Txt>
-              </View>
-              <Txt size={15} weight={600} color={n === total ? t.primary : t.muted} ltr>
-                {`${n}/${total}`}
-              </Txt>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {LOG_PRAYERS.map((p) => {
-                const on = !!prayed[key]?.[p];
-                const at = prayedAt[key]?.[p];
-                const later = at != null && dayKey(new Date(at)) !== key;
-                return (
-                  <Press
-                    key={p}
-                    onPress={() => toggle(p, key)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    label={`${p} · ${on ? 'مؤدّاة' : 'غير مسجّلة'}`}
-                    style={{ flex: 1, minHeight: 64, borderRadius: r(12), alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6, backgroundColor: on ? pc : t.soft }}>
-                    <Txt size={13} weight={600} color={on ? '#FFFFFF' : t.primary}>
-                      {p}
-                    </Txt>
-                    <Txt size={15} weight={700} color={on ? '#FFFFFF' : t.muted}>
-                      {on ? '✓' : '—'}
-                    </Txt>
-                    {on && at != null ? (
-                      <Txt size={13} color="#CFE0DA" ltr={!h12}>
-                        {later ? 'سُجّلت لاحقًا' : formatPrayerTime(new Date(at), undefined, h12)}
-                      </Txt>
-                    ) : null}
-                  </Press>
-                );
-              })}
-            </View>
-          </Card>
-        );
-      })}
+      {days.map((key) => (
+        <DayRow key={key} day={key} isToday={key === today} done={prayed[key]} at={prayedAt[key]} />
+      ))}
     </Screen>
   );
 }

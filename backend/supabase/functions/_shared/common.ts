@@ -57,11 +57,17 @@ export function handle(fn: (req: Request) => Promise<Response>) {
   Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
     if (req.method !== 'POST') return json({ error: 'method' }, 405);
+    const start = performance.now();
+    let status = 500;
     try {
-      return await fn(req);
+      const res = await fn(req);
+      status = res.status;
+      return res;
     } catch (e) {
       console.error(e);
       return json({ error: 'internal' }, 500);
+    } finally {
+      console.log(JSON.stringify({ fn: new URL(req.url).pathname, status, ms: Math.round(performance.now() - start) }));
     }
   });
 }

@@ -7,6 +7,10 @@ import { Directory, File, Paths } from 'expo-file-system';
 
 import { checkDownloadPreflight, downloadsSupported, type DownloadError } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
+import { fetchJson } from '@/utils/fetchJson';
+
+/** Volumes run to several MB, so slow connections get plenty of time before a stalled request fails. */
+const BOOK_TIMEOUT_MS = 120_000;
 
 export interface VolumeMeta {
   volume: number;
@@ -84,12 +88,7 @@ export async function getEncyclopediaIndex(customUrl?: string, bookId = 'bidayah
   }
 
   // Fetch from network
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to load encyclopedia index: HTTP ${res.status}`);
-  }
-
-  const data = (await res.json()) as EncyclopediaIndex;
+  const data = await fetchJson<EncyclopediaIndex>(url, BOOK_TIMEOUT_MS);
   cachedIndices.set(url, data);
 
   try {
@@ -145,12 +144,7 @@ export async function getVolumeChunk(vol: number, baseUrl?: string, bookId = 'bi
   const base = baseUrl || DEFAULT_BASE_URL;
   const url = `${base}/vol-${volStr}.json`;
 
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to load volume ${vol}: HTTP ${res.status}`);
-  }
-
-  const payload = (await res.json()) as VolumePayload;
+  const payload = await fetchJson<VolumePayload>(url, BOOK_TIMEOUT_MS);
   memoryVolCache.set(cacheKey, payload);
 
   try {

@@ -18,11 +18,14 @@ import { getNameSource, NAMES_OF_ALLAH, type NameOfAllah } from '@/data/namesOfA
 import { ICON } from '@/data/structural';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
-import { useLayout } from '@/theme/layout';
+import { edge, useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
 export default function NamesOfAllahScreen() {
-  const { t, pc, gc, r } = useTheme();
+  const { t, pc, gc, r, cs, scale } = useTheme();
+  // The star sits at the card's inner corner, centred on the name's line (24px Amiri, natural line height 1.75).
+  const starInset = Number(cs.borderWidth ?? 0) + 14;
+  const starTop = starInset + (Math.round(24 * scale * 1.75) - 36) / 2;
   const { isWebWide, isWebDesktop, colW } = useLayout();
   const numCols = isWebDesktop ? 3 : isWebWide ? 2 : 1;
   const top = useTopPad();
@@ -261,17 +264,7 @@ export default function NamesOfAllahScreen() {
                   </View>
                 </View>
 
-                <Press
-                  onPress={() => {
-                    toggleFavName(item.id);
-                    flash(isFav ? `أُزيل ${item.name} من المفضلة` : `أُضيف ${item.name} للمفضلة`);
-                  }}
-                  label="تفضيل الاسم"
-                  style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt size={17} color={isFav ? t.goldInk : t.muted}>
-                    {isFav ? '★' : '☆'}
-                  </Txt>
-                </Press>
+                <View style={{ width: 36, height: 36 }} />
               </View>
 
               <Txt size={15} color={t.ink} lh={1.8} numberOfLines={2}>
@@ -287,6 +280,18 @@ export default function NamesOfAllahScreen() {
                 </Txt>
               </View>
             </Card>
+            {/* Sibling of the card, not a child: HTML forbids a button inside a button. */}
+            <Press
+              onPress={() => {
+                toggleFavName(item.id);
+                flash(isFav ? `أُزيل ${item.name} من المفضلة` : `أُضيف ${item.name} للمفضلة`);
+              }}
+              label="تفضيل الاسم"
+              style={{ position: 'absolute', top: starTop, ...edge.end(starInset), width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt size={17} color={isFav ? t.goldInk : t.muted}>
+                {isFav ? '★' : '☆'}
+              </Txt>
+            </Press>
             </View>
           );
         }}

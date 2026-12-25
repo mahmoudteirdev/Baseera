@@ -12,6 +12,7 @@ const anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 const isServer = Platform.OS === 'web' && typeof window === 'undefined';
 
+/** Read this, not `supabase`, while rendering: `supabase` is null when the static HTML is built, so the two would differ. */
 export const backendConfigured = !!(url && anon && !url.includes('YOUR-PROJECT'));
 
 export const supabase: SupabaseClient | null =

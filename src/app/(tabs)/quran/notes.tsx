@@ -253,6 +253,7 @@ export default function QuranNotesScreen() {
           const sMeta = surah(item.surah);
           const rawAyah = allText ? (allText[sMeta.start + item.ayah - 1] ?? '') : '';
           const ayahText = rawAyah ? displayAyahText(item.surah, item.ayah, rawAyah) : '';
+          const openAyah = () => router.push({ pathname: '/reader/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } });
           return (
             <View style={numCols > 1 ? { flex: 1, maxWidth: '49.5%' } : undefined}>
               <Card
@@ -260,8 +261,6 @@ export default function QuranNotesScreen() {
                 flat
                 radius={18}
                 pad={14}
-                onPress={() => router.push({ pathname: '/reader/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } })}
-                label={`سورة ${item.surahName} آية ${item.ayah}: ${item.title}`}
                 style={{
                   backgroundColor: st.bg,
                   borderWidth: 1,
@@ -270,44 +269,47 @@ export default function QuranNotesScreen() {
                   borderRightColor: st.accent,
                   gap: 8,
                 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Pill label={st.label} bg={st.chipBg} fg={st.accent} size={11} />
-                    {item.isUser ? <Pill label="✎ ملاحظتي" bg={t.goldSoft} fg={t.goldInk} size={11} /> : null}
-                  </View>
-                  <Txt size={12} weight={700} color={st.accent}>
-                    سورة {item.surahName} · آية {item.ayah}
-                  </Txt>
-                </View>
-
-                {ayahText ? (
-                  <Txt font="quran" size={18} lh={1.9} color={t.ink} numberOfLines={2}>
-                    ﴿{ayahText}﴾
-                  </Txt>
-                ) : null}
-
-                <Txt size={15} weight={700} color={t.ink}>
-                  {item.title}
-                </Txt>
-
-                <Txt size={13.5} lh={1.8} color={t.body} numberOfLines={3}>
-                  {item.body}
-                </Txt>
-
-                {item.userText && item.userText !== item.body ? (
-                  <View style={{ backgroundColor: t.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: gc, gap: 2 }}>
-                    <Txt size={11} weight={700} color={t.goldInk}>
-                      ✎ تعليقي على الآية:
-                    </Txt>
-                    <Txt size={13} lh={1.7} color={t.ink}>
-                      {item.userText}
+                {/* The save/share buttons sit beside this one, not inside it: HTML forbids a button inside a button. */}
+                <Press onPress={openAyah} label={`سورة ${item.surahName} آية ${item.ayah}: ${item.title}`} style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Pill label={st.label} bg={st.chipBg} fg={st.accent} size={11} />
+                      {item.isUser ? <Pill label="✎ ملاحظتي" bg={t.goldSoft} fg={t.goldInk} size={11} /> : null}
+                    </View>
+                    <Txt size={12} weight={700} color={st.accent}>
+                      سورة {item.surahName} · آية {item.ayah}
                     </Txt>
                   </View>
-                ) : null}
 
-                <Txt size={11} color={t.muted} numberOfLines={1}>
-                  {item.source}
-                </Txt>
+                  {ayahText ? (
+                    <Txt font="quran" size={18} lh={1.9} color={t.ink} numberOfLines={2}>
+                      ﴿{ayahText}﴾
+                    </Txt>
+                  ) : null}
+
+                  <Txt size={15} weight={700} color={t.ink}>
+                    {item.title}
+                  </Txt>
+
+                  <Txt size={13.5} lh={1.8} color={t.body} numberOfLines={3}>
+                    {item.body}
+                  </Txt>
+
+                  {item.userText && item.userText !== item.body ? (
+                    <View style={{ backgroundColor: t.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: gc, gap: 2 }}>
+                      <Txt size={11} weight={700} color={t.goldInk}>
+                        ✎ تعليقي على الآية:
+                      </Txt>
+                      <Txt size={13} lh={1.7} color={t.ink}>
+                        {item.userText}
+                      </Txt>
+                    </View>
+                  ) : null}
+
+                  <Txt size={11} color={t.muted} numberOfLines={1}>
+                    {item.source}
+                  </Txt>
+                </Press>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2, gap: 8, flexWrap: 'wrap' }}>
                   <NotebookSaveButton
@@ -317,9 +319,11 @@ export default function QuranNotesScreen() {
                     noteText={`${ayahText ? `﴿${ayahText}﴾\n` : ''}${item.title}: ${item.body}\n\n— المصدر: سورة ${item.surahName} (${item.ayah}) · ${item.source}`}
                     itemLabel="الملاحظة"
                   />
-                  <Txt size={12} weight={700} color={st.accent}>
-                    اقرأ في المصحف ←
-                  </Txt>
+                  <Press onPress={openAyah} label="اقرأ في المصحف">
+                    <Txt size={12} weight={700} color={st.accent}>
+                      اقرأ في المصحف ←
+                    </Txt>
+                  </Press>
                 </View>
               </Card>
             </View>

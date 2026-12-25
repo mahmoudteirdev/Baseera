@@ -21,6 +21,10 @@ import { useTheme } from '@/theme/theme';
 
 type TabType = 'overview' | 'sunnah' | 'shubuhat' | 'quiz';
 
+export function generateStaticParams() {
+  return TAWHEED_GATES.map((g) => ({ id: g.id }));
+}
+
 export default function TawheedGateDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return <TawheedGateDetailBody key={id ?? 'gate'} id={id} />;

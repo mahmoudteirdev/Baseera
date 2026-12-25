@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 
 import { DEFAULT_LIBRARY } from '@/data/libraryData';
 import { AUDIO_CATEGORIES, BOOK_CATEGORIES } from '@/data/structural';
-import { supabase } from '@/services/supabase';
+import { backendConfigured, supabase } from '@/services/supabase';
 import { useContent, type LibraryItem } from '@/state/content-store';
 
 export type { LibraryItem } from '@/state/content-store';
@@ -58,7 +58,7 @@ export function useLibraryItem(id: string) {
     };
   }, [id, needsChapters, loadBook]);
 
-  return { item, loading: (loading && !item) || (needsChapters && !!supabase && settledId !== id), error, reload };
+  return { item, loading: (loading && !item) || (needsChapters && backendConfigured && settledId !== id), error, reload };
 }
 
 export const folderId = (kind: 'books' | 'audio', index: number) => `${kind}-${index}`;

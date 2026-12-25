@@ -18,10 +18,12 @@ handle(async (req) => {
   const { data: tokens } = await db.from('push_tokens').select('token').eq('user_id', note.user_id);
   if (!tokens?.length) return json({ sent: 0, reason: 'no_device' });
 
+  // The in-app notification is already saved, so a slow push service must not fail the request.
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(tokens.map((t) => ({ to: t.token, title: note.title, body: note.body, sound: 'default', data: { url: '/account/notifications' } }))),
-  });
-  return json({ sent: res.ok ? tokens.length : 0 });
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  return json({ sent: res?.ok ? tokens.length : 0 });
 });

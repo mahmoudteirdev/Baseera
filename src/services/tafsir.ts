@@ -12,6 +12,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { fetchJson } from '@/utils/fetchJson';
+
 export interface TafsirInfo {
   id: string;
   slug: string;
@@ -139,9 +141,7 @@ export async function loadSurahTafsir(
   // الجلب من الشبكة (CDN موثق وسريع جداً بطلب واحد للسورة كاملة)
   try {
     const url = `https://api.qurancdn.com/api/v4/tafsirs/${slug}/by_chapter/${surah}?per_page=300`;
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const json = await res.json();
+    const json = await fetchJson<{ tafsirs?: { verse_key?: string; text?: string }[] }>(url, 60_000);
     const tafsirsList = json.tafsirs;
     if (!Array.isArray(tafsirsList)) return null;
 

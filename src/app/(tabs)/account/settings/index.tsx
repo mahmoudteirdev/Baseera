@@ -8,6 +8,7 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, TextInput, View } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import { Icon } from '@/components/core/Icon';
 import { ChoiceChips, IconTile, Segmented, Toggle } from '@/components/core/parts';
@@ -26,7 +27,7 @@ import { usedMb } from '@/services/downloads';
 import { exportData, wipeLocal } from '@/services/export';
 import { notificationsSupported } from '@/services/notifications';
 import { METHOD_OPTIONS } from '@/services/prayer';
-import { useApp, type SettingKey, type SettingsValues } from '@/state/app-store';
+import { settingDefault, useApp, type SettingKey, type SettingsValues } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 
@@ -51,7 +52,9 @@ const SECTIONS = [
 export default function Settings() {
   const { t, pc, gc, r, dark, font } = useTheme();
   const router = useRouter();
-  const st = useApp();
+  const st = useApp(
+    useShallow((s) => ({ dark: s.dark, fs: s.fs, ls: s.ls, rt: s.rt, hc: s.hc, rm: s.rm, location: s.location, pname: s.pname, passed: s.passed, sv: s.sv, set: s.set, setSetting: s.setSetting, resetProgress: s.resetProgress })),
+  );
   const flash = useUi((s) => s.flash);
   const openReport = useUi((s) => s.openReport);
   const { session } = useSession();
@@ -71,7 +74,7 @@ export default function Settings() {
       useApp.getState().set({ pname: metaName });
     }
   }, [session?.user?.id, session?.user?.user_metadata?.display_name]);
-  const gv = st.setting;
+  const gv = <K extends SettingKey>(k: K) => (st.sv[k] === undefined ? settingDefault(k) : st.sv[k]) as SettingsValues[K];
   const sv = <K extends SettingKey>(k: K, v: SettingsValues[K]) => st.setSetting(k, v);
   const tg = (k: 'prayNotif' | 'adhkarRem' | 'autoNext' | 'wifi' | 'dailyRem' | 'nDaily' | 'nQuiz' | 'nSeason' | 'nContent' | 'sync' | 'quranRem', label: string, sub?: string): Row => ({
     kind: 'toggle',

@@ -17,7 +17,7 @@ export const PasswordSchema = z.string().min(8, 'كلمة المرور 8 أحر�
 
 export function useSession(): { session: Session | null; ready: boolean } {
   const [session, setSession] = useState<Session | null>(null);
-  const [ready, setReady] = useState(!supabase);
+  const [ready, setReady] = useState(!backendConfigured);
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {

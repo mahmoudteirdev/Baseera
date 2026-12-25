@@ -3,7 +3,7 @@
  * Mobile-First, Virtualized Chunk Streaming, Instant Volume & Chapter Jump, Notes & Offline Cache.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -176,26 +176,28 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     return consolidateChapters(volPayload.chapters);
   }, [volPayload]);
 
+  const deferredChapterQuery = useDeferredValue(chapterQuery);
   const filteredChapters = useMemo(() => {
-    const cq = chapterQuery.trim().toLowerCase();
+    const cq = deferredChapterQuery.trim().toLowerCase();
     return chapters
       .map((c, idx) => ({ c, idx }))
       .filter(({ c }) => !cq || c.title.toLowerCase().includes(cq));
-  }, [chapters, chapterQuery]);
+  }, [chapters, deferredChapterQuery]);
 
   const currentChapter: VolumeChapter | undefined = chapters[activeChapterIdx] ?? chapters[0];
 
   // Clean noise tokens, reflow broken ~70-char lines, and classify headings from body prose
+  const dq = useDeferredValue(q);
   const parasWithHit = useMemo(() => {
     if (!currentChapter) return [];
-    const query = q.trim().toLowerCase();
+    const query = dq.trim().toLowerCase();
     const blocks = formatChapterBlocks(currentChapter.paragraphs, { reflow: true });
     return blocks.map((b, i) => ({
       ...b,
       index: i,
       isHit: query.length > 0 && b.text.toLowerCase().includes(query),
     }));
-  }, [currentChapter, q]);
+  }, [currentChapter, dq]);
 
   const totalHits = useMemo(() => parasWithHit.filter((p) => p.isHit).length, [parasWithHit]);
 
