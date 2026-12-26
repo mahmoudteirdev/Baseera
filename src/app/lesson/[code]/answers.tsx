@@ -31,7 +31,7 @@ function AnswersBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: 
   const { t, pc, r, dark } = useTheme();
   const score = scoreQuiz(lesson, answers);
   const next = siblings[siblings.findIndex((l) => l.code === lesson.code) + 1];
-  const label = score.pass ? (next ? `فتح الدرس التالي · ${next.code}` : 'العودة إلى المادة') : 'أعد الاختبار';
+  const label = score.pass ? (next ? 'فتح الدرس التالي' : 'العودة إلى المادة') : 'أعد الاختبار';
   const primary = () => {
     if (!score.pass) router.replace({ pathname: '/lesson/[code]/quiz', params: { code: lesson.code } });
     else if (next) router.dismissTo(`/academy/lesson/${next.code}`);
@@ -49,7 +49,7 @@ function AnswersBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: 
           </Button>
         </View>
       }>
-      <BackLink label="النتيجة" href={`/lesson/${lesson.code}/result`} />
+      <BackLink label="النتيجة" href={`/lesson/${lesson.code}/result`} toParent />
       <Title size={30}>مراجعة الإجابات</Title>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pill label={`${score.right} صحيحة`} bg={t.soft} fg={t.primary} />

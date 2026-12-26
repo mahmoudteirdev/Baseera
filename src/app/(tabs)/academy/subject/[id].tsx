@@ -3,15 +3,19 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
+import { Icon } from '@/components/core/Icon';
 import { LessonRow } from '@/components/core/LessonRow';
+import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { BackLink, Lead, Screen, Title, useTopPad } from '@/components/layout/Screen';
 import { STAGE2_SUBJECTS } from '@/data/stage2Data';
 import { STAGE3_SUBJECTS } from '@/data/stage3Data';
-import { ALL_SUBJECTS, STAGE2_SUBJECTS_LIST, STAGE3_SUBJECTS_LIST, SUBJECTS } from '@/data/structural';
+import { ALL_SUBJECTS, ICON, lessonCountLabel, STAGE2_SUBJECTS_LIST, STAGE3_SUBJECTS_LIST, SUBJECTS } from '@/data/structural';
 import { useSubjectLessons } from '@/features/academy/useSubjectLessons';
+import { withoutNote } from '@/features/library/BookGrid';
+import { useLibrary } from '@/services/content';
 import { lessonStates, useApp } from '@/state/app-store';
 import { plannedCount, useConfig } from '@/state/config-store';
 import { useLayout } from '@/theme/layout';
@@ -47,27 +51,53 @@ export default function Subject() {
 
   const s3Info = STAGE3_SUBJECTS.find((s) => s.id === subject.id);
   const s2Info = STAGE2_SUBJECTS.find((s) => s.id === subject.id);
+  const info = s3Info ?? s2Info;
+  const { items } = useLibrary();
+  const books = items.filter((x) => x.kind === 'book' && s2Info?.bookIds.includes(x.id));
+
+  const infoCard = info ? (
+    <Card variant="app" radius={20} pad={16} style={{ gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <Txt size={17} weight={700} lh={1.5}>
+          {s3Info ? 'المرجع المعتمد' : 'المتن المعتمد'}: {info.bookTitle}
+        </Txt>
+        <Txt size={15} color={t.muted} lh={1.6}>
+          {info.author.includes('(ت ') ? info.author : `${info.author} (${info.era})`}
+        </Txt>
+      </View>
+      {books.map((b) => (
+        <Press key={b.id} onPress={() => router.push(`/book/${b.id}`)} label={`اقرأ ${withoutNote(b.title)}`} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Txt size={15} weight={600} color={t.primary} style={{ flex: 1 }}>
+            اقرأ {withoutNote(b.title)}
+          </Txt>
+          <Icon d={ICON.forward} size={16} color={t.primary} sw={2.2} directional />
+        </Press>
+      ))}
+      <Txt size={15} color={t.body} lh={1.8}>
+        {info.description}
+      </Txt>
+      <View style={{ gap: 4 }}>
+        {info.keyTopics.map((topic) => (
+          <Txt key={topic} size={15} color={t.body} lh={1.8}>
+            • {topic}
+          </Txt>
+        ))}
+      </View>
+      <Txt size={15} color={t.muted} lh={1.7}>
+        الشرح: {info.referenceCommentary}
+      </Txt>
+    </Card>
+  ) : null;
 
   if (!lessons.length) {
     return (
       <Screen>
         <BackLink label={stageLabel} href="/academy" />
         <Title>{subject.name}</Title>
-        <Lead size={15}>تُنشر دروس هذه المادة هنا بعد إعدادها ومراجعتها من الإشراف العلمي.</Lead>
-        <View
-          style={{
-            height: 260,
-            borderRadius: r(20),
-            borderWidth: 1.5,
-            borderStyle: 'dashed',
-            borderColor: t.line,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Txt size={13} color={t.muted}>
-            لم يُنشر درس بعد · {planned} دروس في الخطة
-          </Txt>
-        </View>
+        <Lead size={15}>
+          تُنشر دروس هذه المادة ({lessonCountLabel(planned)}) هنا بعد إعدادها ومراجعتها من الإشراف العلمي.
+        </Lead>
+        {infoCard}
       </Screen>
     );
   }
@@ -86,7 +116,6 @@ export default function Subject() {
           <Hero
             radius={isWebWide ? 20 : 0}
             pad={0}
-            diamond={{ size: 150, left: -40, top: -20 }}
             style={
               isWebWide
                 ? {
@@ -116,7 +145,7 @@ export default function Subject() {
                 <ProgressBar value={pct} light />
               </View>
               <Txt size={15} color="#FFFFFF">
-                {doneN} من {lessons.length} دروس
+                {doneN} من {lessonCountLabel(lessons.length)}
               </Txt>
             </View>
             <Txt size={15} color="#CFE0DA">
@@ -125,65 +154,17 @@ export default function Subject() {
           </Hero>
         </View>
       }>
-      {s3Info && (
-        <Card variant="app" radius={20} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>
-                      <Txt size={15} weight={700} color={t.primary} lh={1.4}>
-              المرجع المعتمد: {s3Info.bookTitle}
-            </Txt>
-          <View style={{ gap: 2 }}>
-            <Txt size={13} color={t.muted}>
-              المؤلف: {s3Info.author} ({s3Info.era})
-            </Txt>
-            <Txt size={13} color={t.goldInk}>
-              المرجع والشرح: {s3Info.referenceCommentary}
-            </Txt>
-          </View>
-          <Txt size={13} color={t.body} lh={1.7}>
-            {s3Info.description}
-          </Txt>
-          <View style={{ gap: 6, marginTop: 4 }}>
-            {s3Info.keyTopics.map((top) => (
-              <Txt key={top} size={13} color={t.body} lh={1.7}>
-                • {top}
-              </Txt>
-            ))}
-          </View>
-        </Card>
-      )}
+      {infoCard}
 
-      {s2Info && !s3Info && (
-        <Card variant="app" radius={20} pad={14} style={{ gap: 8, marginBottom: 4, borderWidth: 1, borderColor: t.line }}>
-                      <Txt size={15} weight={700} color={t.primary} lh={1.4}>
-              المتن المعتمد: {s2Info.bookTitle}
-            </Txt>
-          <View style={{ gap: 2 }}>
-            <Txt size={13} color={t.muted}>
-              المؤلف: {s2Info.author} ({s2Info.era})
-            </Txt>
-            <Txt size={13} color={t.goldInk}>
-              المرجع والشرح: {s2Info.referenceCommentary}
-            </Txt>
-          </View>
-          <Txt size={13} color={t.body} lh={1.7}>
-            {s2Info.description}
-          </Txt>
-          <View style={{ gap: 6, marginTop: 4 }}>
-            {s2Info.keyTopics.map((top) => (
-              <Txt key={top} size={13} color={t.body} lh={1.7}>
-                • {top}
-              </Txt>
-            ))}
-          </View>
-        </Card>
-      )}
-
-      <Txt size={17} weight={700} style={{ marginTop: 4 }}>
-        دروس المادة المعتمدة
+      <Txt size={20} weight={700} accessibilityRole="header" style={{ marginTop: 6 }}>
+        الدروس
       </Txt>
 
-      {states.map(({ lesson, state }) => (
-        <LessonRow key={lesson.code} code={lesson.code} title={lesson.title} state={state} onPress={() => router.navigate(`/academy/lesson/${lesson.code}`)} />
-      ))}
+      <Card variant="app" radius={20} pad={0} style={{ overflow: 'hidden' }}>
+        {states.map(({ lesson, state }, i) => (
+          <LessonRow key={lesson.code} n={i + 1} title={lesson.title} state={state} onPress={() => router.navigate(`/academy/lesson/${lesson.code}`)} />
+        ))}
+      </Card>
     </Screen>
   );
 }

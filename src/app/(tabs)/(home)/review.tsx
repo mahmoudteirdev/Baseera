@@ -32,8 +32,8 @@ export default function Review() {
     if (!card) return null;
     const lesson = lessonByCode(lessons, card.code);
     const q = lesson?.quiz.questions.find((x) => x.id === card.qid);
-    if (!q) return null;
-    return { q: q.q, a: `${q.options[q.answer]}${q.explain ? ` — ${q.explain}` : ''}`, code: card.code };
+    if (!lesson || !q) return null;
+    return { q: q.q, a: `${q.options[q.answer]}${q.explain ? ` — ${q.explain}` : ''}`, lesson: lesson.title };
   }, [card, lessons]);
 
   const onRate = (days: 1 | 3 | 7) => {
@@ -84,7 +84,7 @@ export default function Review() {
       ) : (
         <View style={{ gap: 14 }}>
           <Txt size={15} color={t.muted}>
-            بطاقة {i + 1} من {session.length} · <Txt size={15} color={t.muted} ltr>{qa.code}</Txt>
+            بطاقة {i + 1} من {session.length} · {qa.lesson}
           </Txt>
           <Card
             variant="app"

@@ -35,7 +35,7 @@ export function useLesson(code: string | undefined): { lesson: Lesson | undefine
 export function LessonUnavailable({ subject, loading }: { subject: Subject; loading: boolean }) {
   return (
     <Screen gap={14}>
-      <BackLink label={subject.name} href={`/academy/subject/${subject.id}`} />
+      <BackLink label={subject.name} href={`/academy/subject/${subject.id}`} toParent />
       {loading ? (
         <View style={{ gap: 12 }}>
           <Skeleton height={40} />

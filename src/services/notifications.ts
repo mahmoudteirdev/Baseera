@@ -11,7 +11,7 @@ import { Platform } from 'react-native';
 
 import Constants from 'expo-constants';
 
-import { HIJRI_EVENTS, HIJRI_MONTHS } from '@/data/structural';
+import { ALL_SUBJECTS, HIJRI_EVENTS, HIJRI_MONTHS, lessonLabel } from '@/data/structural';
 import { useApp } from '@/state/app-store';
 import { useConfig } from '@/state/config-store';
 
@@ -241,7 +241,7 @@ export async function remindQuizRetry(code: string) {
   d.setHours(18, 0, 0, 0);
   await Notifications.scheduleNotificationAsync({
     identifier: `${QUIZ_ID}${code}`,
-    content: { title: 'أعد المحاولة', body: `راجع الدرس ${code} ثم أعد اختباره.` },
+    content: { title: 'أعد المحاولة', body: `راجع ${[lessonLabel(code), ALL_SUBJECTS.find((s) => code.startsWith(s.prefix + '-'))?.name].filter(Boolean).join(' من ')} ثم أعد اختباره.` },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: d, channelId: 'reminders' },
   });
 }

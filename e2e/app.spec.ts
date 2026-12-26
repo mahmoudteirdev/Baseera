@@ -75,13 +75,13 @@ test('passing a quiz at ≥85% unlocks the next lesson (HANDOFF §7)', async ({ 
   await onboarded(page);
   await withLessons(page);
   await page.goto('/academy/subject/aqeedah');
-  await expect(page.getByRole('button', { name: /AQ-02 .* مقفل/ })).toBeDisabled();
-  await page.getByRole('button', { name: /AQ-01 .* ابدأ/ }).click();
+  await expect(page.getByRole('button', { name: /الدرس 2: .* مقفل/ })).toBeDisabled();
+  await page.getByRole('button', { name: /الدرس 1: .* ابدأ/ }).click();
   await page.getByRole('button', { name: /ابدأ الاختبار/ }).click();
   await answerQuiz(page, AQ_ANSWERS);
   await expect(page.getByText('أحسنت، لقد نجحت')).toBeVisible();
   await expect(page.getByText('100%')).toBeVisible();
-  await page.getByRole('button', { name: 'فتح الدرس التالي · AQ-02' }).click();
+  await page.getByRole('button', { name: 'فتح الدرس التالي' }).click();
   await expect(page).toHaveURL(/\/academy\/lesson\/AQ-02$/);
   await expect(page.getByRole('heading', { name: 'درس اختبار 2' })).toBeVisible();
 });
@@ -111,9 +111,9 @@ test('report sheet requires a reason and confirms the report', async ({ page }) 
   await onboarded(page);
   await withLessons(page);
   await page.goto('/academy/lesson/AQ-01');
-  await page.getByRole('button', { name: 'أبلغ عن خطأ · الدرس AQ-01 · الشرح' }).click();
+  await page.getByRole('button', { name: 'أبلغ عن خطأ · الدرس 1 · الشرح' }).click();
   const dialog = page.getByRole('dialog', { name: 'أبلغ عن خطأ' });
-  await expect(dialog.getByText('الموضع: الدرس AQ-01 · الشرح')).toBeVisible();
+  await expect(dialog.getByText('الموضع: الدرس 1 · الشرح')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'إرسال البلاغ' })).toBeDisabled();
   await dialog.getByRole('radio', { name: 'خطأ إملائي أو لغوي' }).click();
   await dialog.getByLabel('ملاحظة البلاغ').fill('اختبار آلي');
@@ -125,7 +125,7 @@ test('evidence chain sheet shows the published source and the reliability levels
   await onboarded(page);
   await withLessons(page);
   await page.goto('/academy/lesson/AQ-01');
-  await page.getByRole('button', { name: 'اعرف الدليل · الدرس AQ-01 · آية' }).click();
+  await page.getByRole('button', { name: 'اعرف الدليل · الدرس 1 · آية' }).click();
   const sheet = page.getByRole('dialog', { name: 'سلسلة الدليل' });
   await expect(sheet.getByText('مستوى الاعتماد العلمي')).toBeVisible();
   await expect(sheet.getByText(/مصدر الاختبار/).first()).toBeVisible();

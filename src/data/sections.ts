@@ -35,7 +35,7 @@ export const APP_SECTIONS: { title: string; items: { label: string; href: Href; 
   {
     title: 'المراجع',
     items: [
-      { label: 'العلوم الشرعية', href: '/sciences' },
+      { label: 'أقسام العلوم', href: '/sciences' },
       { label: 'الموسوعة الفقهية', href: '/sharia' },
       { label: 'معجم المصطلحات الشرعية', href: '/terms' },
       { label: 'قصص الأنبياء والصحابة', href: '/stories' },

@@ -1,4 +1,4 @@
-/** العلوم الشرعية — the app's content by science. */
+/** أقسام العلوم — the app's content by science. */
 import { useRouter } from 'expo-router';
 
 import { Card } from '@/components/core/Card';
@@ -15,7 +15,7 @@ export default function Sciences() {
   return (
     <Screen gap={14}>
       <BackLink label="كل الأقسام" href="/more" />
-      <Title>العلوم الشرعية</Title>
+      <Title>أقسام العلوم</Title>
       <WebGrid cols={3} tabletCols={2} gap={10}>
         {SCIENCES.map((s) => (
           <Card

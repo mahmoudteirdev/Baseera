@@ -4,7 +4,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, Easing } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { ICON } from '@/data/structural';
+import { ICON, whereLabel } from '@/data/structural';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 import type { ChainData } from '@/data/content';
@@ -236,7 +236,7 @@ export function EvidenceActions({ where, data, chain = true, reportLabel = 'أب
       {chain && (
         <Press
           onPress={() => openChain(where, data)}
-          label={`اعرف الدليل · ${where}`}
+          label={`اعرف الدليل · ${whereLabel(where)}`}
           style={{ minHeight: 44, paddingHorizontal: 14, borderWidth: 1.5, borderColor: gc, borderRadius: 99, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon d={ICON.link} size={14} color={t.goldInk} />
           <Txt size={15} weight={700} color={t.goldInk}>
@@ -255,7 +255,7 @@ export function ReportLink({ where, label = 'أبلغ عن خطأ' }: { where: s
   return (
     <Press
       onPress={() => openReport(where)}
-      label={`أبلغ عن خطأ · ${where}`}
+      label={`أبلغ عن خطأ · ${whereLabel(where)}`}
       style={{ minHeight: 44, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
       <Icon d={ICON.flag} size={14} color={t.muted} />
       <Txt size={15} weight={600} color={t.muted}>

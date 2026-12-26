@@ -10,6 +10,8 @@ export interface Stage2Subject {
   short: string;
   mapNodeId: string;
   bookTitle: string;
+  /** The same books in the library. */
+  bookIds: string[];
   author: string;
   era: string;
   lessonsCount: number;
@@ -25,6 +27,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'المعاملات',
     mapNodeId: 'muamalat',
     bookTitle: 'عمدة الفقه (كتاب البيوع والمعاملات)',
+    bookIds: ['umdat-al-fiqh'],
     author: 'الإمام موفق الدين عبد الله بن قدامة المقدسي',
     era: 'ت 620 هـ',
     lessonsCount: 14,
@@ -44,6 +47,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'الأحوال الشخصية',
     mapNodeId: 'ahwal',
     bookTitle: 'عمدة الفقه (كتاب النكاح والفرقة وحقوق الأسرة)',
+    bookIds: ['umdat-al-fiqh'],
     author: 'الإمام موفق الدين عبد الله بن قدامة المقدسي',
     era: 'ت 620 هـ',
     lessonsCount: 12,
@@ -63,6 +67,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'المواريث',
     mapNodeId: 'mawarith',
     bookTitle: 'متن الرحبية (بغية الباحث عن جُمَل الموارث)',
+    bookIds: ['ar-rahbiyyah'],
     author: 'العلامة أبو عبد الله محمد بن علي الرحبي (ابن المتقنة)',
     era: 'ت 577 هـ',
     lessonsCount: 12,
@@ -82,6 +87,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'أصول الفقه',
     mapNodeId: 'usul',
     bookTitle: 'متن الورقات + منظومة القواعد الفقهية',
+    bookIds: ['al-waraqat', 'manzumat-al-qawaid'],
     author: 'إمام الحرمين الجويني (ت 478 هـ) والعلامة عبد الرحمن السعدي (ت 1376 هـ)',
     era: 'ت 478 هـ / 1376 هـ',
     lessonsCount: 14,
@@ -101,6 +107,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'مصطلح الحديث',
     mapNodeId: 'mustalah',
     bookTitle: 'المنظومة البيقونية + نخبة الفكر',
+    bookIds: ['manzumat-al-bayquniyyah', 'nukhbat-al-fikar'],
     author: 'عمر بن محمد البيقوني (ت 1080 هـ) والحافظ ابن حجر العسقلاني (ت 852 هـ)',
     era: 'ت 1080 هـ / 852 هـ',
     lessonsCount: 12,
@@ -120,6 +127,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'العقيدة الموسعة',
     mapNodeId: 'aqeedah',
     bookTitle: 'العقيدة الواسطية + كشف الشبهات',
+    bookIds: ['aqeedah-wasitiyyah', 'kashf-ash-shubuhat'],
     author: 'شيخ الإسلام ابن تيمية (ت 728 هـ) والإمام محمد بن عبد الوهاب (ت 1206 هـ)',
     era: 'ت 728 هـ / 1206 هـ',
     lessonsCount: 12,
@@ -139,6 +147,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'أصول التفسير',
     mapNodeId: 'tafsir',
     bookTitle: 'مقدمة في أصول التفسير',
+    bookIds: ['muqaddimah-tafsir'],
     author: 'شيخ الإسلام أحمد بن عبد الحليم بن تيمية',
     era: 'ت 728 هـ',
     lessonsCount: 10,
@@ -158,6 +167,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'النحو القرآني',
     mapNodeId: 'arabic',
     bookTitle: 'الآجرومية في علم العربية',
+    bookIds: ['al-ajrumiyyah'],
     author: 'العلامة أبو عبد الله محمد بن آجروم الصنهاجي',
     era: 'ت 723 هـ',
     lessonsCount: 14,
@@ -177,6 +187,7 @@ export const STAGE2_SUBJECTS: Stage2Subject[] = [
     short: 'القضاء',
     mapNodeId: 'qada',
     bookTitle: 'رسالة عمر في القضاء + الطرق الحكمية (مختصر)',
+    bookIds: ['risalat-fil-qada'],
     author: 'أمير المؤمنين عمر بن الخطاب (ت 23 هـ) والإمام ابن قيم الجوزية (ت 751 هـ)',
     era: 'ت 23 هـ / 751 هـ',
     lessonsCount: 8,

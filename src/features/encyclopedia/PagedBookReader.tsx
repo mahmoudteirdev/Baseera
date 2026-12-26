@@ -19,7 +19,7 @@ import { ReportLink } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Screen, useTopPad } from '@/components/layout/Screen';
-import { BOOK_CATEGORIES, ICON } from '@/data/structural';
+import { ICON } from '@/data/structural';
 import { BookText, MEASURE, READING_FS } from '@/features/library/readerType';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { deleteDownload, downloadErrorMessage, downloadsSupported } from '@/services/downloads';
@@ -249,12 +249,10 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     justifyContent: 'center' as const,
   };
 
-  const backCategoryIndex = Math.max(0, BOOK_CATEGORIES.indexOf(item.category));
-
   if (indexLoading) {
     return (
       <Screen>
-        <BackLink label="المكتبة" href={`/library/folder/books-${backCategoryIndex}`} />
+        <BackLink label="المكتبة" href="/library" />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           <ActivityIndicator size="large" color={pc} />
           <Txt size={15} color={t.muted}>
@@ -297,7 +295,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
         <View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: bg }}>
           {/* Top action row */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-            <BackLink label="المكتبة" href={`/library/folder/books-${backCategoryIndex}`} />
+            <BackLink label="المكتبة" href="/library" />
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               {/* Search toggle */}
               <Press

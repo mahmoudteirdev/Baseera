@@ -1,4 +1,4 @@
-import { usePathname, useRouter, type Href } from 'expo-router';
+import { usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { ICON } from '@/data/structural';
 import { isOfflineCapableRoute, useOnline } from '@/services/network';
+import { useBack } from '@/services/navTrail';
 import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 
@@ -217,25 +218,23 @@ export function Screen({ children, header, footer, gap = 16, padH = 20, padBotto
   );
 }
 
-/** Go back to the labelled parent: pops if it is in history, otherwise replaces (direct web loads). */
-export function useBackTo(href: Href) {
-  const router = useRouter();
-  return () => router.dismissTo(href);
-}
-
-/** «‹ label» back link (chevron points right in RTL). */
-export function BackLink({ label, href, color, onPress }: { label: string; href?: Href; color?: string; onPress?: () => void }) {
+/**
+ * «‹ label» back link (chevron points right in RTL). It returns to the page the user came from and
+ * names `label` only when that is where it leads; `toParent` always returns to `href`.
+ */
+export function BackLink({ label, href, color, onPress, toParent }: { label: string; href?: Href; color?: string; onPress?: () => void; toParent?: boolean }) {
   const { t } = useTheme();
-  const back = useBackTo(href ?? '/');
+  const { back, isParent } = useBack(href ?? '/', toParent);
+  const named = !!onPress || isParent;
   const c = color ?? t.primary;
   return (
     <Press
       onPress={onPress ?? back}
-      label={`رجوع إلى ${label}`}
+      label={named ? `رجوع إلى ${label}` : 'رجوع'}
       style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Icon d={ICON.back} size={18} color={c} sw={2.2} directional />
       <Txt size={15} weight={600} color={c}>
-        {label}
+        {named ? label : 'رجوع'}
       </Txt>
     </Press>
   );
@@ -244,7 +243,7 @@ export function BackLink({ label, href, color, onPress }: { label: string; href?
 /** Round 44px back button with a title (settings, qibla map, kaaba). */
 export function RoundBackHeader({ title, href, onBack, size = 32, right }: { title: string; href: Href; onBack?: () => void; size?: number; right?: ReactNode }) {
   const { t } = useTheme();
-  const back = useBackTo(href);
+  const { back } = useBack(href);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>

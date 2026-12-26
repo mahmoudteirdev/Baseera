@@ -8,7 +8,7 @@ import { ReportLink, Segmented, Skeleton } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
-import { BackLink, Screen, Title, useBackTo, useTopPad } from '@/components/layout/Screen';
+import { BackLink, Screen, Title, useTopPad } from '@/components/layout/Screen';
 import { BOOK_CATEGORIES, ICON } from '@/data/structural';
 import { BottomSheet } from '@/components/overlays/BottomSheet';
 import { BookCover } from '@/features/library/BookCover';
@@ -18,6 +18,7 @@ import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { folderId, useLibraryItem, type LibraryItem } from '@/services/content';
 import { deleteDownload, downloadErrorMessage, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
+import { useBack } from '@/services/navTrail';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useLayout } from '@/theme/layout';
@@ -175,7 +176,7 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
     };
   }, [item, set, resumePage]);
 
-  const back = useBackTo(`/library/folder/${folderId('books', Math.max(0, BOOK_CATEGORIES.indexOf(item.category)))}`);
+  const { back, isParent } = useBack(`/library/folder/${folderId('books', Math.max(0, BOOK_CATEGORIES.indexOf(item.category)))}`);
   const dlId = `b:${item.id}`;
   const dl = downloads.some((d) => d.id === dlId);
   const nHl = Object.values(hl).filter(Boolean).length;
@@ -353,7 +354,7 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
         <View style={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: bg }} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
           {/* Top toolbar */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Press onPress={back} label={`رجوع إلى ${item.category}`} style={small}>
+            <Press onPress={back} label={isParent ? `رجوع إلى ${item.category}` : 'رجوع'} style={small}>
               <Icon d={ICON.back} size={20} color={t.ink} directional />
             </Press>
             <Txt size={16} weight={600} accessibilityRole="header" numberOfLines={1} style={{ flex: 1, marginHorizontal: 4 }}>

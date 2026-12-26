@@ -39,7 +39,7 @@ export default function Plan() {
       <View style={{ gap: 10 }}>
         {plan.map((x, i) => {
           const on = !!today[`${planMin}:${i}`];
-          const sub = ac.cur ? x.sub.replace('{code}', ac.cur.code).replace('{title}', ac.cur.title) : x.sub.replace('{code}', 'حين يُنشر الدرس').replace('{title}', 'الدرس التالي حين يُنشر');
+          const sub = ac.cur ? x.sub.replace('{title}', ac.cur.title) : x.sub.replace('{title}', 'الدرس التالي حين يُنشر');
           return (
             <Card
               key={i}

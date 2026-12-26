@@ -2,7 +2,6 @@
  * المسبحة الإلكترونية — Digital Tasbeeh with Multi-level Haptic feedback, customizable Dhikr presets,
  * circular beaded progress dial, target cycle tracking, and persistent daily/cumulative counts.
  */
-import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, TextInput, Vibration, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
@@ -13,9 +12,10 @@ import { Icon } from '@/components/core/Icon';
 import { AnimatedCircle } from '@/components/core/motion';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
-import { Screen, WebGrid, useBackTo, useTopPad } from '@/components/layout/Screen';
+import { Screen, WebGrid, useTopPad } from '@/components/layout/Screen';
 import { ICON } from '@/data/structural';
 import { TASBEEH_PRESETS, type DhikrPreset } from '@/features/tasbeeh/tasbeehData';
+import { useBack } from '@/services/navTrail';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
@@ -38,7 +38,6 @@ const CENTER = DIAL_SIZE / 2;
 const CIRCUMFERENCE = 2 * Math.PI * TRACK_RADIUS;
 
 export default function TasbeehScreen() {
-  const router = useRouter();
   const { t, pc, r, reduceMotion } = useTheme();
   const topPad = useTopPad(6);
   const flash = useUi((s) => s.flash);
@@ -60,14 +59,7 @@ export default function TasbeehScreen() {
   const todayCount = (tasbeehState?.daily ?? {})[dayKey()] ?? 0;
   const totalCount = tasbeehState?.total ?? 0;
 
-  const backToMore = useBackTo('/more');
-  const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      backToMore();
-    }
-  };
+  const { back: handleBack } = useBack('/more');
 
   const handleTap = () => {
     const next = sessionCount + 1;

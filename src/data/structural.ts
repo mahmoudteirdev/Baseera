@@ -165,7 +165,13 @@ export const NAMES_OF_ALLAH_COUNT = 104;
 
 export const ALL_LESSON_CODES: string[] = [...LESSON_CODES, ...STAGE2_LESSON_CODES, ...STAGE3_LESSON_CODES];
 
-export const lessonCountLabel = (n: number) => `${n}${n === 11 ? ' درسًا' : ' دروس'}`;
+/** «الدرس 3» for FQ-03: the code itself is an internal key and is never shown. */
+export const lessonLabel = (code: string) => `الدرس ${Number(code.split('-').pop())}`;
+
+/** A report or evidence location as shown to the reader; the stored one keeps the lesson code. */
+export const whereLabel = (where: string) => where.replace(/الدرس ([A-Z\d]+-\d+)/, (_, code: string) => lessonLabel(code));
+
+export const lessonCountLabel = (n: number) => `${n}${n > 10 ? ' درسًا' : ' دروس'}`;
 
 /** Evidence reliability levels (LV / LVN). */
 export const LEVELS = ['مجمع عليه', 'قول الجمهور', 'خلاف معتبر', 'اجتهاد لم يُعتمد بعد'] as const;
@@ -365,10 +371,10 @@ export const TAJWEED_LIST = ['أحكام الميم الساكنة', 'المدو
 /** Tajweed topics in teaching order; each topic's text is published from the console (kind tajweed, slot = index). */
 export const TAJWEED_TOPICS = [TAJWEED_FIRST, ...TAJWEED_LIST];
 
-/** Daily plan templates (PL). `{code}` / `{title}` are filled from the current lesson. */
+/** Daily plan templates (PL). `{title}` is filled from the current lesson. */
 export const PLAN_TEMPLATES: Record<5 | 15 | 30, { title: string; sub: string; min: number }[]> = {
   5: [
-    { title: 'درس اليوم', sub: 'مختصر · {code}', min: 3 },
+    { title: 'درس اليوم', sub: 'مختصر · {title}', min: 3 },
     { title: 'مراجعة', sub: 'بطاقتان', min: 2 },
     { title: 'ورد القرآن', sub: 'آية واحدة', min: 2 },
   ],

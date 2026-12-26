@@ -8,12 +8,12 @@ import { Card } from '@/components/core/Card';
 import { EvidenceBlock } from '@/components/core/EvidenceBlock';
 import { LockIcon } from '@/components/core/Icon';
 import { NotebookSaveButton } from '@/components/core/NotebookSaveButton';
-import { EvidenceActions, Pill, ReportLink } from '@/components/core/parts';
+import { EvidenceActions, ReportLink } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Screen, Title } from '@/components/layout/Screen';
-import { ALL_LESSON_CODES } from '@/data/structural';
+import { ALL_LESSON_CODES, lessonLabel } from '@/data/structural';
 import { LessonUnavailable, useLesson } from '@/features/academy/useLesson';
 import { isCurrent, playQueue, toggle, useAudio } from '@/services/audio';
 import { lessonStates, useApp } from '@/state/app-store';
@@ -65,7 +65,7 @@ export default function LessonScreen() {
 
   if (!lesson) return <LessonUnavailable subject={subject} loading={loading} />;
   const state = lessonStates(siblings, passed).find((x) => x.lesson.code === lesson.code)?.state ?? 'locked';
-  const back = <BackLink label={subject.name} href={`/academy/subject/${subject.id}`} />;
+  const back = <BackLink label={subject.name} href={`/academy/subject/${subject.id}`} toParent />;
 
   if (state === 'locked') {
     return (
@@ -100,8 +100,10 @@ export default function LessonScreen() {
       }>
       {back}
       <View>
-        <Pill label={lesson.code} bg={t.goldSoft} fg={t.goldInk} ltr />
-        <View style={{ marginTop: 8 }}>
+        <Txt size={15} weight={600} color={t.goldInk}>
+          {lessonLabel(lesson.code)}
+        </Txt>
+        <View style={{ marginTop: 4 }}>
           <Title size={33}>{lesson.title}</Title>
         </View>
       </View>

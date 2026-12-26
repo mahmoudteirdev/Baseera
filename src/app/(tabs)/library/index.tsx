@@ -7,7 +7,7 @@ import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { Chip } from '@/components/core/Chip';
 import { Icon } from '@/components/core/Icon';
-import { EmptyState, Skeleton } from '@/components/core/parts';
+import { EmptyState, RowGroup, Skeleton } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
@@ -178,6 +178,7 @@ export default function Library() {
               <Icon d={ICON.forward} size={18} color={t.muted} sw={2.2} directional />
             </Card>
           )}
+          {!qq && <RowGroup rows={[{ label: 'تصفّح حسب العلم', onPress: () => router.navigate('/sciences') }]} />}
           {!qq && bookCats.length > 1 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
               <Chip label="كل الكتب" outline active={!cat} onPress={() => setCat(null)} height={36} fontSize={14} />

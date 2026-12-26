@@ -35,7 +35,7 @@ function ResultBody({ lesson, siblings, subject }: { lesson: Lesson; siblings: L
   const next = siblings[siblings.findIndex((l) => l.code === lesson.code) + 1];
 
   const bg = score.pass ? pc : '#8A3A2E';
-  const primaryLabel = score.pass ? (next ? `فتح الدرس التالي · ${next.code}` : 'العودة إلى المادة') : 'أعد الاختبار';
+  const primaryLabel = score.pass ? (next ? 'فتح الدرس التالي' : 'العودة إلى المادة') : 'أعد الاختبار';
   const primary = () => {
     if (!score.pass) router.replace({ pathname: '/lesson/[code]/quiz', params: { code: lesson.code } });
     else if (next) router.dismissTo(`/academy/lesson/${next.code}`);

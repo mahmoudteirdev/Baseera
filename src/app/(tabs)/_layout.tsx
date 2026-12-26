@@ -227,7 +227,8 @@ export default function TabLayout() {
     </TabList>
   );
   return (
-    <Tabs style={{ flex: 1, flexDirection: wide && !isWebWide ? 'row' : 'column', backgroundColor: t.bg }}>
+    // On the web, the browser's back button returns to the previous tab instead of leaving the app.
+    <Tabs options={Platform.OS === 'web' ? { backBehavior: 'fullHistory' } : undefined} style={{ flex: 1, flexDirection: wide && !isWebWide ? 'row' : 'column', backgroundColor: t.bg }}>
       {(wide || isWebWide) && list}
       <View style={{ flex: 1, width: '100%' }}>
         <TabSlot style={{ flex: 1 }} />

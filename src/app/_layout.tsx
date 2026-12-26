@@ -12,6 +12,7 @@ import { EvidenceChainSheet, ReportSheet, Toast } from '@/components/overlays/Gl
 import { UpdateModal } from '@/features/updater/UpdateModal';
 import { useAppUpdater } from '@/features/updater/useAppUpdater';
 import { useBackgroundServices } from '@/services/bootstrap';
+import { useRecordTrail } from '@/services/navTrail';
 import { useApp } from '@/state/app-store';
 import { useConfig } from '@/state/config-store';
 import { useContent } from '@/state/content-store';
@@ -37,6 +38,7 @@ function Shell() {
   const { t, dark } = useTheme();
   const pathname = usePathname();
   useBackgroundServices();
+  useRecordTrail();
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;

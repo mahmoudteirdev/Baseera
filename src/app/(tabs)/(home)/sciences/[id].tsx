@@ -27,7 +27,7 @@ export default function ScienceScreen() {
   if (!science) {
     return (
       <Screen gap={16}>
-        <BackLink label="العلوم الشرعية" href="/sciences" />
+        <BackLink label="أقسام العلوم" href="/sciences" />
         <Title>القسم غير موجود</Title>
       </Screen>
     );
@@ -36,7 +36,7 @@ export default function ScienceScreen() {
   const books = items.filter((x) => x.kind === 'book' && x.category === science.books);
   return (
     <Screen gap={16}>
-      <BackLink label="العلوم الشرعية" href="/sciences" />
+      <BackLink label="أقسام العلوم" href="/sciences" />
       <Title>{science.name}</Title>
       {!!science.links.length && <RowGroup rows={science.links.map((l) => ({ label: l.label, onPress: () => router.navigate(l.href) }))} />}
       {books.length ? (

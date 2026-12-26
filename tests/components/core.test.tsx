@@ -90,13 +90,13 @@ describe('LessonRow', () => {
     ['done', 'مكتمل'],
     ['current', 'ابدأ'],
     ['locked', 'مقفل'],
-  ] as const)('%s shows «%s» as text, not colour only', async (state, tag) => {
-    await wrap(<LessonRow code="AQ-01" title="لماذا نتعلم العقيدة؟" state={state} />);
-    expect(screen.getByText(tag)).toBeTruthy();
+  ] as const)('%s is spoken as «%s»', async (state, tag) => {
+    await wrap(<LessonRow n={1} title="لماذا نتعلم العقيدة؟" state={state} />);
+    expect(screen.getByLabelText(`الدرس 1: لماذا نتعلم العقيدة؟ · ${tag}`)).toBeTruthy();
   });
   it('locked rows are not pressable', async () => {
     const fn = jest.fn();
-    await wrap(<LessonRow code="AQ-02" title="درس" state="locked" onPress={fn} />);
+    await wrap(<LessonRow n={2} title="درس" state="locked" onPress={fn} />);
     await fireEvent.press(screen.getByRole('button'));
     expect(fn).not.toHaveBeenCalled();
   });

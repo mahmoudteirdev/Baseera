@@ -17,7 +17,7 @@ import { isVerifiedQuote, type Quote } from '@/data/content';
 import { DEFAULT_PATHS } from '@/data/defaultPaths';
 import { surah } from '@/data/quran/catalog';
 import { useContent } from '@/state/content-store';
-import { ICON, PATHS, PLAN_TEMPLATES, SUBJECTS } from '@/data/structural';
+import { ICON, lessonLabel, PATHS, PLAN_TEMPLATES, SUBJECTS } from '@/data/structural';
 import { mapMastery, useAcademy } from '@/features/academy/useAcademy';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { dueSrsCards, useApp, useHydrated } from '@/state/app-store';
@@ -248,13 +248,8 @@ export default function Home() {
         {/* Continue lesson */}
         <Hero style={{ justifyContent: 'space-between' }}>
           <Txt size={15} weight={600} color={gc}>
-            {ac.cur ? (
-              <Txt size={15} weight={600} color={gc} ltr>
-                {ac.cur.code}
-              </Txt>
-            ) : null}
-            {ac.cur ? ' · ' : ''}
             {ac.subject.name}
+            {ac.cur ? ` · ${lessonLabel(ac.cur.code)}` : ''}
           </Txt>
           <Txt size={20} weight={600} color="#FFFFFF">
             {ac.cur?.title ?? 'الدروس قيد الإعداد والمراجعة العلمية'}

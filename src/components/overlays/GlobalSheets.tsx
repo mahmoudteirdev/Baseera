@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/core/Button';
 import { ChoiceChips } from '@/components/core/parts';
 import { Txt } from '@/components/core/Txt';
-import { LEVEL_NONE, LEVEL_NOTES, LEVELS, REPORT_REASONS } from '@/data/structural';
+import { LEVEL_NONE, LEVEL_NOTES, LEVELS, REPORT_REASONS, whereLabel } from '@/data/structural';
 import { submitReport } from '@/services/reports';
 import { useUi } from '@/state/ui-store';
 import { TAB_BAR_HEIGHT, useLayout } from '@/theme/layout';
@@ -26,7 +26,7 @@ export function EvidenceChainSheet() {
   const d = chain?.d ?? {};
   const lvl = (d.level ?? 0) - 1;
   const steps: { title: string; value: string | null | undefined; display?: boolean }[] = [
-    { title: 'المسألة', value: chain?.where },
+    { title: 'المسألة', value: whereLabel(chain?.where ?? '') },
     { title: 'المصدر', value: d.source && d.ref ? `${d.source} · ${d.ref}` : d.source || null },
     // Verified text is shown only together with its source (HANDOFF §1).
     { title: 'النص المراجَع', value: d.text && d.source ? d.text : null, display: true },
@@ -40,7 +40,7 @@ export function EvidenceChainSheet() {
       </Txt>
       <View style={{ backgroundColor: t.goldSoft, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
         <Txt size={14} color={t.goldInk} lh={1.7}>
-          {chain?.where}
+          {whereLabel(chain?.where ?? '')}
         </Txt>
       </View>
       <View>
@@ -161,7 +161,7 @@ function ReportForm({ where }: { where: string }) {
       </Txt>
       <View style={{ backgroundColor: t.goldSoft, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
         <Txt size={14} color={t.goldInk} lh={1.7}>
-          الموضع: {where}
+          الموضع: {whereLabel(where)}
         </Txt>
       </View>
       <ChoiceChips

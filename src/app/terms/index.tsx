@@ -2,7 +2,6 @@
  * معجم المصطلحات والتعريفات الشرعية (لغةً واصطلاحاً)
  * Dedicated Islamic Glossary & Definitions Screen
  */
-import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +38,6 @@ function Definition({ title, text, source }: { title: string; text: string; sour
 }
 
 export default function IslamicTermsScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const top = useTopPad();
   const { t, r, font, lhBody } = useTheme();
@@ -107,7 +105,6 @@ ${
         <RoundBackHeader
           title="معجم المصطلحات الشرعية"
           href="/"
-          onBack={() => router.back()}
           size={24}
           right={
             <Press
