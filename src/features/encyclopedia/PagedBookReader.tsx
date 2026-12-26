@@ -78,6 +78,11 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const [volTry, setVolTry] = useState(0);
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
 
+  // One-volume books are named as a book, never as «المجلد 1».
+  const oneVol = index?.totalVolumes === 1;
+  const volName = oneVol ? 'الكتاب' : `المجلد ${activeVol}`;
+  const place = oneVol ? item.title : `${item.title} · مجلد ${activeVol}`;
+
   // Modals for Table of Contents
   const [volModalOpen, setVolModalOpen] = useState(false);
   const [chapterModalOpen, setChapterModalOpen] = useState(false);
@@ -186,8 +191,8 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   // The library's «continue reading» card shows the printed page, so it waits for the volume.
   useEffect(() => {
     if (curPage === undefined) return;
-    set({ lastBook: { id: item.id, title: `${item.title} (م ${activeVol})`, page: curPage } });
-  }, [activeVol, curPage, item.id, item.title, set]);
+    set({ lastBook: { id: item.id, title: oneVol ? item.title : `${item.title} (م ${activeVol})`, page: curPage } });
+  }, [activeVol, curPage, item.id, item.title, oneVol, set]);
 
   // Clean noise tokens, reflow broken ~70-char lines, and classify headings from body prose
   const dq = useDeferredValue(q);
@@ -208,14 +213,14 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const selectedCount = Object.values(hl).filter(Boolean).length;
   const sendHighlightsToNotes = () => {
     if (!currentChapter || !volPayload) return;
-    const sourceInfo = `${item.title} · ${item.author || ''} · المجلد ${activeVol} (${currentChapter.title} · ص ${currentChapter.page})`;
+    const sourceInfo = `${item.title} · ${item.author || ''}${oneVol ? '' : ` · المجلد ${activeVol}`} (${currentChapter.title} · ص ${currentChapter.page})`;
     parasWithHit
       .filter((p) => hl[p.index])
       .forEach((p) => {
         addNote(`«${p.text.trim()}»\n\n— المصدر: ${sourceInfo}`, { category: 'كتب' });
       });
     setHl({});
-    flash('أُضيفت الفائدة إلى دفتر الفوائد مع توثيق المجلد والصفحة');
+    flash('أُضيفت الفائدة إلى دفتر الفوائد مع توثيق ' + (oneVol ? 'الباب والصفحة' : 'المجلد والصفحة'));
   };
 
   const handleNextChapter = () => {
@@ -263,7 +268,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     );
   }
 
-  const volTitle = index?.volumes[activeVol - 1]?.title ?? `المجلد ${activeVol}`;
+  const volTitle = oneVol ? [item.source, index.edition].filter(Boolean).join(' · ') : (index?.volumes[activeVol - 1]?.title ?? `المجلد ${activeVol}`);
   const totalChaptersInVol = chapters.length || 1;
   const volDlId = volumeDownloadId(bookKey, activeVol);
   const volDownloaded = downloads.some((d) => d.id === volDlId);
@@ -271,14 +276,14 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const handleToggleVolDownload = async () => {
     if (volDownloaded) {
       deleteDownload(volDlId);
-      flash(`أُزيل المجلد ${activeVol} من التنزيلات`);
+      flash(`أُزيل ${volName} من التنزيلات`);
       return;
     }
     setDlBusy(true);
     const shortName = item.title.split('(')[0].trim();
     const res = await downloadVolumeOffline(activeVol, bookKey, shortName, baseUrl, index?.volumes[activeVol - 1]?.sizeKb);
     setDlBusy(false);
-    flash(res.ok ? `تم تنزيل المجلد ${activeVol} للقراءة بلا اتصال` : downloadErrorMessage(res.error));
+    flash(res.ok ? `تم تنزيل ${volName} للقراءة بلا اتصال` : downloadErrorMessage(res.error));
   };
 
   return (
@@ -310,7 +315,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 <Press
                   onPress={handleToggleVolDownload}
                   disabled={dlBusy}
-                  label={volDownloaded ? 'إزالة تنزيل المجلد' : 'تنزيل المجلد'}
+                  label={`${volDownloaded ? 'إزالة تنزيل' : 'تنزيل'} ${oneVol ? 'الكتاب' : 'المجلد'}`}
                   style={{ ...smallBtn, width: undefined, paddingHorizontal: 10 }}>
                   <Txt size={13} weight={600} color={t.primary}>
                     {dlBusy ? '...' : volDownloaded ? 'منزّل ✓' : 'تنزيل'}
@@ -319,15 +324,17 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               )}
 
               {/* Volume Switcher button */}
-              <Press
-                onPress={() => setVolModalOpen(true)}
-                disabled={!index}
-                label="اختيار المجلد"
-                style={{ ...smallBtn, width: undefined, paddingHorizontal: 12, backgroundColor: t.soft }}>
-                <Txt size={13} weight={700} color={t.primary}>
-                  {index ? `مجلد ${activeVol} من ${index.totalVolumes} ▾` : `مجلد ${activeVol}`}
-                </Txt>
-              </Press>
+              {!oneVol && (
+                <Press
+                  onPress={() => setVolModalOpen(true)}
+                  disabled={!index}
+                  label="اختيار المجلد"
+                  style={{ ...smallBtn, width: undefined, paddingHorizontal: 12, backgroundColor: t.soft }}>
+                  <Txt size={13} weight={700} color={t.primary}>
+                    {index ? `مجلد ${activeVol} من ${index.totalVolumes} ▾` : `مجلد ${activeVol}`}
+                  </Txt>
+                </Press>
+              )}
 
               {/* Font controls */}
               <Press
@@ -358,7 +365,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 </Txt>
               </Press>
 
-              <Press onPress={() => openReport(`${item.title} · مجلد ${activeVol}`)} label="إبلاغ" style={smallBtn}>
+              <Press onPress={() => openReport(place)} label="إبلاغ" style={smallBtn}>
                 <Icon d={ICON.flag} size={18} color={t.muted} sw={2.2} />
               </Press>
             </View>
@@ -369,7 +376,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
             <Txt font="display" size={24} weight={700} accessibilityRole="header" numberOfLines={1}>
               {item.title}
             </Txt>
-            <Txt size={13} color={t.muted} numberOfLines={1}>
+            <Txt size={13} color={t.muted} numberOfLines={oneVol ? 2 : 1}>
               {volTitle}
             </Txt>
           </View>
@@ -378,7 +385,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           <Press
             onPress={() => setChapterModalOpen(true)}
             disabled={curPage === undefined}
-            label="فهرس أبواب المجلد"
+            label={oneVol ? 'فهرس أبواب الكتاب' : 'فهرس أبواب المجلد'}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -493,7 +500,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
       {(!index || volFailed) && !volLoading && (
         <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, marginTop: 14, gap: 8 }}>
           <Txt size={15} color={t.errInk} lh={1.8}>
-            {volFailed ? `تعذّر تحميل المجلد ${activeVol}.` : 'تعذّر تحميل قائمة المجلدات.'} تحقّق من الاتصال ثم أعد المحاولة.
+            {volFailed ? `تعذّر تحميل ${volName}.` : 'تعذّر تحميل قائمة المجلدات.'} تحقّق من الاتصال ثم أعد المحاولة.
           </Txt>
           <Button
             variant="secondary"
@@ -517,7 +524,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
         <View style={{ paddingVertical: 60, alignItems: 'center', gap: 14 }}>
           <ActivityIndicator size="large" color={pc} />
           <Txt size={15} color={t.muted}>
-            جارٍ استدعاء نصوص المجلد {activeVol}...
+            جارٍ استدعاء نصوص {volName}...
           </Txt>
         </View>
       ) : (
@@ -527,7 +534,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           {/* Chapter Heading Banner */}
           <View style={{ paddingTop: 20, gap: 4 }}>
             <Txt size={13} color={t.muted}>
-              المجلد {activeVol} · صفحة {currentChapter?.page ?? 1}
+              {oneVol ? '' : `المجلد ${activeVol} · `}صفحة {currentChapter?.page ?? 1}
             </Txt>
             <Txt font="display" size={READING_FS[bookFs] + 5} weight={700} lh={1.5}>
               {currentChapter?.title}
@@ -597,7 +604,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           })}
 
           <View style={{ alignItems: 'center', paddingTop: 20 }}>
-            <ReportLink where={`${item.title} · مجلد ${activeVol} · باب ${currentChapter?.title}`} label="أبلغ عن ملاحظة أو خطأ في هذا الباب" />
+            <ReportLink where={`${place} · باب ${currentChapter?.title}`} label="أبلغ عن ملاحظة أو خطأ في هذا الباب" />
           </View>
         </View>
       )}
@@ -669,7 +676,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ gap: 2 }}>
                   <Txt size={17} weight={700}>
-                    أبواب وفصول المجلد {activeVol}
+                    أبواب وفصول {volName}
                   </Txt>
                   <Txt size={13} color={t.muted}>
                     إجمالي الأبواب الموضوعية: {totalChaptersInVol} باباً
@@ -689,7 +696,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 <TextInput
                   value={chapterQuery}
                   onChangeText={setChapterQuery}
-                  placeholder="ابحث في أبواب المجلد..."
+                  placeholder={oneVol ? 'ابحث في أبواب الكتاب...' : 'ابحث في أبواب المجلد...'}
                   placeholderTextColor={t.muted}
                   style={{ flex: 1, minWidth: 0, fontFamily: font('ui'), fontSize: 13, color: t.ink, textAlign: 'right' }}
                 />
@@ -718,6 +725,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      gap: 10,
                       padding: 12,
                       borderRadius: 12,
                       borderWidth: 1,

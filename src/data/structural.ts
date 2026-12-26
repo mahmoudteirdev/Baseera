@@ -347,13 +347,15 @@ export const LIBRARY_ART: Record<string, { icon: string; hue: number }> = {
   'أصول الفقه': { icon: ICON.layers, hue: 190 },
   'الرقائق والآداب': { icon: ICON.heart, hue: 350 },
   'التجويد وعلوم القرآن': { icon: ICON.tafsir, hue: 145 },
+  الفرق: { icon: ICON.scales, hue: 240 },
+  'أحاديث منتشرة لا تصح': { icon: ICON.shield, hue: 25 },
   'شروح العلماء': { icon: ICON.mic, hue: 165 },
   'المحاضرات والدروس': { icon: ICON.house2, hue: 245 },
   'التلاوات القرآنية': { icon: ICON.tafsir, hue: 140 },
   'الأناشيد المنتقاة': { icon: ICON.music, hue: 300 },
   'الخطب والدروس العلمية': { icon: ICON.speaker, hue: 50 },
 };
-export const BOOK_CATEGORIES = ['العقيدة', 'الفقه', 'التفسير', 'الحديث', 'السيرة', 'الرقائق والآداب', 'التجويد وعلوم القرآن', 'أصول الفقه', 'اللغة العربية', 'التاريخ الإسلامي'];
+export const BOOK_CATEGORIES = ['العقيدة', 'الفقه', 'التفسير', 'الحديث', 'السيرة', 'الرقائق والآداب', 'التجويد وعلوم القرآن', 'أصول الفقه', 'اللغة العربية', 'التاريخ الإسلامي', 'الفرق', 'أحاديث منتشرة لا تصح'];
 export const AUDIO_CATEGORIES = ['شروح العلماء', 'المحاضرات والدروس', 'التلاوات القرآنية', 'الأناشيد المنتقاة', 'الخطب والدروس العلمية'];
 export const DOWNLOAD_QUOTA_LABELS = ['500 ميجا', '1 جيجا', '2 جيجا', '5 جيجا', 'بلا حد'] as const;
 export type DownloadQuotaLabel = (typeof DOWNLOAD_QUOTA_LABELS)[number];

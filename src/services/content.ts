@@ -1,28 +1,32 @@
 /**
  * Library content (books and recordings). HANDOFF: «لا تُعرض كتب أو تسجيلات إلا بعد توثيق مصدرها»
- * — only items published by the review team through the console appear (`published_content`,
- * kinds book/audio, read via the content store). No demo items are ever added.
+ * — items published by the review team through the console (`published_content`, kinds book/audio,
+ * read via the content store), plus HOSTED_BOOKS, which ship with the website. No demo items are ever added.
  * Books are fetched over the internet from Supabase to keep app install size minimal.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { DEFAULT_LIBRARY } from '@/data/libraryData';
+import { DEFAULT_LIBRARY, HOSTED_BOOKS } from '@/data/libraryData';
 import { AUDIO_CATEGORIES, BOOK_CATEGORIES } from '@/data/structural';
 import { backendConfigured, supabase } from '@/services/supabase';
 import { useContent, type LibraryItem } from '@/state/content-store';
 
 export type { LibraryItem } from '@/state/content-store';
 
+function withHosted(published: LibraryItem[]): LibraryItem[] {
+  const list = published.length ? published : DEFAULT_LIBRARY;
+  return [...list, ...HOSTED_BOOKS.filter((b) => !list.some((x) => x.id === b.id))];
+}
+
 export function cachedItem(id: string): LibraryItem | undefined {
   const state = useContent.getState();
   if (state.books[id]) return state.books[id];
-  const list = state.library.length ? state.library : DEFAULT_LIBRARY;
-  return list.find((x) => x.id === id);
+  return withHosted(state.library).find((x) => x.id === id);
 }
 
 export function useLibrary() {
   const published = useContent((s) => s.library);
-  const items = published.length ? published : DEFAULT_LIBRARY;
+  const items = useMemo(() => withHosted(published), [published]);
   const status = useContent((s) => s.status);
   const refresh = useContent((s) => s.refresh);
 

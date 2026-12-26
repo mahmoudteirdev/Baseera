@@ -125,6 +125,8 @@ const PALETTES: Record<string, Palette> = {
   },
 };
 
+PALETTES['أحاديث منتشرة لا تصح'] = PALETTES['الحديث'];
+
 const DEFAULT_PALETTE: Palette = PALETTES['العقيدة'];
 
 const SIZES = {

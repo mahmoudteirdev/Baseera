@@ -1,0 +1,22 @@
+{
+ "id": "maqalat-al-islamiyyin",
+ "title": "مقالات الإسلاميين واختلاف المصلين",
+ "shortTitle": "مقالات الإسلاميين",
+ "author": "أبو الحسن الأشعري (ت 324هـ)",
+ "category": "الفرق",
+ "source": "دار فرانز شتاينر، فيسبادن — تصحيح هلموت ريتر",
+ "edition": "الطبعة الثالثة، 1400هـ - 1980م",
+ "totalVolumes": 1,
+ "totalChapters": 100,
+ "totalPages": 611,
+ "volumes": [
+  {
+   "volume": 1,
+   "title": "مقالات الإسلاميين واختلاف المصلين",
+   "pageCount": 611,
+   "chaptersCount": 100,
+   "sizeKb": 908,
+   "firstChapter": "مقدمة المؤلف"
+  }
+ ]
+}

@@ -75,7 +75,9 @@ export const SCIENCES: Science[] = [
     links: [{ label: 'قصص الأنبياء والصحابة', href: '/stories' }],
   },
   { id: 'arabic', name: 'اللغة العربية', books: 'اللغة العربية', links: [] },
+  { id: 'firaq', name: 'الفرق', books: 'الفرق', links: [] },
+  { id: 'weak-hadith', name: 'أحاديث منتشرة لا تصح', books: 'أحاديث منتشرة لا تصح', links: [] },
 ];
 
 /** Sections with nothing to open yet; named once at the end of the list. */
-export const PENDING_SCIENCES = ['الأديان', 'الفرق', 'أحاديث منتشرة لا تصح'];
+export const PENDING_SCIENCES = ['الأديان'];
