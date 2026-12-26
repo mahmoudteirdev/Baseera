@@ -21,6 +21,7 @@ import { folderId, useHasAudio, useLibrary } from '@/services/content';
 import { activeDownloadQuotaMb, deleteDownload, downloadHref, downloadsSupported } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
 import { useTheme } from '@/theme/theme';
+import { normalizeSearch } from '@/utils/normalizeSearch';
 import { useMounted } from '@/utils/useMounted';
 
 type Tab = 'books' | 'audio' | 'dl';
@@ -51,13 +52,15 @@ export default function Library() {
   const synced = useApp((s) => s.setting('sync')) && !!session;
   const lastBook = useApp((s) => s.lastBook);
   const qq = q.trim();
+  const nq = normalizeSearch(q);
+  const matches = (s: string) => normalizeSearch(s).includes(nq);
 
   const allBooks = items.filter((x) => x.kind === 'book');
   const bookCats = BOOK_CATEGORIES.filter((c) => allBooks.some((b) => b.category === c));
-  const books = allBooks.filter((b) => (qq ? [b.title, b.author ?? '', b.category].some((s) => s.includes(qq)) : !cat || b.category === cat));
+  const books = allBooks.filter((b) => (qq ? [b.title, b.author ?? '', b.category].some(matches) : !cat || b.category === cat));
   const lastItem = lastBook ? allBooks.find((b) => b.id === lastBook.id) : undefined;
-  const shown = AUDIO_CATEGORIES.map((name, i) => ({ name, i, n: items.filter((x) => x.kind === 'audio' && x.category === name).length })).filter((c) => c.n && (!qq || c.name.includes(qq)));
-  const hits = qq ? items.filter((x) => x.kind === 'audio' && x.title.includes(qq)) : [];
+  const shown = AUDIO_CATEGORIES.map((name, i) => ({ name, i, n: items.filter((x) => x.kind === 'audio' && x.category === name).length })).filter((c) => c.n && (!qq || matches(c.name)));
+  const hits = qq ? items.filter((x) => x.kind === 'audio' && matches(x.title)) : [];
   const used = Math.round(downloads.reduce((a, d) => a + d.mb, 0) * 10) / 10;
   const searchLabel = tabs.some(([k]) => k === 'audio') ? 'ابحث في الكتب والصوتيات' : 'ابحث في الكتب';
 
@@ -72,8 +75,13 @@ export default function Library() {
           placeholder={searchLabel}
           placeholderTextColor={t.muted}
           accessibilityLabel={searchLabel}
-          style={{ flex: 1, fontFamily: font('ui'), fontSize: 17, color: t.ink, height: 44, textAlign: 'right' }}
+          style={{ flex: 1, minWidth: 0, fontFamily: font('ui'), fontSize: 17, color: t.ink, height: 44, textAlign: 'right' }}
         />
+        {!!q && (
+          <Press onPress={() => setQ('')} label="مسح البحث" style={{ width: 44, height: 44, marginEnd: -14, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon d={ICON.close} size={16} color={t.muted} />
+          </Press>
+        )}
       </View>
       {tabs.length > 1 && (
         <View style={{ flexDirection: 'row', gap: 8 }}>

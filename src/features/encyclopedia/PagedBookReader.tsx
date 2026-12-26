@@ -62,15 +62,20 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const insets = useSafeAreaInsets();
 
   const sepia = rt === 'sepia' && !dark;
+  const bg = sepia ? '#F1E6CF' : t.bg;
+  const surface = sepia ? 'transparent' : t.card;
 
   // Master Index state
   const [index, setIndex] = useState<EncyclopediaIndex | null>(null);
   const [indexLoading, setIndexLoading] = useState(true);
+  const [indexTry, setIndexTry] = useState(0);
 
   // Active Reading State
   const [activeVol, setActiveVol] = useState<number>(1);
   const [volPayload, setVolPayload] = useState<VolumePayload | null>(null);
   const [volLoading, setVolLoading] = useState<boolean>(true);
+  const [volFailed, setVolFailed] = useState(false);
+  const [volTry, setVolTry] = useState(0);
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
 
   // Modals for Table of Contents
@@ -90,50 +95,45 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     anchor.resetBlocks();
   }, [activeVol, activeChapterIdx, anchor]);
 
-  // 1. Load Master Index and Last Read Position
+  // 1. Restore the last position, then load the master index. A failed index must not lose the
+  // position: nothing is loaded or saved until `indexLoading` ends with the position restored.
   useEffect(() => {
     let alive = true;
     (async () => {
-      try {
-        const [idx, savedPos] = await Promise.all([
-          getEncyclopediaIndex(item.indexUrl, bookKey),
-          AsyncStorage.getItem(storageKeyPos),
-        ]);
-        if (alive) {
-          setIndex(idx);
-          setIndexLoading(false);
-          if (savedPos) {
-            try {
-              const pos = JSON.parse(savedPos) as PosState;
-              if (pos.vol >= 1 && pos.vol <= (idx.totalVolumes || 20)) {
-                setActiveVol(pos.vol);
-                setActiveChapterIdx(Math.max(0, pos.chapterIndex || 0));
-              }
-            } catch {
-              // ignore parse error
-            }
+      const [idx, savedPos] = await Promise.all([
+        getEncyclopediaIndex(item.indexUrl, bookKey).catch(() => null),
+        AsyncStorage.getItem(storageKeyPos).catch(() => null),
+      ]);
+      if (!alive) return;
+      setIndex(idx);
+      if (savedPos) {
+        try {
+          const pos = JSON.parse(savedPos) as PosState;
+          if (pos.vol >= 1 && pos.vol <= (idx?.totalVolumes || 20)) {
+            setActiveVol(pos.vol);
+            setActiveChapterIdx(Math.max(0, pos.chapterIndex || 0));
           }
-        }
-      } catch {
-        if (alive) {
-          setIndexLoading(false);
-          flash('تعذر تحميل فهرس الموسوعة، يرجى التحقق من الاتصال.');
+        } catch {
+          // ignore parse error
         }
       }
+      setIndexLoading(false);
     })();
 
     return () => {
       alive = false;
     };
-  }, [item.indexUrl, bookKey, storageKeyPos, flash]);
+  }, [item.indexUrl, bookKey, storageKeyPos, indexTry]);
 
   // 2. Load Volume Chunk whenever activeVol changes
   useEffect(() => {
+    if (indexLoading) return;
     let alive = true;
     (async () => {
       await Promise.resolve();
       if (!alive) return;
       setVolLoading(true);
+      setVolFailed(false);
       setHl({});
       setQ('');
       try {
@@ -146,8 +146,9 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
         }
       } catch {
         if (alive) {
+          setVolPayload(null);
           setVolLoading(false);
-          flash(`تعذر تحميل المجلد ${activeVol}، حاول مجدداً.`);
+          setVolFailed(true);
         }
       }
     })();
@@ -155,10 +156,11 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     return () => {
       alive = false;
     };
-  }, [activeVol, baseUrl, bookKey, flash]);
+  }, [activeVol, baseUrl, bookKey, indexLoading, volTry]);
 
   // 3. Save position on change
   useEffect(() => {
+    if (indexLoading) return;
     const pos: PosState = { vol: activeVol, chapterIndex: activeChapterIdx };
     void AsyncStorage.setItem(storageKeyPos, JSON.stringify(pos));
     set({
@@ -168,7 +170,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
         page: activeChapterIdx + 1,
       },
     });
-  }, [activeVol, activeChapterIdx, item.id, item.title, storageKeyPos, set]);
+  }, [activeVol, activeChapterIdx, indexLoading, item.id, item.title, storageKeyPos, set]);
 
   // Consolidate fragmented sub-entries into parent topical chapters & clean titles
   const chapters = useMemo(() => {
@@ -240,7 +242,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     height: 42,
     borderWidth: 1,
     borderColor: t.line,
-    backgroundColor: t.card,
+    backgroundColor: surface,
     borderRadius: r(12),
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
@@ -289,9 +291,9 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
       padH={20}
       gap={14}
       contentStyle={{ width: '100%', maxWidth: MEASURE + 64, alignSelf: 'center' }}
-      bg={sepia ? '#F1E6CF' : undefined}
+      bg={sepia ? bg : undefined}
       header={
-        <View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: t.bg }}>
+        <View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: bg }}>
           {/* Top action row */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
             <BackLink label="المكتبة" href={`/library/folder/books-${backCategoryIndex}`} />
@@ -300,7 +302,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               <Press
                 onPress={() => setSearchOpen(!searchOpen)}
                 label={searchOpen ? 'إغلاق البحث' : 'بحث في الباب'}
-                style={{ ...smallBtn, backgroundColor: searchOpen ? t.goldSoft : t.card, borderColor: searchOpen ? t.goldInk : t.line }}>
+                style={{ ...smallBtn, backgroundColor: searchOpen ? t.goldSoft : surface, borderColor: searchOpen ? t.goldInk : t.line }}>
                 <Icon d={ICON.search} size={18} color={searchOpen ? t.goldInk : t.ink} sw={2.2} />
               </Press>
 
@@ -320,10 +322,11 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               {/* Volume Switcher button */}
               <Press
                 onPress={() => setVolModalOpen(true)}
+                disabled={!index}
                 label="اختيار المجلد"
                 style={{ ...smallBtn, width: undefined, paddingHorizontal: 12, backgroundColor: t.soft }}>
                 <Txt size={13} weight={700} color={t.primary}>
-                  مجلد {activeVol} من {index?.totalVolumes || 20} ▾
+                  {index ? `مجلد ${activeVol} من ${index.totalVolumes} ▾` : `مجلد ${activeVol}`}
                 </Txt>
               </Press>
 
@@ -383,7 +386,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               paddingVertical: 9,
               paddingHorizontal: 12,
               borderRadius: r(10),
-              backgroundColor: t.card,
+              backgroundColor: surface,
               borderWidth: 1,
               borderColor: t.line,
             }}>
@@ -452,7 +455,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           )}
 
           {/* Bottom chapter navigation bar */}
-          <View style={{ backgroundColor: t.card, borderTopWidth: 1, borderColor: t.line, paddingVertical: 10, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ backgroundColor: sepia ? bg : t.card, borderTopWidth: 1, borderColor: t.line, paddingVertical: 10, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Button
               size="sm"
               variant="secondary"
@@ -483,8 +486,30 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
         </>
       }>
 
+      {(!index || volFailed) && !volLoading && (
+        <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, marginTop: 14, gap: 8 }}>
+          <Txt size={15} color={t.errInk} lh={1.8}>
+            {volFailed ? `تعذّر تحميل المجلد ${activeVol}.` : 'تعذّر تحميل قائمة المجلدات.'} تحقّق من الاتصال ثم أعد المحاولة.
+          </Txt>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              if (!index) {
+                setIndexLoading(true);
+                setIndexTry((n) => n + 1);
+              }
+              if (volFailed) setVolTry((n) => n + 1);
+            }}
+            style={{ alignSelf: 'flex-start', borderColor: t.errInk, minHeight: 44 }}>
+            <Txt size={15} weight={600} color={t.errInk}>
+              إعادة المحاولة
+            </Txt>
+          </Button>
+        </View>
+      )}
+
       {/* Main Content Area */}
-      {volLoading ? (
+      {volFailed ? null : volLoading ? (
         <View style={{ paddingVertical: 60, alignItems: 'center', gap: 14 }}>
           <ActivityIndicator size="large" color={pc} />
           <Txt size={15} color={t.muted}>
