@@ -349,7 +349,6 @@ export const LIBRARY_ART: Record<string, { icon: string; hue: number }> = {
 };
 export const BOOK_CATEGORIES = ['العقيدة', 'الفقه', 'التفسير', 'الحديث', 'السيرة', 'الرقائق والآداب', 'التجويد وعلوم القرآن', 'أصول الفقه', 'اللغة العربية', 'التاريخ الإسلامي'];
 export const AUDIO_CATEGORIES = ['شروح العلماء', 'المحاضرات والدروس', 'التلاوات القرآنية', 'الأناشيد المنتقاة', 'الخطب والدروس العلمية'];
-export const DOWNLOAD_QUOTA_MB = 2048;
 export const DOWNLOAD_QUOTA_LABELS = ['500 ميجا', '1 جيجا', '2 جيجا', '5 جيجا', 'بلا حد'] as const;
 export type DownloadQuotaLabel = (typeof DOWNLOAD_QUOTA_LABELS)[number];
 export const DOWNLOAD_QUOTA_MAP: Record<DownloadQuotaLabel, number> = {

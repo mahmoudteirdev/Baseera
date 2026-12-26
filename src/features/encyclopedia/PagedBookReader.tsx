@@ -22,7 +22,7 @@ import { BackLink, Screen, useTopPad } from '@/components/layout/Screen';
 import { BOOK_CATEGORIES, ICON } from '@/data/structural';
 import { BookText, MEASURE, READING_FS } from '@/features/library/readerType';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
-import { DOWNLOAD_ERRORS, deleteDownload, downloadsSupported } from '@/services/downloads';
+import { deleteDownload, downloadErrorMessage, downloadsSupported } from '@/services/downloads';
 import {
   downloadVolumeOffline,
   getEncyclopediaIndex,
@@ -268,10 +268,6 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   const volDownloaded = downloads.some((d) => d.id === volDlId);
 
   const handleToggleVolDownload = async () => {
-    if (!downloadsSupported) {
-      flash(DOWNLOAD_ERRORS.web);
-      return;
-    }
     if (volDownloaded) {
       deleteDownload(volDlId);
       flash(`أُزيل المجلد ${activeVol} من التنزيلات`);
@@ -281,7 +277,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     const shortName = item.title.split('(')[0].trim();
     const res = await downloadVolumeOffline(activeVol, bookKey, shortName, baseUrl, index?.volumes[activeVol - 1]?.sizeKb);
     setDlBusy(false);
-    flash(res.ok ? `تم تنزيل المجلد ${activeVol} للقراءة بلا اتصال` : DOWNLOAD_ERRORS[res.error]);
+    flash(res.ok ? `تم تنزيل المجلد ${activeVol} للقراءة بلا اتصال` : downloadErrorMessage(res.error));
   };
 
   return (
@@ -309,15 +305,17 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               </Press>
 
               {/* Volume Download button */}
-              <Press
-                onPress={handleToggleVolDownload}
-                disabled={dlBusy}
-                label={volDownloaded ? 'إزالة تنزيل المجلد' : 'تنزيل المجلد'}
-                style={{ ...smallBtn, width: undefined, paddingHorizontal: 10 }}>
-                <Txt size={13} weight={600} color={t.primary}>
-                  {dlBusy ? '...' : volDownloaded ? 'منزّل ✓' : 'تنزيل'}
-                </Txt>
-              </Press>
+              {downloadsSupported && (
+                <Press
+                  onPress={handleToggleVolDownload}
+                  disabled={dlBusy}
+                  label={volDownloaded ? 'إزالة تنزيل المجلد' : 'تنزيل المجلد'}
+                  style={{ ...smallBtn, width: undefined, paddingHorizontal: 10 }}>
+                  <Txt size={13} weight={600} color={t.primary}>
+                    {dlBusy ? '...' : volDownloaded ? 'منزّل ✓' : 'تنزيل'}
+                  </Txt>
+                </Press>
+              )}
 
               {/* Volume Switcher button */}
               <Press

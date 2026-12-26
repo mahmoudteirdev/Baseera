@@ -17,7 +17,7 @@ import { BookText, MEASURE, READING_FS } from '@/features/library/readerType';
 import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { folderId, useLibraryItem, type LibraryItem } from '@/services/content';
-import { DOWNLOAD_ERRORS, deleteDownload, downloadErrorMessage, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
+import { deleteDownload, downloadErrorMessage, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useLayout } from '@/theme/layout';
@@ -206,10 +206,6 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
   };
 
   const toggleDl = async () => {
-    if (!downloadsSupported) {
-      flash(DOWNLOAD_ERRORS.web);
-      return;
-    }
     if (dl) {
       deleteDownload(dlId);
       flash('أُزيل الكتاب من التنزيلات');
@@ -335,9 +331,11 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
               />
             )}
             <View>
-              <Press onPress={toggleDl} label={dl ? 'إزالة التنزيل' : 'تنزيل الكتاب'} style={{ minHeight: 52, justifyContent: 'center', borderTopWidth: 1, borderColor: t.line }}>
-                <Txt size={16}>{dl ? 'إزالة التنزيل' : 'تنزيل الكتاب للقراءة بلا اتصال'}</Txt>
-              </Press>
+              {downloadsSupported && (
+                <Press onPress={toggleDl} label={dl ? 'إزالة التنزيل' : 'تنزيل الكتاب'} style={{ minHeight: 52, justifyContent: 'center', borderTopWidth: 1, borderColor: t.line }}>
+                  <Txt size={16}>{dl ? 'إزالة التنزيل' : 'تنزيل الكتاب للقراءة بلا اتصال'}</Txt>
+                </Press>
+              )}
               <Press
                 onPress={() => {
                   setSettingsOpen(false);

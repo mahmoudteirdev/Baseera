@@ -12,15 +12,16 @@ import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { Note, Screen, Title, WebGrid } from '@/components/layout/Screen';
-import { AUDIO_CATEGORIES, BOOK_CATEGORIES, DOWNLOAD_QUOTA_MB, ICON } from '@/data/structural';
+import { AUDIO_CATEGORIES, BOOK_CATEGORIES, ICON } from '@/data/structural';
 import { BookCover } from '@/features/library/BookCover';
 import { BookGrid } from '@/features/library/BookGrid';
 import { FolderCover } from '@/features/library/FolderCover';
 import { useSession } from '@/services/auth';
-import { folderId, useLibrary } from '@/services/content';
-import { deleteDownload, downloadsSupported } from '@/services/downloads';
+import { folderId, useHasAudio, useLibrary } from '@/services/content';
+import { activeDownloadQuotaMb, deleteDownload, downloadHref, downloadsSupported } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
 import { useTheme } from '@/theme/theme';
+import { useMounted } from '@/utils/useMounted';
 
 type Tab = 'books' | 'audio' | 'dl';
 
@@ -28,17 +29,24 @@ export default function Library() {
   const { t, r, cs, font } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: Tab }>();
-  const paramTab: Tab | null = params.tab === 'audio' || params.tab === 'dl' || params.tab === 'books' ? params.tab : null;
+  const mounted = useMounted(); // the static page is always the books tab
+  const hasAudio = useHasAudio();
+  const tabs = ([['books', 'الكتب'], ['audio', 'الصوتيات'], ['dl', 'التنزيلات']] as [Tab, string][]).filter(([k]) => (k === 'audio' ? mounted && hasAudio : k === 'dl' ? downloadsSupported : true));
+  const paramTab: Tab | null = !mounted ? null : params.tab === 'audio' || params.tab === 'dl' || params.tab === 'books' ? params.tab : null;
   const [tabState, setTabState] = useState<{ fromParam: Tab | null; value: Tab }>({
     fromParam: paramTab,
     value: paramTab ?? 'books',
   });
-  const tab = paramTab && tabState.fromParam !== paramTab ? paramTab : tabState.value;
+  const wanted = paramTab && tabState.fromParam !== paramTab ? paramTab : tabState.value;
+  const tab = tabs.some(([k]) => k === wanted) ? wanted : 'books';
   const setTab = (next: Tab) => setTabState({ fromParam: paramTab, value: next });
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
   const { items, loading, error, reload } = useLibrary();
   const downloads = useApp((s) => s.downloads);
+  useApp((s) => s.setting('dlQuota')); // re-render when the limit changes
+  const quota = activeDownloadQuotaMb();
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const { session } = useSession();
   const synced = useApp((s) => s.setting('sync')) && !!session;
   const lastBook = useApp((s) => s.lastBook);
@@ -48,9 +56,10 @@ export default function Library() {
   const bookCats = BOOK_CATEGORIES.filter((c) => allBooks.some((b) => b.category === c));
   const books = allBooks.filter((b) => (qq ? [b.title, b.author ?? '', b.category].some((s) => s.includes(qq)) : !cat || b.category === cat));
   const lastItem = lastBook ? allBooks.find((b) => b.id === lastBook.id) : undefined;
-  const shown = AUDIO_CATEGORIES.map((name, i) => ({ name, i, n: items.filter((x) => x.kind === 'audio' && x.category === name).length })).filter((c) => !qq || c.name.includes(qq));
+  const shown = AUDIO_CATEGORIES.map((name, i) => ({ name, i, n: items.filter((x) => x.kind === 'audio' && x.category === name).length })).filter((c) => c.n && (!qq || c.name.includes(qq)));
   const hits = qq ? items.filter((x) => x.kind === 'audio' && x.title.includes(qq)) : [];
   const used = Math.round(downloads.reduce((a, d) => a + d.mb, 0) * 10) / 10;
+  const searchLabel = tabs.some(([k]) => k === 'audio') ? 'ابحث في الكتب والصوتيات' : 'ابحث في الكتب';
 
   return (
     <Screen gap={14}>
@@ -60,23 +69,19 @@ export default function Library() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="ابحث في الكتب والصوتيات"
+          placeholder={searchLabel}
           placeholderTextColor={t.muted}
-          accessibilityLabel="ابحث في الكتب والصوتيات"
+          accessibilityLabel={searchLabel}
           style={{ flex: 1, fontFamily: font('ui'), fontSize: 17, color: t.ink, height: 44, textAlign: 'right' }}
         />
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(
-          [
-            ['books', 'الكتب'],
-            ['audio', 'الصوتيات'],
-            ['dl', 'التنزيلات'],
-          ] as [Tab, string][]
-        ).map(([k, l]) => (
-          <Chip key={k} label={l} outline active={tab === k} onPress={() => setTab(k)} height={40} fontSize={16} />
-        ))}
-      </View>
+      {tabs.length > 1 && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {tabs.map(([k, l]) => (
+            <Chip key={k} label={l} outline active={tab === k} onPress={() => setTab(k)} height={40} fontSize={16} />
+          ))}
+        </View>
+      )}
 
       {error && (
         <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
@@ -99,30 +104,45 @@ export default function Library() {
                 مساحة التنزيلات
               </Txt>
               <Txt size={16} weight={600} ltr>
-                {`${used} / ${DOWNLOAD_QUOTA_MB} MB`}
+                {Number.isFinite(quota) ? `${used} / ${quota} MB` : `${used} MB`}
               </Txt>
             </View>
-            <ProgressBar value={(used / DOWNLOAD_QUOTA_MB) * 100} />
+            {Number.isFinite(quota) && <ProgressBar value={(used / quota) * 100} label="المساحة المستخدمة" />}
           </Card>
-          {!downloadsSupported && <Note>التنزيل للاستماع والقراءة بلا اتصال متاح في تطبيق الجوال.</Note>}
           {!downloads.length ? (
-            <EmptyState>لا توجد تنزيلات. اضغط زر التنزيل داخل أي سورة أو كتاب أو تسجيل.</EmptyState>
+            <EmptyState>{`لا توجد تنزيلات. اضغط زر التنزيل داخل أي سورة أو كتاب${hasAudio ? ' أو تسجيل' : ''}.`}</EmptyState>
           ) : (
-            downloads.map((d) => (
+            downloads.map((d) => {
+              const href = downloadHref(d.id);
+              const confirming = confirmId === d.id;
+              return (
               <Card key={d.id} variant="app" radius={16} pad={0} style={{ paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ flex: 1, gap: 2 }}>
+                <Press onPress={() => href && router.push(href)} disabled={!href} label={`فتح ${d.name}`} style={{ flex: 1, gap: 2, minHeight: 44, justifyContent: 'center' }}>
                   <Txt size={16} weight={600}>
                     {d.name}
                   </Txt>
                   <Txt size={14} color={t.muted}>
                     {d.kind} · {d.mb} MB
                   </Txt>
-                </View>
-                <Press onPress={() => deleteDownload(d.id)} label={`حذف ${d.name}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon d={ICON.close} size={18} color={t.muted} sw={2.2} />
+                </Press>
+                <Press
+                  onPress={() => {
+                    if (confirming) deleteDownload(d.id);
+                    setConfirmId(confirming ? null : d.id);
+                  }}
+                  label={confirming ? `تأكيد حذف ${d.name}` : `حذف ${d.name}`}
+                  style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  {confirming ? (
+                    <Txt size={15} weight={600} color={t.errInk}>
+                      تأكيد الحذف
+                    </Txt>
+                  ) : (
+                    <Icon d={ICON.close} size={18} color={t.muted} sw={2.2} />
+                  )}
                 </Press>
               </Card>
-            ))
+              );
+            })
           )}
         </View>
       ) : loading ? (
@@ -182,14 +202,14 @@ export default function Library() {
               <FolderCover
                 key={c.name}
                 name={c.name}
-                count={c.n ? `${c.n} تسجيلات` : 'بانتظار التوثيق'}
+                count={c.n === 1 ? 'تسجيل واحد' : c.n === 2 ? 'تسجيلان' : c.n <= 10 ? `${c.n} تسجيلات` : `${c.n} تسجيلًا`}
                 onPress={() => router.navigate(`/library/folder/${folderId('audio', c.i)}`)}
               />
             ))}
           </WebGrid>
         </>
       )}
-      <Note>المكتبة والصوتيات مجانية للجميع. لا تُعرض كتب أو تسجيلات إلا بعد توثيق مصدرها.</Note>
+      <Note>المكتبة مجانية للجميع. لا تُعرض مادة إلا بعد توثيق مصدرها.</Note>
     </Screen>
   );
 }

@@ -78,7 +78,8 @@ function ensurePlayer(): AudioPlayer | null {
 function onStatus(s: AudioStatus) {
   const st = useAudio.getState();
   const tr = st.queue[st.index];
-  if (s.playing && tr && retryState?.trackId === tr.id) {
+  // The web reports `playing` as soon as play() is called, even for a broken file; wait for real progress.
+  if (s.playing && s.currentTime > 0 && tr && retryState?.trackId === tr.id) {
     retryState = null;
   }
   if (s.error && tr && !tr.source && tr.uri.startsWith('http')) {
@@ -155,7 +156,7 @@ function loadIndex(i: number, autoplay: boolean, isRetry = false): boolean {
           {
             title: tr.title,
             artist: tr.artist ?? 'بصيرة',
-            albumTitle: tr.album ?? 'تطبيق بصيرة — تلاوة القرآن الكريم',
+            albumTitle: tr.album ?? 'بصيرة',
             ...(artwork ? { artworkUrl: artwork } : {}),
           },
           { showSeekBackward: true, showSeekForward: true, showNextTrack: true, showPreviousTrack: true },
@@ -177,9 +178,9 @@ function loadIndex(i: number, autoplay: boolean, isRetry = false): boolean {
   }
 }
 
-/** Replace the queue and start at `start`. */
+/** Replace the queue and start at `start`. Repeat is off unless asked for, so an ayah repeat never carries over to a lecture. */
 export function playQueue(queue: Track[], start = 0, opts: { repeat?: number; autoNext?: boolean } = {}): boolean {
-  useAudio.setState({ queue, repeat: opts.repeat ?? useAudio.getState().repeat, autoNext: opts.autoNext ?? true });
+  useAudio.setState({ queue, repeat: opts.repeat ?? 1, autoNext: opts.autoNext ?? true });
   return loadIndex(start, true);
 }
 

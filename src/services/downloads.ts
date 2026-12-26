@@ -4,6 +4,7 @@
  * UI explains that downloads are available in the mobile app.
  */
 import { Directory, File, Paths } from 'expo-file-system';
+import type { Href } from 'expo-router';
 import { Platform } from 'react-native';
 
 import {
@@ -19,7 +20,7 @@ import {
   juzName,
   toArabicDigits,
 } from '@/data/quran/pages';
-import { DOWNLOAD_QUOTA_MAP, DOWNLOAD_QUOTA_MB, type DownloadQuotaLabel } from '@/data/structural';
+import { DOWNLOAD_QUOTA_MAP, type DownloadQuotaLabel } from '@/data/structural';
 import type { Track } from '@/services/audio';
 import { useApp, type Download } from '@/state/app-store';
 import type { LibraryItem } from '@/state/content-store';
@@ -33,7 +34,7 @@ export type DownloadError = 'web' | 'wifi-only' | 'quota' | 'network' | 'cancell
 export const DOWNLOAD_ERRORS: Record<DownloadError, string> = {
   web: 'التنزيل للاستماع بلا اتصال متاح في تطبيق الجوال.',
   'wifi-only': 'التنزيل مضبوط على الواي فاي فقط. اتصل بشبكة واي فاي أو غيّر الإعداد.',
-  quota: `تجاوزت مساحة التنزيلات (${DOWNLOAD_QUOTA_MB} MB). يمكنك زيادتها من الإعدادات أو حذف بعض التنزيلات.`,
+  quota: 'تجاوزت مساحة التنزيلات المحددة. يمكنك زيادتها من الإعدادات أو حذف بعض التنزيلات.',
   network: 'تعذّر التنزيل. تحقّق من الاتصال ثم أعد المحاولة.',
   cancelled: 'تم إلغاء التنزيل.',
 };
@@ -555,14 +556,25 @@ export async function downloadJuz(
   return { ok: true };
 }
 
-/** Generic single-file download (library books / recordings). */
-export async function downloadFile(
+type FileDownloadResult = { ok: true } | { ok: false; error: DownloadError };
+const activeFiles = new Map<string, Promise<FileDownloadResult>>();
+
+/** Generic single-file download (library books / recordings). A second tap joins the running download. */
+export function downloadFile(id: string, url: string, name: string, kind: Download['kind'], estimateMb: number): Promise<FileDownloadResult> {
+  const running = activeFiles.get(id);
+  if (running) return running;
+  const job = runFileDownload(id, url, name, kind, estimateMb).finally(() => activeFiles.delete(id));
+  activeFiles.set(id, job);
+  return job;
+}
+
+async function runFileDownload(
   id: string,
   url: string,
   name: string,
   kind: Download['kind'],
   estimateMb: number,
-): Promise<{ ok: true } | { ok: false; error: DownloadError }> {
+): Promise<FileDownloadResult> {
   const pre = await preflight(estimateMb);
   if (pre) return { ok: false, error: pre };
 
@@ -594,6 +606,7 @@ export async function downloadFile(
             }
           },
         });
+        useApp.getState().removeDownload(id);
         useApp.getState().toggleDownload({ id, name, kind, mb: Math.round((f.size / 1e6) * 10) / 10, uri: f.uri });
         return { ok: true as const };
       } catch {
@@ -666,6 +679,19 @@ function protectedAyahKeys(reciter: string, excludeId: string): Set<string> {
     }
   }
   return keep;
+}
+
+/** The screen that plays or opens a download. */
+export function downloadHref(id: string): Href | null {
+  const [kind, a, b] = id.split(':');
+  if (kind === 'q') return { pathname: '/reader/[surah]', params: { surah: b } };
+  if (kind === 'j') {
+    const first = getJuzAyahs(Number(b))[0];
+    return first ? { pathname: '/reader/[surah]', params: { surah: String(first.s), ayah: String(first.a) } } : null;
+  }
+  if (kind === 'b') return { pathname: '/book/[id]', params: { id: a } };
+  if (kind === 'a') return { pathname: '/player/[id]', params: { id: a } };
+  return null;
 }
 
 export function deleteDownload(id: string) {

@@ -193,7 +193,7 @@ export default function Locked() {
           بدء دراسة الفقه المقارن (المرحلة الثالثة)
         </Button>
       )}
-      <Note align="center">القرآن والمكتبة والصوتيات وخريطة العلم متاحة لك دائمًا لمتابعة طلب العلم.</Note>
+      <Note align="center">القرآن والمكتبة وخريطة العلم متاحة لك دائمًا لمتابعة طلب العلم.</Note>
       <Button variant={!s2 ? 'secondary' : 'primary'} size="lg" onPress={() => router.dismissTo('/academy')}>
         {s2 && !allStage1Done ? 'متابعة دروس المرحلة الأولى' : 'العودة إلى الأكاديمية'}
       </Button>

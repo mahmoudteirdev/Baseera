@@ -46,6 +46,9 @@ export function MiniAudioBar() {
       subtitle = 'درس صوتي · اضغط للعودة ⤢';
       onOpen = () => router.push({ pathname: '/academy/lesson/[code]', params: { code } });
     }
+  } else if (track.id.startsWith('lib:')) {
+    const id = track.id.slice('lib:'.length);
+    onOpen = () => router.push({ pathname: '/player/[id]', params: { id } });
   }
 
   return (

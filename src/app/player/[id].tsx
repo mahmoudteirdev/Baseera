@@ -1,5 +1,6 @@
 /** المشغّل — `s.player`: real playback with ±15s, speed, sleep timer, queue, download for offline. */
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { PlayGlyph } from '@/components/core/PlayGlyph';
@@ -7,19 +8,18 @@ import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
 import { ChoiceChips } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
-import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Screen, Title } from '@/components/layout/Screen';
 import { AUDIO_CATEGORIES } from '@/data/structural';
 import { AudioCover } from '@/features/library/AudioCover';
-import { isCurrent, playQueue, seekBy, setRate, setSleep, toggle, useAudio } from '@/services/audio';
+import { SeekBar } from '@/features/library/SeekBar';
+import { isCurrent, playQueue, seekBy, seekTo, setRate, setSleep, toggle, useAudio } from '@/services/audio';
 import { cachedItem, folderId, useLibraryItem } from '@/services/content';
-import { downloadErrorMessage, downloadFile } from '@/services/downloads';
+import { downloadErrorMessage, downloadFile, downloadsSupported } from '@/services/downloads';
 import { useOnline } from '@/services/network';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
-import { mmss } from '@/utils/date';
 import { useMounted } from '@/utils/useMounted';
 
 export default function Player() {
@@ -36,8 +36,11 @@ export default function Player() {
   const playing = useAudio((s) => s.playing && s.queue[s.index]?.id === trackId);
   const pos = useAudio((s) => (s.queue[s.index]?.id === trackId ? s.position : 0));
   const dur = useAudio((s) => (s.queue[s.index]?.id === trackId ? s.duration : 0));
+  const failed = useAudio((s) => s.queue[s.index]?.id === trackId && !!s.error);
+  const buffering = useAudio((s) => s.queue[s.index]?.id === trackId && s.loading && !s.playing);
   const rate = useAudio((s) => s.rate);
   const sleepSel = useAudio((s) => s.sleepMin);
+  const [dlBusy, setDlBusy] = useState(false);
 
   if (!item || !mounted) {
     return (
@@ -54,26 +57,33 @@ export default function Player() {
 
   const play = () => {
     if (!uri) return;
-    if (isCurrent(trackId)) toggle();
+    if (isCurrent(trackId) && !failed) toggle();
     else {
       // Play this item, then any queued recordings.
-      const rest = queue.filter((q) => q !== item.id).map((q) => cachedItem(q)).filter((x) => x?.audio_url);
+      const rest = queue.flatMap((q) => {
+        const x = q === item.id ? undefined : cachedItem(q);
+        const local = downloads.find((d) => d.id === `a:${q}`)?.uri;
+        const src = local ?? (online ? x?.audio_url : null);
+        return x && src ? [{ id: `lib:${x.id}`, title: x.title, uri: src, artist: x.author ?? 'بصيرة' }] : [];
+      });
       playQueue([
         { id: trackId, title: item.title, uri, artist: item.author ?? 'بصيرة' },
-        ...rest.map((x) => ({ id: `lib:${x!.id}`, title: x!.title, uri: x!.audio_url!, artist: x!.author ?? 'بصيرة' })),
+        ...rest,
       ]);
     }
   };
   const download = async () => {
-    if (!item.audio_url) return;
+    if (!item.audio_url || dlBusy) return;
+    setDlBusy(true);
     const res = await downloadFile(`a:${item.id}`, item.audio_url, item.title, 'صوت', item.size_mb ?? 20);
+    setDlBusy(false);
     flash(res.ok ? 'نُزّل التسجيل للاستماع بلا اتصال' : downloadErrorMessage(res.error));
   };
 
   return (
     <Screen padH={24} gap={18} padBottom={24}>
       <BackLink label={item.category} href={`/library/folder/${folderId('audio', Math.max(0, AUDIO_CATEGORIES.indexOf(item.category)))}`} />
-      <AudioCover title={item.title} author={item.author} category={item.category} playing={playing} />
+      <AudioCover category={item.category} playing={playing} />
       <View style={{ gap: 4 }}>
         <Txt font="display" size={28} weight={700} accessibilityRole="header">
           {item.title}
@@ -89,6 +99,18 @@ export default function Player() {
           </Txt>
         </View>
       )}
+      {failed && (
+        <View style={{ backgroundColor: t.errBg, borderRadius: r(16), padding: 14, gap: 8 }}>
+          <Txt size={15} color={t.errInk}>
+            تعذّر تشغيل التسجيل. تحقّق من الاتصال ثم أعد المحاولة.
+          </Txt>
+          <Button variant="secondary" onPress={play} disabled={!canPlay} style={{ alignSelf: 'flex-start', borderColor: t.errInk, minHeight: 44 }}>
+            <Txt size={15} weight={600} color={t.errInk}>
+              إعادة المحاولة
+            </Txt>
+          </Button>
+        </View>
+      )}
       {!item.audio_url && (
         <View style={{ backgroundColor: t.goldSoft, borderRadius: r(16), padding: 14 }}>
           <Txt size={15} color={t.goldInk} lh={1.8}>
@@ -96,27 +118,17 @@ export default function Player() {
           </Txt>
         </View>
       )}
-      <View style={{ gap: 8 }}>
-        <ProgressBar value={dur ? (pos / dur) * 100 : 0} label="موضع التشغيل" />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', direction: 'ltr' }}>
-          <Txt size={14} color={t.muted} ltr>
-            {mmss(pos)}
-          </Txt>
-          <Txt size={14} color={t.muted} ltr>
-            {mmss(dur)}
-          </Txt>
-        </View>
-      </View>
+      <SeekBar position={pos} duration={dur} onSeek={seekTo} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 26 }}>
-        <Press onPress={() => seekBy(-15)} disabled={!playing} label="رجوع 15 ثانية" style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: playing ? 1 : 0.5 }}>
+        <Press onPress={() => seekBy(-15)} disabled={!dur} label="رجوع 15 ثانية" style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: dur ? 1 : 0.5 }}>
           <Txt size={15} color={t.muted}>
             −15ث
           </Txt>
         </Press>
-        <Press onPress={play} disabled={!canPlay} label={playing ? 'إيقاف مؤقت' : 'تشغيل'} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: t.btn, alignItems: 'center', justifyContent: 'center', opacity: canPlay ? 1 : 0.5 }}>
+        <Press onPress={play} disabled={!canPlay} label={playing ? 'إيقاف مؤقت' : buffering ? 'جارٍ التحميل' : 'تشغيل'} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: t.btn, alignItems: 'center', justifyContent: 'center', opacity: canPlay && !buffering ? 1 : 0.5 }}>
           <PlayGlyph playing={playing} size={19} color={t.btnText} />
         </Press>
-        <Press onPress={() => seekBy(15)} disabled={!playing} label="تقديم 15 ثانية" style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: playing ? 1 : 0.5 }}>
+        <Press onPress={() => seekBy(15)} disabled={!dur} label="تقديم 15 ثانية" style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: dur ? 1 : 0.5 }}>
           <Txt size={15} color={t.muted}>
             +15ث
           </Txt>
@@ -131,11 +143,13 @@ export default function Player() {
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button variant="secondary" radius={r(14)} disabled={!item.audio_url || !!dl} onPress={download} style={{ flex: 1, minHeight: 46 }}>
-          {dl ? 'تم التنزيل ✓' : 'تنزيل للاستماع بلا اتصال'}
-        </Button>
+        {downloadsSupported && (
+          <Button variant="secondary" radius={r(14)} disabled={!item.audio_url || !!dl || dlBusy} onPress={download} style={{ flex: 1, minHeight: 46 }}>
+            {dl ? 'تم التنزيل ✓' : dlBusy ? 'جارٍ التنزيل…' : 'تنزيل'}
+          </Button>
+        )}
         <Button variant="secondary" radius={r(14)} onPress={() => toggleQueue(item.id)} style={{ flex: 1, minHeight: 46 }}>
-          {inQueue ? 'في القائمة ✓' : 'أضف إلى قائمة التشغيل'}
+          {inQueue ? 'في القائمة ✓' : 'أضف إلى القائمة'}
         </Button>
       </View>
       {queue.length > 0 && (

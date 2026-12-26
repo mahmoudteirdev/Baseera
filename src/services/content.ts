@@ -35,6 +35,11 @@ export function useLibrary() {
   return { items, loading: status === 'loading', error: status === 'error', reload: refresh };
 }
 
+/** False until a recording is published; the audio tab and its links stay hidden meanwhile. */
+export function useHasAudio(): boolean {
+  return useContent((s) => s.library.some((x) => x.kind === 'audio'));
+}
+
 export function useLibraryItem(id: string) {
   const { items, loading, error, reload } = useLibrary();
   const fullBook = useContent((s) => s.books[id]);

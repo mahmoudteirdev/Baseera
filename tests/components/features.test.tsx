@@ -44,7 +44,7 @@ jest.mock('@/services/encyclopedia', () => ({
 }));
 
 jest.mock('@/services/downloads', () => ({
-  DOWNLOAD_ERRORS: { full: 'مساحة ممتلئة', network: 'خطأ شبكة' },
+  downloadErrorMessage: (e: string) => e,
   downloadsSupported: true,
   deleteDownload: jest.fn(async () => {}),
 }));
@@ -137,18 +137,10 @@ describe('BookCover & AudioCover', () => {
     expect(screen.getByTestId('book-cover-image')).toBeTruthy();
   });
 
-  it('renders AudioCover vector artwork and playing label', async () => {
-    await wrap(
-      <AudioCover
-        title="شرح كتاب التوحيد"
-        author="الشيخ الفوزان"
-        category="العقيدة"
-        playing
-      />,
-    );
-    expect(screen.getAllByText('شرح كتاب التوحيد').length).toBeGreaterThan(0);
-    expect(screen.getByText('الشيخ الفوزان')).toBeTruthy();
-    expect(screen.getByText(/درس صوتي/)).toBeTruthy();
+  it('renders AudioCover without repeating the title shown below it', async () => {
+    await wrap(<AudioCover category="التلاوات القرآنية" playing />);
+    expect(screen.getByTestId('audio-cover')).toBeTruthy();
+    expect(screen.queryByText(/درس صوتي/)).toBeNull();
   });
 });
 
