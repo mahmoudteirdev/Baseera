@@ -1,6 +1,6 @@
 import { auditText, errorText, forwardAction, useAdmin, type Item } from '@/features/admin/store';
 import { MATRIX, ROLES, S, VIEWS } from '@/features/admin/strings';
-import { allowed, chipFor, isPending } from '@/features/admin/logic';
+import { allowed, chipFor, isPending, parseBookFile } from '@/features/admin/logic';
 import { toCsv } from '@/features/admin/download';
 import { toHijri } from '@/services/hijri';
 import { dstMinutes, prayerTimesFor } from '@/services/prayer';
@@ -64,4 +64,21 @@ describe('console: live data only', () => {
   });
 });
 
+describe('importing a book file', () => {
+  const book = { id: 'test-book', kind: 'book', category: 'الفرق', title: 'كتاب', author: 'مؤلف', source: 'دار، الطبعة الأولى', url: 'https://example.com/1', pages: 10, chapters: [{ title: 'باب', paragraphs: ['نص'] }] };
 
+  test('a complete book becomes draft data, as one book read by the normal reader', () => {
+    expect(parseBookFile(JSON.stringify({ ...book, paged: true, indexUrl: '/x' }))).toEqual({ ...book, chapterCount: 1 });
+  });
+
+  test.each([
+    ['not JSON', 'x'],
+    ['no source', JSON.stringify({ ...book, source: '' })],
+    ['no link (the server refuses to publish it)', JSON.stringify({ ...book, url: undefined })],
+    ['unknown folder', JSON.stringify({ ...book, category: 'غير موجود' })],
+    ['no chapters', JSON.stringify({ ...book, chapters: [] })],
+    ['an empty chapter', JSON.stringify({ ...book, chapters: [{ title: 'باب', paragraphs: [] }] })],
+    ['a recording', JSON.stringify({ ...book, kind: 'audio' })],
+    ['an unsafe id', JSON.stringify({ ...book, id: '../x' })],
+  ])('refused: %s', (_, text) => expect(parseBookFile(text)).toBeNull());
+});

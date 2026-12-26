@@ -179,12 +179,11 @@ export async function downloadVolumeOffline(
 
     const mb = Math.max(0.1, Math.round(((docFile.size || json.length) / 1e6) * 10) / 10);
     const dlId = volumeDownloadId(bookId, vol);
-    const oneVolume = [...cachedIndices.values()].some((i) => i.id === bookId && i.totalVolumes === 1);
     const st = useApp.getState();
     if (!st.downloads.some((x) => x.id === dlId)) {
       st.toggleDownload({
         id: dlId,
-        name: oneVolume ? bookTitle : `${bookTitle} · المجلد ${vol}`,
+        name: `${bookTitle} · المجلد ${vol}`,
         kind: 'كتاب',
         mb,
         uri: docFile.uri,

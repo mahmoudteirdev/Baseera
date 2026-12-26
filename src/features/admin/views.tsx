@@ -7,11 +7,11 @@ import { ADHKAR, LESSON_CODES, MAP_NODES, PATHS, SHARIA_TOPICS, STORIES, SUBJECT
 import { METHOD_LABEL, plannedCount, type Curriculum, type PrayerConfig } from '@/state/config-store';
 import { useLayout } from '@/theme/layout';
 
-import { Range, Select } from './controls';
+import { FilePick, Range, Select } from './controls';
 import { BookCover } from '@/features/library/BookCover';
 import { download, exportRows } from './download';
 import { ContentEditor, emptyData } from './editor';
-import { allowed, can, chipFor, isPending, kindLabel, mine } from './logic';
+import { allowed, can, chipFor, isPending, kindLabel, mine, parseBookFile } from './logic';
 import { auditText, forwardAction, stageName, useAdmin, type Action, type Cell, type ContentKind, type Item, type Json, type Kind, type LogRow } from './store';
 import { MATRIX, METHODS, ROLES, S, type Lang, type Role, type ViewId } from './strings';
 import { Btn, C, Card, Checkbox, Chip, F, P, Pill, Slot, T, Title, Toggle, useRtl, type BtnKind } from './ui';
@@ -883,7 +883,7 @@ function slotsFor(kind: ContentKind, items: Item[]): SlotDef[] {
 export function CatalogView({ library }: { library?: boolean }) {
   const { wide } = useLayout();
   const rtl = useRtl();
-  const { lang, items, role, curriculum } = useAdmin();
+  const { lang, items, role, curriculum, busy, saveDraft, showToast } = useAdmin();
   const L = S[lang];
   const kinds: ContentKind[] = library ? ['book', 'audio'] : ['quote', 'vocab', 'story', 'sharia', 'adhkar', 'tafsir', 'tajweed', 'drill', 'path', 'map', 'page'];
   const [kind, setKind] = useState<ContentKind>(kinds[0]);
@@ -900,6 +900,12 @@ export function CatalogView({ library }: { library?: boolean }) {
     setFresh(null);
     setEditing(false);
   };
+  const importBook = async (file: Blob) => {
+    const book = parseBookFile(await file.text());
+    if (!book) return showToast(L.importBad);
+    if (items.some((i) => i.ckind === 'book' && i.slot === book.id)) return showToast(L.importExists);
+    if (await saveDraft('book', book.id, book)) pick(book.id);
+  };
   const showDetailMobile = !wide && (!!slot || !!fresh);
   return (
     <View>
@@ -908,14 +914,17 @@ export function CatalogView({ library }: { library?: boolean }) {
         sub={library ? L.librarySub : L.catalogSub}
         right={
           canCreate ? (
-            <Pill
-              label={kind === 'quote' ? L.newQuote : kind === 'book' ? L.addBook : L.addAudio}
-              onPress={() => {
-                const s = `${kind[0]}-${Date.now().toString(36)}`;
-                setSlot(s);
-                setFresh(s);
-              }}
-            />
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {kind === 'book' ? <FilePick accept="application/json,.json" label={L.importBook} disabled={busy} onFile={importBook} /> : null}
+              <Pill
+                label={kind === 'quote' ? L.newQuote : kind === 'book' ? L.addBook : L.addAudio}
+                onPress={() => {
+                  const s = `${kind[0]}-${Date.now().toString(36)}`;
+                  setSlot(s);
+                  setFresh(s);
+                }}
+              />
+            </View>
           ) : undefined
         }
       />

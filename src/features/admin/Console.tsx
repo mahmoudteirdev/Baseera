@@ -18,7 +18,8 @@ import { CatalogView, InboxView, LessonsView, OverviewView, PrayerView, Scholars
 
 const SECTIONS: Section[] = ['work', 'content', 'feedback', 'people', 'system'];
 
-export function Console({ view: requested, onExit }: { view: ViewId; onExit?: () => void }) {
+/** `onView`: the host keeps the open view; every /admin address renders the dashboard, so leaving for one would close the console. */
+export function Console({ view: requested, onView, onExit }: { view: ViewId; onView: (view: ViewId) => void; onExit?: () => void }) {
   const mounted = useMounted();
   const { session, ready } = useSession();
   const st = useAdmin();
@@ -36,7 +37,7 @@ export function Console({ view: requested, onExit }: { view: ViewId; onExit?: ()
         {!mounted || status === 'idle' || status === 'loading' ? (
           <Gate busy />
         ) : status === 'ready' ? (
-          <Shell requested={requested} onExit={onExit} />
+          <Shell requested={requested} onView={onView} onExit={onExit} />
         ) : (
           <Gate state={status} onRetry={() => load(signedIn)} />
         )}
@@ -104,7 +105,7 @@ function Gate({ busy, state, onRetry }: { busy?: boolean; state?: string; onRetr
   );
 }
 
-function Shell({ requested, onExit }: { requested: ViewId; onExit?: () => void }) {
+function Shell({ requested, onView, onExit }: { requested: ViewId; onView: (view: ViewId) => void; onExit?: () => void }) {
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
   const { lang, role, myRole, items, toast, setLang, setRole } = useAdmin();
@@ -123,7 +124,7 @@ function Shell({ requested, onExit }: { requested: ViewId; onExit?: () => void }
   const go = (id: ViewId, extra?: Partial<SplitState>) => {
     setSplit((s) => ({ ...s, sel: null, chk: {}, ...extra }));
     setLsel(null);
-    router.replace(`/admin/${id}`);
+    onView(id);
   };
 
   const openItem = (it: Item) => {

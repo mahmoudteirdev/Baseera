@@ -5,19 +5,23 @@ import { Card } from '@/components/core/Card';
 import { Icon } from '@/components/core/Icon';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Note, Screen, Title, WebGrid } from '@/components/layout/Screen';
-import { PENDING_SCIENCES, SCIENCES } from '@/data/sciences';
+import { SCIENCES } from '@/data/sciences';
 import { ICON } from '@/data/structural';
+import { useLibrary } from '@/services/content';
 import { useTheme } from '@/theme/theme';
 
 export default function Sciences() {
   const { t } = useTheme();
   const router = useRouter();
+  const { items } = useLibrary();
+  const open = SCIENCES.filter((s) => !s.awaitsBook || items.some((x) => x.kind === 'book' && x.category === s.books));
+  const pending = SCIENCES.filter((s) => !open.includes(s));
   return (
     <Screen gap={14}>
       <BackLink label="كل الأقسام" href="/more" />
       <Title>أقسام العلوم</Title>
       <WebGrid cols={3} tabletCols={2} gap={10}>
-        {SCIENCES.map((s) => (
+        {open.map((s) => (
           <Card
             key={s.id}
             variant="app"
@@ -33,7 +37,7 @@ export default function Sciences() {
           </Card>
         ))}
       </WebGrid>
-      <Note>{`تحت الإعداد: ${PENDING_SCIENCES.join('، ')}.`}</Note>
+      {!!pending.length && <Note>{`تحت الإعداد: ${pending.map((s) => s.name).join('، ')}.`}</Note>}
     </Screen>
   );
 }

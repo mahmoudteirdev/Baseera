@@ -9,6 +9,8 @@ export interface Science {
   /** Library folder whose books belong here. */
   books: (typeof BOOK_CATEGORIES)[number];
   links: { label: string; href: Href }[];
+  /** Has nothing to open until a book is published in its folder; named under «تحت الإعداد» until then. */
+  awaitsBook?: true;
 }
 
 export const SCIENCES: Science[] = [
@@ -75,9 +77,7 @@ export const SCIENCES: Science[] = [
     links: [{ label: 'قصص الأنبياء والصحابة', href: '/stories' }],
   },
   { id: 'arabic', name: 'اللغة العربية', books: 'اللغة العربية', links: [] },
-  { id: 'firaq', name: 'الفرق', books: 'الفرق', links: [] },
-  { id: 'weak-hadith', name: 'أحاديث منتشرة لا تصح', books: 'أحاديث منتشرة لا تصح', links: [] },
+  { id: 'firaq', name: 'الفرق', books: 'الفرق', links: [], awaitsBook: true },
+  { id: 'weak-hadith', name: 'أحاديث منتشرة لا تصح', books: 'أحاديث منتشرة لا تصح', links: [], awaitsBook: true },
+  { id: 'religions', name: 'الأديان', books: 'الأديان', links: [], awaitsBook: true },
 ];
-
-/** Sections with nothing to open yet; named once at the end of the list. */
-export const PENDING_SCIENCES = ['الأديان'];

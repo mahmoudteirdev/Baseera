@@ -1,7 +1,7 @@
 /** قارئ الكتاب — `s.book`: font size, in-book search, highlight → دفتر الفوائد (with source), report, download, page progress. */
 import { useLocalSearchParams } from 'expo-router';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
 import { ReportLink, Segmented, Skeleton } from '@/components/core/parts';
@@ -24,7 +24,7 @@ import { useUi } from '@/state/ui-store';
 import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
 import { useMounted } from '@/utils/useMounted';
-import { cleanBookTitle, formatChapterBlocks } from '@/utils/bookFormatter';
+import { cleanBookTitle, formatChapterBlocks, type BookBlockKind } from '@/utils/bookFormatter';
 
 export default function Book() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -78,6 +78,53 @@ export default function Book() {
 /** The edition as recorded, without its web address. */
 const editionText = (src?: string | null) => (src ?? '').replace(/\s*\((?:https?:\/\/)?shamela\.ws[^)]*\)/g, '').replace(/https?:\/\/\S+/g, '').trim();
 
+/** Paragraphs added per step: a short book is drawn at once, a long one opens on its first pages and fills in below. */
+const STEP = 150;
+
+interface Para {
+  key: string;
+  chapter: string;
+  text: string;
+  kind: BookBlockKind;
+  ci: number;
+}
+
+/** One paragraph, preceded by its chapter title when it opens one. Memoised: scrolling must not redraw a whole book. */
+const BookPara = memo(function BookPara({ p, n, opens, fs, lh, marked, hit, active, onToggle, onPlace }: { p: Para; n: number; opens: boolean; fs: number; lh: number; marked: boolean; hit: boolean; active: boolean; onToggle: (key: string) => void; onPlace: (key: string, e: LayoutChangeEvent) => void }) {
+  const { t } = useTheme();
+  return (
+    <View onLayout={(e) => onPlace(p.key, e)}>
+      {opens && (
+        <Txt font="display" size={fs + 5} weight={700} lh={1.5} accessibilityRole="header" style={{ marginTop: n > 1 ? 44 : 12, marginBottom: 12 }}>
+          {p.chapter}
+        </Txt>
+      )}
+      {p.kind !== 'body' ? (
+        <Txt font="display" size={fs + (p.kind === 'heading' ? 2 : 0)} weight={700} color={t.primary} lh={1.5} style={{ marginTop: 16, marginBottom: 4 }}>
+          {p.text}
+        </Txt>
+      ) : (
+        <Press
+          onPress={() => onToggle(p.key)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: marked }}
+          label={`تحديد الفقرة ${n}`}
+          style={{
+            borderRadius: 12,
+            paddingVertical: 8,
+            paddingHorizontal: 10,
+            marginHorizontal: -10,
+            backgroundColor: marked || active ? t.goldSoft : hit ? 'rgba(196, 166, 106, 0.18)' : 'transparent',
+            borderWidth: active ? 1.5 : 0,
+            borderColor: active ? t.goldInk : 'transparent',
+          }}>
+          <BookText text={p.text} fs={fs} lh={lh} />
+        </Press>
+      )}
+    </View>
+  );
+});
+
 function RegularBookReader({ item, loading }: { item: LibraryItem; loading: boolean }) {
   const { t, r, lhBook, cs, font, dark } = useTheme();
   const { width, height, isWebDesktop } = useLayout();
@@ -119,7 +166,7 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
     return m ? m[1].trim() : item.title;
   }, [item.title]);
 
-  const paras = useMemo(
+  const paras = useMemo<Para[]>(
     () =>
       item.chapters.flatMap((c, ci) =>
         formatChapterBlocks(c.paragraphs).map((blk, bi) => ({
@@ -133,26 +180,46 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
     [item]
   );
 
+  const [shown, setShown] = useState(STEP);
+  const complete = shown >= paras.length;
+  useEffect(() => {
+    if (complete) return;
+    const id = setTimeout(() => startTransition(() => setShown((x) => x + STEP)), 0);
+    return () => clearTimeout(id);
+  }, [complete, shown]);
+
+  // A paragraph asked for before it is drawn is scrolled to as soon as it has a place.
+  const awaited = useRef<{ key: string; gap: number } | null>(null);
+  const scrollToPara = useCallback((key: string, gap: number) => {
+    const y = paraOffsets.current[key];
+    awaited.current = typeof y === 'number' ? null : { key, gap };
+    if (typeof y === 'number') scrollRef.current?.scrollTo({ y: Math.max(0, y - gap), animated: true });
+  }, []);
+  const { registerBlock } = anchor;
+  const place = useCallback(
+    (key: string, e: LayoutChangeEvent) => {
+      const { y, height: h } = e.nativeEvent.layout;
+      paraOffsets.current[key] = y;
+      registerBlock(key, y, h);
+      if (awaited.current?.key === key) scrollToPara(key, awaited.current.gap);
+    },
+    [registerBlock, scrollToPara],
+  );
+  const toggleHl = useCallback((key: string) => setHl((x) => ({ ...x, [key]: !x[key] })), []);
+
   const dq = useDeferredValue(q);
   const hits = useMemo(() => (dq.trim() ? paras.filter((p) => p.text.includes(dq.trim())) : []), [paras, dq]);
+  const hitKeys = useMemo(() => new Set(hits.map((p) => p.key)), [hits]);
 
   // Jump to first hit when query changes
   useEffect(() => {
     if (hits.length > 0 && dq.trim()) {
-      const target = hits[0];
-      const y = paraOffsets.current[target.key];
-      if (typeof y === 'number') {
-        scrollRef.current?.scrollTo({ y: Math.max(0, y - 90), animated: true });
-      }
+      scrollToPara(hits[0].key, 90);
     }
-  }, [hits, dq]);
+  }, [hits, dq, scrollToPara]);
 
   const scrollToHit = (targetPara: (typeof paras)[0]) => {
-    if (!targetPara) return;
-    const y = paraOffsets.current[targetPara.key];
-    if (typeof y === 'number') {
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - 90), animated: true });
-    }
+    if (targetPara) scrollToPara(targetPara.key, 90);
   };
 
   const handleNextHit = () => {
@@ -219,7 +286,7 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
   const openChapter = (ci: number) => {
     setTocOpen(false);
     const first = paras.find((p) => p.ci === ci);
-    if (first) scrollRef.current?.scrollTo({ y: Math.max(0, (paraOffsets.current[first.key] ?? 0) - 8), animated: true });
+    if (first) scrollToPara(first.key, 8);
   };
   const chapterStarts = paras.filter((p, i) => i === 0 || paras[i - 1].ci !== p.ci);
   const sideToc = isWebDesktop && chapterStarts.length > 1;
@@ -254,11 +321,12 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
         const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
         const max = Math.max(1, contentSize.height - layoutMeasurement.height);
         const pr = Math.min(1, Math.max(0, contentOffset.y / max));
-        setProgress(pr);
         const line = contentOffset.y + 120;
         let at = 0;
         for (const p of chapterStarts) if ((paraOffsets.current[p.key] ?? Infinity) <= line) at = p.ci;
         setChapter(at);
+        if (!complete) return; // the page is a share of the full height, unknown until the whole book is drawn
+        setProgress(pr);
 
         if (saveProgressTimeout.current) clearTimeout(saveProgressTimeout.current);
         saveProgressTimeout.current = setTimeout(() => {
@@ -268,7 +336,7 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
       }}
       onContentSizeChange={(w, h) => {
         anchor.handleContentSizeChange(w, h);
-        if (resumed.current || !paras.length || h <= height) return;
+        if (resumed.current || !paras.length || !complete || h <= height) return;
         resumed.current = true;
         if (resumePage > 1) {
           const max = h - (height - headerH - 56);
@@ -493,7 +561,7 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
           )}
           <View style={{ backgroundColor: bg, borderTopWidth: 1, borderColor: t.line, paddingTop: 10, paddingHorizontal: 20, paddingBottom: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Txt size={14} color={t.muted} weight={600}>
-              صفحة {page} من {realPages}
+              {complete ? `صفحة ${page} من ${realPages}` : 'جارٍ تحميل باقي الكتاب…'}
             </Txt>
             <View style={{ flex: 1 }}>
               <ProgressBar value={progress * 100} animated={false} height={5} label="موضع القراءة" />
@@ -518,54 +586,22 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
           </Txt>
         ) : null}
       </View>
-      {paras.map((p, i) => {
-        const isHit = hits.includes(p);
-        const isActiveHit = hits[activeHitIndex]?.key === p.key;
-
-        return (
-          <View
-            key={p.key}
-            onLayout={(e) => {
-              paraOffsets.current[p.key] = e.nativeEvent.layout.y;
-              anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height);
-            }}>
-            {(i === 0 || paras[i - 1].ci !== p.ci) && (
-              <Txt font="display" size={READING_FS[bookFs] + 5} weight={700} lh={1.5} accessibilityRole="header" style={{ marginTop: i > 0 ? 44 : 12, marginBottom: 12 }}>
-                {p.chapter}
-              </Txt>
-            )}
-            {p.kind !== 'body' ? (
-              <Txt font="display" size={READING_FS[bookFs] + (p.kind === 'heading' ? 2 : 0)} weight={700} color={t.primary} lh={1.5} style={{ marginTop: 16, marginBottom: 4 }}>
-                {p.text}
-              </Txt>
-            ) : (
-              <Press
-                onPress={() => setHl({ ...hl, [p.key]: !hl[p.key] })}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: !!hl[p.key] }}
-                label={`تحديد الفقرة ${i + 1}`}
-                style={{
-                  borderRadius: 12,
-                  paddingVertical: 8,
-                  paddingHorizontal: 10,
-                  marginHorizontal: -10,
-                  backgroundColor: hl[p.key]
-                    ? t.goldSoft
-                    : isActiveHit
-                    ? t.goldSoft
-                    : isHit
-                    ? 'rgba(196, 166, 106, 0.18)'
-                    : 'transparent',
-                  borderWidth: isActiveHit ? 1.5 : 0,
-                  borderColor: isActiveHit ? t.goldInk : 'transparent',
-                }}>
-                <BookText text={p.text} fs={READING_FS[bookFs]} lh={lhBook} />
-              </Press>
-            )}
-          </View>
-        );
-      })}
-      {paras.length > 0 && (
+      {paras.slice(0, shown).map((p, i) => (
+        <BookPara
+          key={p.key}
+          p={p}
+          n={i + 1}
+          opens={i === 0 || paras[i - 1].ci !== p.ci}
+          fs={READING_FS[bookFs]}
+          lh={lhBook}
+          marked={!!hl[p.key]}
+          hit={hitKeys.has(p.key)}
+          active={hits[activeHitIndex]?.key === p.key}
+          onToggle={toggleHl}
+          onPlace={place}
+        />
+      ))}
+      {paras.length > 0 && complete && (
         <View style={{ alignItems: 'center', paddingTop: 28, paddingBottom: 16 }}>
           <ReportLink where={`كتاب ${item.title}`} label="أبلغ عن ملاحظة أو خطأ في هذا الكتاب" />
         </View>

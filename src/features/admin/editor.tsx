@@ -165,6 +165,7 @@ export function specFor(kind: ContentKind, slot: string, L: Strings): Field[] {
         { key: 'category', type: 'select', label: f.category, options: opts(BOOK_CATEGORIES) },
         { key: 'author', type: 'text', label: f.author },
         { key: 'source', type: 'text', label: f.source },
+        { key: 'url', type: 'text', label: f.url, ltr: true },
         { key: 'pages', type: 'number', label: f.pages, min: 1, max: 100000 },
         { key: 'chapters', type: 'repeat', label: f.chapters, fields: [{ key: 'title', type: 'text', label: f.chapterTitle }, { key: 'paragraphs', type: 'list', label: f.paragraphs, area: true }] },
       ];

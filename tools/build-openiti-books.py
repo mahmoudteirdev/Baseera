@@ -1,6 +1,6 @@
-"""Builds the paged-reader JSON of two classical books from their OpenITI text files.
+"""Builds the console import files («استيراد من ملف») of two classical books from their OpenITI text files.
 
-usage: python -I -X utf8 tools/build-openiti-books.py <folder with manar.txt and maqalat.txt> public/books
+usage: python -I -X utf8 tools/build-openiti-books.py <folder with manar.txt and maqalat.txt> <output folder>
 
 Sources (github.com/OpenITI, release data folders):
   manar.txt    0775AH  0751IbnQayyimJawziyya.ManarMunif.Shamela0008566-ara1
@@ -122,17 +122,12 @@ def write(book, chapters, pages, source_words):
     assert out == source_words, next((i, a, b) for i, (a, b) in enumerate(zip(out, source_words)) if a != b)
     for c in chapters:
         assert c['paragraphs'], c['title']
-        c['paragraphs'] = ['## $$$ ' + p for p in c['paragraphs']]  # the reader's own mark: keep each one apart
         assert not re.search(r'[A-Za-z~|<>_*]', c['title'] + ' '.join(c['paragraphs'])), c['title']
-    volume = {'volume': 1, 'title': book['title'], 'pageCount': pages, 'chaptersCount': len(chapters)}
-    payload = json.dumps({**volume, 'chapters': chapters}, ensure_ascii=False, separators=(',', ':'))
+        del c['page']
+    payload = json.dumps({**book, 'kind': 'book', 'pages': pages, 'chapters': chapters}, ensure_ascii=False, separators=(',', ':'))
     size = round(len(payload.encode()) / 1000)
-    index = {**book, 'totalVolumes': 1, 'totalChapters': len(chapters), 'totalPages': pages,
-             'volumes': [{**volume, 'sizeKb': size, 'firstChapter': chapters[0]['title']}]}
-    folder = OUT / book['id']
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / 'vol-01.json').write_text(payload, encoding='utf8', newline='\n')
-    (folder / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{book['id']}.json").write_text(payload, encoding='utf8', newline='\n')
     lengths = [sum(map(len, c['paragraphs'])) for c in chapters]
     print(book['id'], len(chapters), 'chapters', pages, 'pages', size, 'KB, longest', max(lengths), 'shortest', min(lengths))
 
@@ -164,10 +159,10 @@ def manar():
     assert len(chapters) == len(MANAR_TITLES)
     for c in chapters:
         assert ' '.join(words(c['title'])) in ' '.join(words(' '.join(c['paragraphs']))), c['title']
-    write({'id': 'al-manar-al-munif', 'title': 'المنار المنيف في الصحيح والضعيف', 'shortTitle': 'المنار المنيف',
+    write({'id': 'al-manar-al-munif', 'title': 'المنار المنيف في الصحيح والضعيف',
            'author': 'ابن قيم الجوزية (ت 751هـ)', 'category': 'أحاديث منتشرة لا تصح',
-           'source': 'مكتب المطبوعات الإسلامية، حلب — تحقيق عبد الفتاح أبو غدة',
-           'edition': 'الطبعة الأولى، 1390هـ - 1970م'}, chapters, 137, source)
+           'source': 'مكتب المطبوعات الإسلامية، حلب — تحقيق عبد الفتاح أبو غدة، الطبعة الأولى 1390هـ - 1970م',
+           'url': 'https://shamela.ws/book/8566'}, chapters, 137, source)
 
 
 def maqalat():
@@ -199,10 +194,10 @@ def maqalat():
         else:
             paragraphs.append(text)
         size += len(text)
-    write({'id': 'maqalat-al-islamiyyin', 'title': 'مقالات الإسلاميين واختلاف المصلين', 'shortTitle': 'مقالات الإسلاميين',
+    write({'id': 'maqalat-al-islamiyyin', 'title': 'مقالات الإسلاميين واختلاف المصلين',
            'author': 'أبو الحسن الأشعري (ت 324هـ)', 'category': 'الفرق',
-           'source': 'دار فرانز شتاينر، فيسبادن — تصحيح هلموت ريتر',
-           'edition': 'الطبعة الثالثة، 1400هـ - 1980م'}, chapters, 611, source)
+           'source': 'دار فرانز شتاينر، فيسبادن — تصحيح هلموت ريتر، الطبعة الثالثة 1400هـ - 1980م',
+           'url': 'https://shamela.ws/book/37614'}, chapters, 611, source)
 
 
 manar()

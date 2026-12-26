@@ -166,3 +166,29 @@ test('console has no horizontal overflow', async ({ page }) => {
     expect(over, v).toBeLessThanOrEqual(0);
   }
 });
+
+test('a book file is imported as a draft; an unfinished file is refused', async ({ page }) => {
+  const b = await staff(page);
+  await page.goto('/admin', { waitUntil: 'networkidle' });
+  await page.getByText('فتح لوحة المراجعة المتقدمة').click();
+  await page.getByRole('tab', { name: 'المحتوى' }).click();
+  await page.getByLabel('المكتبة والصوتيات').first().click();
+  const pick = (body: unknown) => page.getByLabel('استيراد من ملف').last().setInputFiles({ name: 'book.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body)) });
+  const book = { id: 'test-book', kind: 'book', category: 'الفرق', title: 'كتاب الاختبار', author: 'مؤلف', source: 'دار النشر', url: 'https://example.com/1', pages: 10, chapters: [{ title: 'باب', paragraphs: ['نص'] }] };
+  await pick({ ...book, chapters: [] });
+  await expect(page.getByText('الملف ليس كتابًا مكتملًا')).toBeVisible();
+  expect(rpcBody(b, 'admin_save_draft')).toHaveLength(0);
+  await pick(book);
+  await expect.poll(() => rpcBody(b, 'admin_save_draft')).toEqual([{ p_kind: 'book', p_slot: 'test-book', p_data: { ...book, chapterCount: 1 } }]);
+  expect(rpcBody(b, 'admin_transition')).toHaveLength(0);
+});
+
+test('the dashboard names the step a draft takes, and says «published» only when the server does', async ({ page }) => {
+  const b = await staff(page);
+  await page.goto('/admin/queue', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'اعتماد ونشر' }).click();
+  await expect(page.getByText('سُجّل اعتمادك، ويلزم اعتماد آخر')).toBeVisible();
+  await page.getByRole('button', { name: 'إرسال للمراجعة' }).click();
+  await expect(page.getByText('أُرسل للمراجعة')).toBeVisible();
+  expect(rpcBody(b, 'admin_transition').map((x) => x.p_action)).toEqual(['approve', 'send']);
+});

@@ -57,6 +57,13 @@ interface DraftItem {
   data: any;
 }
 
+/** The one step a draft can take next (mirrors `admin_transition`). */
+const NEXT_STEP: Record<string, { action: string; label: string }> = {
+  draft: { action: 'send', label: 'إرسال للمراجعة' },
+  review: { action: 'approve', label: 'اعتماد ونشر' },
+  rejected: { action: 'reopen', label: 'إعادة إلى المسودات' },
+};
+
 interface StaffMember {
   user_id: string;
   email: string;
@@ -239,20 +246,21 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
     }
   };
 
-  // Approve Draft
-  const handleApproveDraft = async (draftId: string) => {
+  // Move a draft one step: send, approve or reopen
+  const handleDraftStep = async (draft: DraftItem) => {
     if (!supabase) return;
+    const { action } = NEXT_STEP[draft.status];
     try {
-      const { error } = await supabase.rpc('admin_transition', {
+      const { data: status, error } = await supabase.rpc('admin_transition', {
         p_kind: 'ct',
-        p_id: draftId,
-        p_action: 'send',
+        p_id: draft.id,
+        p_action: action,
       });
       if (error) throw error;
-      flash('تم اعتماد ونشر المسودة بنجاح! ✅');
+      flash(status === 'published' ? 'نُشر المحتوى' : action === 'send' ? 'أُرسل للمراجعة' : action === 'approve' ? 'سُجّل اعتمادك، ويلزم اعتماد آخر' : 'أُعيد إلى المسودات');
       loadData();
     } catch (err: any) {
-      flash(err?.message || 'تعذر اعتماد المسودة');
+      flash(err?.message || 'تعذر تحديث المسودة');
     }
   };
 
@@ -333,7 +341,7 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
   }
 
   if (consoleView) {
-    return <Console view={consoleView} onExit={() => setConsoleView(null)} />;
+    return <Console view={consoleView} onView={setConsoleView} onExit={() => setConsoleView(null)} />;
   }
 
   return (
@@ -823,12 +831,11 @@ export function MobileAdminDashboard({ initialTab }: { initialTab?: string }) {
                   <Txt size={12} color={t.muted}>
                     الحالة: <Txt size={12} weight={700} color="#F59E0B">{d.status}</Txt>
                   </Txt>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onPress={() => handleApproveDraft(d.id)}>
-                    اعتماد ونشر المسودة ✅
-                  </Button>
+                  {NEXT_STEP[d.status] && (
+                    <Button size="sm" variant="primary" onPress={() => handleDraftStep(d)}>
+                      {NEXT_STEP[d.status].label}
+                    </Button>
+                  )}
                 </Card>
               ))}
             </View>

@@ -1,5 +1,8 @@
 /** Pure console rules (no UI imports) — shared by the views and the unit tests. */
-import { MAX_STAGE, stageName, type Action, type Item, type Kind } from './store';
+import { BOOK_CATEGORIES } from '@/data/structural';
+import { LibraryItemSchema } from '@/state/content-store';
+
+import { MAX_STAGE, stageName, type Action, type Item, type Json, type Kind } from './store';
 import { MATRIX, S, type L as Strings, type Lang, type Role } from './strings';
 import type { ChipTone } from './ui';
 
@@ -32,3 +35,24 @@ export function mine(it: Item, role: Role) {
   return (it.kind !== 'rp' && it.stage === 0) || it.kind === 'ls';
 }
 
+/** A book file (one JSON object with its chapters) as draft data, or null when anything the review needs is missing. */
+export function parseBookFile(text: string): (Json & { id: string }) | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const res = LibraryItemSchema.safeParse(raw);
+  if (!res.success) return null;
+  const { id, kind, category, title, author, source, url, pages, chapters } = res.data;
+  const complete =
+    kind === 'book' &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) &&
+    BOOK_CATEGORIES.includes(category) &&
+    [title, author, source].every((x) => x?.trim()) &&
+    url?.startsWith('https://') &&
+    chapters.length > 0 &&
+    chapters.every((c) => c.title.trim() && c.paragraphs.length > 0 && c.paragraphs.every((p) => p.trim()));
+  return complete ? { id, kind, category, title, author, source, url, pages, chapterCount: chapters.length, chapters } : null;
+}
