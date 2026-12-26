@@ -359,7 +359,7 @@ export default function Prayer() {
               onPress={() => router.navigate(`/prayer/adhkar/${a.id}`)}
               label={
                 list.length
-                  ? `${a.name}${isAfter ? ` (${afterWin.prayer})` : ''} · ${done} من ${list.length}`
+                  ? `${a.name}${isAfter && pr.now ? ` (${afterWin.prayer})` : ''} · ${done} من ${list.length}`
                   : `${a.name} · بانتظار التوثيق`
               }
               style={{ minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -370,7 +370,8 @@ export default function Prayer() {
                 </Txt>
                 {isAfter && (
                   <Txt size={13} color={t.primary}>
-                    {`بعد صلاة ${afterWin.prayer} · يتجدد تلقائياً بعد كل صلاة`}
+                    {/* The static page was built at another time of day, so the prayer name waits for the clock. */}
+                    {`${pr.now ? `بعد صلاة ${afterWin.prayer} · ` : ''}يتجدد تلقائياً بعد كل صلاة`}
                   </Txt>
                 )}
               </View>
