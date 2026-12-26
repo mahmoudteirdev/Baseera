@@ -1,5 +1,5 @@
 /** Back links: the page before, across tabs, without loops or finished quiz steps. */
-import { originOf, stopKey, visit, type Stop } from '@/services/navTrail';
+import { leave, originOf, stopKey, visit, type Stop } from '@/services/navTrail';
 
 jest.mock('expo-router', () => ({}));
 
@@ -29,4 +29,10 @@ it('counts the next surah or gate as the same stop, and knows the origin before 
   expect(from(walk('/quran', '/reader/2', '/reader/3'))).toBe('/quran');
   expect(originOf(walk('/account'), '/stats')?.href).toBe('/account');
   expect(stopKey('/(tabs)/account')).toBe('/account');
+});
+
+it('going back from a direct link to its parent does not lead back again', () => {
+  const direct = walk('/sciences');
+  const atParent = visit(leave(direct, '/sciences'), { key: '/more', href: '/more', tab: null });
+  expect(from(atParent)).toBeUndefined();
 });

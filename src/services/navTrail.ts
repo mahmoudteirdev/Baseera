@@ -4,7 +4,7 @@
  */
 import { useGlobalSearchParams, usePathname, useRouter, useSegments, type Href } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { create } from 'zustand';
 
 export interface Stop {
@@ -35,6 +35,12 @@ export function visit(trail: Stop[], stop: Stop): Stop[] {
   return [...trail, stop];
 }
 
+/** Leaving `key` by a back link: it is no longer a place to return to. */
+export function leave(trail: Stop[], key: string): Stop[] {
+  const i = trail.findIndex((s) => s.key === key);
+  return i < 0 ? trail : trail.slice(0, i);
+}
+
 /** The page before `key`; when `key` is not recorded (just opened, or closing), the latest page. */
 export function originOf(trail: Stop[], key: string): Stop | undefined {
   const i = trail.findIndex((s) => s.key === key);
@@ -42,6 +48,26 @@ export function originOf(trail: Stop[], key: string): Stop | undefined {
 }
 
 const useTrail = create<{ trail: Stop[] }>()(() => ({ trail: [] }));
+
+/** On the web a refresh restarts the app; the trail is kept for the page it was on. */
+const SAVED = 'baseerah.trail';
+function restore(key: string): Stop[] {
+  if (Platform.OS !== 'web') return [];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SAVED) ?? '[]') as Stop[];
+    return saved[saved.length - 1]?.key === key ? saved : [];
+  } catch {
+    return [];
+  }
+}
+function save(trail: Stop[]) {
+  if (Platform.OS !== 'web') return;
+  try {
+    sessionStorage.setItem(SAVED, JSON.stringify(trail));
+  } catch {
+    // Storage is blocked: a refresh then falls back to the parent page.
+  }
+}
 
 /** Records every page change. Mounted once, in the root layout. */
 export function useRecordTrail() {
@@ -53,7 +79,11 @@ export function useRecordTrail() {
   const href = query ? `${pathname}?${query}` : pathname;
   const tab = segments[0] === '(tabs)' ? (segments[1] ?? '(home)') : null;
   useEffect(() => {
-    useTrail.setState((s) => ({ trail: visit(s.trail, { key: stopKey(pathname), href, tab }) }));
+    const key = stopKey(pathname);
+    const { trail } = useTrail.getState();
+    const next = visit(trail.length ? trail : restore(key), { key, href, tab });
+    useTrail.setState({ trail: next });
+    save(next);
   }, [pathname, href, tab]);
 }
 
@@ -67,6 +97,7 @@ export function useBack(parent: Href, toParent = false): { back: () => void; isP
   const isParent = !origin || origin.key === stopKey(typeof parent === 'string' ? parent : (parent.pathname ?? '/'));
   const back = () => {
     const href = isParent ? parent : (origin.href as Href);
+    useTrail.setState((s) => ({ trail: leave(s.trail, own) }));
     // `dismissTo` cannot leave the current tab.
     if (origin?.tab && current?.tab && origin.tab !== current.tab) router.navigate(href);
     else router.dismissTo(href);
