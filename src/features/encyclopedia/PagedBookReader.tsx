@@ -163,14 +163,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
     if (indexLoading) return;
     const pos: PosState = { vol: activeVol, chapterIndex: activeChapterIdx };
     void AsyncStorage.setItem(storageKeyPos, JSON.stringify(pos));
-    set({
-      lastBook: {
-        id: item.id,
-        title: `${item.title} (م ${activeVol})`,
-        page: activeChapterIdx + 1,
-      },
-    });
-  }, [activeVol, activeChapterIdx, indexLoading, item.id, item.title, storageKeyPos, set]);
+  }, [activeVol, activeChapterIdx, indexLoading, storageKeyPos]);
 
   // Consolidate fragmented sub-entries into parent topical chapters & clean titles
   const chapters = useMemo(() => {
@@ -187,6 +180,14 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
   }, [chapters, deferredChapterQuery]);
 
   const currentChapter: VolumeChapter | undefined = chapters[activeChapterIdx] ?? chapters[0];
+  // The open chapter's page, once the volume on screen is the chosen one.
+  const curPage = !volLoading && volPayload?.volume === activeVol ? currentChapter?.page : undefined;
+
+  // The library's «continue reading» card shows the printed page, so it waits for the volume.
+  useEffect(() => {
+    if (curPage === undefined) return;
+    set({ lastBook: { id: item.id, title: `${item.title} (م ${activeVol})`, page: curPage } });
+  }, [activeVol, curPage, item.id, item.title, set]);
 
   // Clean noise tokens, reflow broken ~70-char lines, and classify headings from body prose
   const dq = useDeferredValue(q);
@@ -378,6 +379,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           {/* Quick Chapter Selector Bar */}
           <Press
             onPress={() => setChapterModalOpen(true)}
+            disabled={curPage === undefined}
             label="فهرس أبواب المجلد"
             style={{
               flexDirection: 'row',
@@ -397,7 +399,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               </Txt>
             </View>
             <Txt size={13} color={t.primary} weight={700}>
-              فهرس الأبواب ({activeChapterIdx + 1}/{totalChaptersInVol}) ▾
+              {curPage === undefined ? 'فهرس الأبواب' : `فهرس الأبواب (${activeChapterIdx + 1}/${totalChaptersInVol}) ▾`}
             </Txt>
           </Press>
 
@@ -460,25 +462,29 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
               size="sm"
               variant="secondary"
               onPress={handlePrevChapter}
-              disabled={activeVol === 1 && activeChapterIdx === 0}
+              disabled={curPage === undefined || (activeVol === 1 && activeChapterIdx === 0)}
               style={{ flex: 1 }}>
               ‹ السابق
             </Button>
 
             <View style={{ alignItems: 'center', minWidth: 90 }}>
-              <Txt size={13} color={t.muted}>
-                باب {activeChapterIdx + 1} من {totalChaptersInVol}
-              </Txt>
-              <Txt size={13} weight={700} color={t.primary}>
-                ص {currentChapter?.page ?? 1}
-              </Txt>
+              {curPage !== undefined && (
+                <>
+                  <Txt size={13} color={t.muted}>
+                    باب {activeChapterIdx + 1} من {totalChaptersInVol}
+                  </Txt>
+                  <Txt size={13} weight={700} color={t.primary}>
+                    ص {curPage}
+                  </Txt>
+                </>
+              )}
             </View>
 
             <Button
               size="sm"
               variant="primary"
               onPress={handleNextChapter}
-              disabled={activeVol >= (index?.totalVolumes ?? 20) && activeChapterIdx === totalChaptersInVol - 1}
+              disabled={curPage === undefined || (activeVol >= (index?.totalVolumes ?? 20) && activeChapterIdx === totalChaptersInVol - 1)}
               style={{ flex: 1 }}>
               التالي ›
             </Button>

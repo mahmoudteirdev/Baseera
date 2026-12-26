@@ -65,7 +65,12 @@ it('shows a retry when the volume itself fails', async () => {
   mockVolume.mockRejectedValueOnce(new Error('offline'));
   await open();
   expect(await screen.findByText(/تعذّر تحميل المجلد 7/)).toBeTruthy();
+  expect(screen.queryByText(/باب 1 من/)).toBeNull();
+  await fireEvent.press(screen.getByText('التالي ›'));
+  expect(mockVolume).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByText('إعادة المحاولة'));
   await waitFor(() => expect(screen.queryByText(/تعذّر تحميل/)).toBeNull());
   expect(mockVolume).toHaveBeenCalledTimes(2);
+  // The library card shows the printed page of the chapter, not its position in the list.
+  expect(useApp.getState().lastBook).toEqual({ id: 'enc', title: 'موسوعة (م 7)', page: 3 });
 });
