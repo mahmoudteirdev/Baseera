@@ -17,6 +17,8 @@ import { STAGE2_SUBJECTS } from '@/data/stage2Data';
 import { MAP_NODES } from '@/data/structural';
 import { mapMastery, useAcademy } from '@/features/academy/useAcademy';
 import { useApp } from '@/state/app-store';
+import { resolveShariaTarget, usePublishedSharia } from '@/features/sharia/ready';
+import { useHasAudio } from '@/services/content';
 import { useContent } from '@/state/content-store';
 import { useTheme } from '@/theme/theme';
 
@@ -103,7 +105,6 @@ const DEFAULT_MAP_LINKS: Record<string, { label: string; target: Href; icon: str
   zakat: [
     { label: 'أحكام الزكاة والمصارف', target: '/sharia/0/2' as Href, icon: '⚖️' },
     { label: 'دروس الفقه والعبادات', target: '/academy/subject/fiqh' as Href, icon: '🎓' },
-    { label: 'موسوعة الشريعة', target: '/sharia' as Href, icon: '📖' },
     { label: 'المواد الصوتية', target: '/library?tab=audio' as Href, icon: '🎧' },
   ],
   siyam: [
@@ -212,12 +213,17 @@ export default function KnowledgeMap() {
       ? { label: `استعرض متطلبات المرحلة الثانية: ${node?.name ?? ''}`, href: '/academy/locked/2' as Href }
       : NODE_TARGETS[sel]
     : null;
-  const resolvedLinks = activeLinks.map((l) => {
+  const hasAudio = useHasAudio();
+  const publishedSharia = usePublishedSharia();
+  // Published map links point the audio entry at plain /library, so it is matched by label too.
+  const resolvedLinks = activeLinks.filter((l) => hasAudio || !l.label.startsWith('المواد الصوتية')).flatMap((l) => {
     const rawStr = typeof l.target === 'string' ? l.target : '';
+    const shariaTarget = resolveShariaTarget(sel ?? '', rawStr, publishedSharia);
+    if (!shariaTarget) return [];
     if (!stage2Unlocked && sel && STAGE2_NODE_SUBJECT[sel] && rawStr.startsWith('/academy/subject/')) {
-      return { ...l, target: '/academy/locked/2' as Href };
+      return [{ ...l, target: '/academy/locked/2' as Href }];
     }
-    return l;
+    return [{ ...l, target: shariaTarget as Href }];
   });
   const stage2Sub = sel ? STAGE2_SUBJECTS.find((s) => s.mapNodeId === sel) : null;
   const on = sel ? m.mastered(sel) : false;

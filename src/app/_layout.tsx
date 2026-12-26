@@ -31,7 +31,7 @@ if (Platform.OS !== 'web' && !I18nManager.isRTL) {
 const STARTUP_FONTS = Platform.OS === 'web' ? CORE_FONT_ASSETS : { ...CORE_FONT_ASSETS, ...QURAN_FONT_ASSETS };
 
 /** Routes outside the tab navigator never show the tab bar (prototype's hide list). */
-const TABBED_PREFIXES = ['/', '/academy', '/quran', '/library', '/account', '/prayer', '/hijri', '/paths', '/stories', '/sharia', '/quotes', '/plan', '/review'];
+const TABBED_PREFIXES = ['/', '/academy', '/quran', '/library', '/account', '/prayer', '/hijri', '/paths', '/stories', '/sharia', '/sciences', '/quotes', '/plan', '/review'];
 
 function Shell() {
   const { t, dark } = useTheme();

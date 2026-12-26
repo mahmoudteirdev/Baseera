@@ -60,6 +60,10 @@
       "destination": "/sharia/[topic]/[sub]"
     },
     {
+      "source": "/sciences/:id",
+      "destination": "/sciences/[id]"
+    },
+    {
       "source": "/stories/:tab/:i",
       "destination": "/stories/[tab]/[i]"
     },

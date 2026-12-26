@@ -2,7 +2,7 @@
  * المزيد — بوابة الحساب والخدمات والأدوات الإسلامية الشاملة.
  * تجمع الملف الشخصي، الإحصائيات، دفتر الفوائد، وجميع الأدوات والعبادات الإسلامية (+20 خدمة).
  */
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Platform, View } from 'react-native';
 
 import { Card } from '@/components/core/Card';
@@ -13,7 +13,8 @@ import { Txt } from '@/components/core/Txt';
 import { Hero } from '@/components/layout/Hero';
 import { Screen, Title, WebGrid } from '@/components/layout/Screen';
 import { DEVELOPER_INFO } from '@/data/credits';
-import { ICON, NAMES_OF_ALLAH_COUNT } from '@/data/structural';
+import { APP_SECTIONS } from '@/data/sections';
+import { ICON } from '@/data/structural';
 import { useAcademy } from '@/features/academy/useAcademy';
 import { S } from '@/features/admin/strings';
 import { useStaffRole } from '@/features/admin/useIsStaff';
@@ -23,138 +24,6 @@ import { useApp } from '@/state/app-store';
 import { useAppUpdater } from '@/features/updater/useAppUpdater';
 import { CURRENT_APP_VERSION } from '@/services/updater';
 import { useTheme } from '@/theme/theme';
-
-interface ToolItem {
-  id: string;
-  label: string;
-  href: Href;
-  value?: string;
-}
-
-interface ToolSection {
-  title: string;
-  items: ToolItem[];
-}
-
-const ISLAMIC_SECTIONS: ToolSection[] = [
-  {
-    title: 'العقيدة والتوحيد والمنهج الحق',
-    items: [
-      {
-        id: 'tawheed-gateways',
-        label: 'بوابات التوحيد واليقين',
-        href: '/tawheed' as Href,
-        value: '٧ بوابات',
-      },
-      {
-        id: 'names',
-        label: 'أسماء الله الحسنى الثابتة',
-        href: '/names' as Href,
-        value: `${NAMES_OF_ALLAH_COUNT} اسمًا`,
-      },
-      {
-        id: 'terms',
-        label: 'معجم المصطلحات الشرعية',
-        href: '/terms' as Href,
-      },
-    ],
-  },
-  {
-    title: 'العبادات والأذكار اليومية',
-    items: [
-      {
-        id: 'tasbeeh',
-        label: 'المسبحة الإلكترونية',
-        href: '/tasbeeh' as Href,
-      },
-      {
-        id: 'sunan',
-        label: 'السنن النبوية اليومية',
-        href: '/sunan' as Href,
-      },
-      {
-        id: 'adhkar',
-        label: 'أذكار المسلم',
-        href: '/prayer' as Href,
-      },
-      {
-        id: 'duas',
-        label: 'الأدعية المأثورة',
-        href: '/duas' as Href,
-      },
-    ],
-  },
-  {
-    title: 'القرآن الكريم',
-    items: [
-      {
-        id: 'khatmah',
-        label: 'متابع ختمة القرآن الكريم',
-        href: '/quran/khatmah' as Href,
-      },
-      {
-        id: 'vocab',
-        label: 'مفردات وغريب القرآن',
-        href: '/quran/vocab' as Href,
-      },
-      {
-        id: 'tajweed',
-        label: 'أحكام التجويد العملية',
-        href: '/quran/tajweed' as Href,
-      },
-    ],
-  },
-  {
-    title: 'الصلاة والتقويم والمواقيت',
-    items: [
-      {
-        id: 'qibla',
-        label: 'بوصلة القبلة ومواقيت الصلاة',
-        href: '/prayer' as Href,
-      },
-      {
-        id: 'kaaba',
-        label: 'الكعبة المشرفة ثلاثية الأبعاد',
-        href: '/prayer/kaaba' as Href,
-      },
-      {
-        id: 'hijri',
-        label: 'التقويم الهجري والمناسبات',
-        href: '/hijri' as Href,
-      },
-    ],
-  },
-  {
-    title: 'المتابعة والمراجع',
-    items: [
-      {
-        id: 'stats',
-        label: 'الإحصائيات',
-        href: '/stats' as Href,
-      },
-      {
-        id: 'quotes',
-        label: 'أقوال وحكم العلماء',
-        href: '/quotes' as Href,
-      },
-      {
-        id: 'sharia',
-        label: 'الموسوعة الشرعية',
-        href: '/sharia' as Href,
-      },
-      {
-        id: 'stories',
-        label: 'قصص الأنبياء والصحابة',
-        href: '/stories' as Href,
-      },
-      {
-        id: 'guide',
-        label: 'كيف تستفيد من تطبيق بصيرة؟',
-        href: '/guide' as Href,
-      },
-    ],
-  },
-];
 
 export default function AccountScreen() {
   const { t, pc, gc, dark } = useTheme();
@@ -260,7 +129,7 @@ export default function AccountScreen() {
       </WebGrid>
 
       <WebGrid cols={2} gap={24} align="start" style={{ marginTop: 8 }}>
-        {ISLAMIC_SECTIONS.map((section) => (
+        {APP_SECTIONS.map((section) => (
           <View key={section.title} style={{ gap: 10 }}>
             <Txt font="display" size={20} weight={700} accessibilityRole="header">
               {section.title}

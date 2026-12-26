@@ -1,4 +1,4 @@
-/** موسوعة الشريعة — `s.sharia` (list mode): disclaimer, search, 8-topic accordion. */
+/** الموسوعة الفقهية — `s.sharia` (list mode): disclaimer, search, accordion of the chapters that have content. */
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
@@ -8,25 +8,31 @@ import { Icon } from '@/components/core/Icon';
 import { DiamondBullet, EmptyState } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
-import { BackLink, Screen, Title } from '@/components/layout/Screen';
+import { BackLink, Note, Screen, Title } from '@/components/layout/Screen';
 import { ICON, SHARIA_TOPICS } from '@/data/structural';
+import { readyTopics, usePublishedSharia } from '@/features/sharia/ready';
 import { useTheme } from '@/theme/theme';
+
+const chapters = (n: number) => (n === 1 ? 'باب واحد' : n === 2 ? 'بابان' : `${n} أبواب`);
 
 export default function Sharia() {
   const { t, gc, font } = useTheme();
   const router = useRouter();
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
+  const ready = readyTopics(usePublishedSharia());
+  const [open, setOpen] = useState<string | null>(ready.length === 1 ? ready[0].name : null);
+  const count = (l: { subs: unknown[] }[]) => l.reduce((n, tp) => n + tp.subs.length, 0);
+  const morePending = count(ready) < count(SHARIA_TOPICS);
   const qq = q.trim();
-  const topics = SHARIA_TOPICS.map((tp, ti) => {
-    const subs = tp.subs.map((name, si) => ({ name, si })).filter((s) => !qq || tp.name.includes(qq) || s.name.includes(qq));
-    return { ...tp, ti, filtered: subs, open: qq ? subs.length > 0 : open === tp.name };
+  const topics = ready.map((tp) => {
+    const subs = tp.subs.filter((s) => !qq || tp.name.includes(qq) || s.name.includes(qq));
+    return { ...tp, filtered: subs, open: qq ? subs.length > 0 : open === tp.name };
   }).filter((x) => !qq || x.filtered.length > 0);
 
   return (
     <Screen gap={12}>
       <BackLink label="الرئيسية" href="/" />
-      <Title>موسوعة الشريعة</Title>
+      <Title>الموسوعة الفقهية</Title>
       <View style={{ backgroundColor: t.goldSoft, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 }}>
         <Txt size={14} color={t.goldInk} lh={1.9}>
           محتوى تعليمي مع بيان المصادر والإشراف العلمي. ليس منصة لإصدار أحكام على الأشخاص أو تنفيذ العقوبات.
@@ -48,14 +54,14 @@ export default function Sharia() {
           <Press
             onPress={() => setOpen(open === tp.name ? null : tp.name)}
             accessibilityState={{ expanded: tp.open }}
-            label={`${tp.name} · ${tp.subs.length} أبواب`}
+            label={`${tp.name} · ${chapters(tp.subs.length)}`}
             style={{ minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <DiamondBullet size={10} color={gc} />
             <Txt size={18} weight={600} style={{ flex: 1 }}>
               {tp.name}
             </Txt>
             <Txt size={14} color={t.muted}>
-              {tp.subs.length} أبواب
+              {chapters(tp.subs.length)}
             </Txt>
             <View style={{ transform: [{ rotate: tp.open ? '180deg' : '0deg' }] }}>
               <Icon d={ICON.chevronDown} size={20} color={t.muted} sw={2.2} />
@@ -78,6 +84,7 @@ export default function Sharia() {
           )}
         </Card>
       ))}
+      {morePending && !qq && <Note>باقي الأبواب تحت الإعداد.</Note>}
     </Screen>
   );
 }
