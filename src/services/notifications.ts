@@ -77,12 +77,20 @@ async function ensureChannels(_muadhin: MuadhinInfo = DEFAULT_MUADHIN) {
 
 const DAYS_AHEAD = 5;
 
+const QUIZ_ID = 'quiz-retry:';
+
 /** Rebuild the whole local schedule from the current settings and location. */
 export async function rescheduleAll(): Promise<{ scheduled: number; reason?: string }> {
   if (!notificationsSupported) return { scheduled: 0, reason: 'web' };
   const st = useApp.getState();
   const get = st.setting;
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  // Quiz reminders are not part of the rebuilt schedule, so they are kept while their setting is on.
+  const pending = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    pending
+      .filter((n) => !(n.identifier.startsWith(QUIZ_ID) && get('nQuiz')))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
   await cancelNativeAdhanAlarms();
   const wantPrayer = get('prayNotif');
   const wantAdhkar = get('adhkarRem');
@@ -124,7 +132,7 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
         if (p.name === 'الشروق') continue;
         if (wantPrayer) {
           const soundMuadhin = muadhin.isFajrOnly && p.name !== 'الفجر' ? DEFAULT_MUADHIN : muadhin;
-          const title = `حان وقت صلاة ${p.name} 🕌`;
+          const title = `حان وقت صلاة ${p.name}`;
           const body = loc.label ? `الله أكبر، الله أكبر · حسب موقعك: ${loc.label}` : 'الله أكبر، الله أكبر · الصلاة خير من النوم';
           if (useNativeAdhan && p.at.getTime() > now) {
             nativePrayerAlarms.push({
@@ -151,14 +159,14 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
         const asr = times[3].at;
         await at(
           new Date(fajr.getTime() + 25 * 60000),
-          'أذكار الصباح ☀️',
+          'أذكار الصباح',
           '«أصبحنا وأصبح الملك لله والحمد لله» · ابدأ يومك بذكر الله وحصنه.',
           'reminders',
           '/prayer/adhkar/morning'
         );
         await at(
           new Date(asr.getTime() + 20 * 60000),
-          'أذكار المساء 🌙',
+          'أذكار المساء',
           '«أمسينا وأمسى الملك لله والحمد لله» · حصّن نفسك بأذكار المساء.',
           'reminders',
           '/prayer/adhkar/evening'
@@ -168,10 +176,10 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
       // موعد بديل لأذكار الصباح والمساء في حال عدم تفعيل الموقع
       const mD = new Date(day);
       mD.setHours(6, 30, 0, 0);
-      await at(mD, 'أذكار الصباح ☀️', '«أصبحنا وأصبح الملك لله والحمد لله» · ابدأ يومك بذكر الله.', 'reminders', '/prayer/adhkar/morning');
+      await at(mD, 'أذكار الصباح', '«أصبحنا وأصبح الملك لله والحمد لله» · ابدأ يومك بذكر الله.', 'reminders', '/prayer/adhkar/morning');
       const eD = new Date(day);
       eD.setHours(17, 0, 0, 0);
-      await at(eD, 'أذكار المساء 🌙', '«أمسينا وأمسى الملك لله والحمد لله» · حصّن نفسك بأذكار المساء.', 'reminders', '/prayer/adhkar/evening');
+      await at(eD, 'أذكار المساء', '«أمسينا وأمسى الملك لله والحمد لله» · حصّن نفسك بأذكار المساء.', 'reminders', '/prayer/adhkar/evening');
     }
 
     // تذكير الورد القرآني اليومي
@@ -183,7 +191,7 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
         const sMeta = surah(lr.surah);
         await at(
           qD,
-          'وردك القرآني اليوم 📖',
+          'وردك القرآني اليوم',
           `«اقرأوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه» · تابع من سورة ${sMeta.name} (الآية ${lr.ayah}).`,
           'reminders',
           `/reader/${lr.surah}?ayah=${lr.ayah}`
@@ -191,7 +199,7 @@ export async function rescheduleAll(): Promise<{ scheduled: number; reason?: str
       } else {
         await at(
           qD,
-          'وردك القرآني اليوم 📖',
+          'وردك القرآني اليوم',
           '«اقرأوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه» · خصّص وقتاً لتلاوة وردك اليومي.',
           'reminders',
           '/quran'
@@ -232,6 +240,7 @@ export async function remindQuizRetry(code: string) {
   d.setDate(d.getDate() + 1);
   d.setHours(18, 0, 0, 0);
   await Notifications.scheduleNotificationAsync({
+    identifier: `${QUIZ_ID}${code}`,
     content: { title: 'أعد المحاولة', body: `راجع الدرس ${code} ثم أعد اختباره.` },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: d, channelId: 'reminders' },
   });

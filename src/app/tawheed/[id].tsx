@@ -557,7 +557,7 @@ function TawheedGateDetailBody({ id }: { id?: string }) {
                   </Txt>
                   <Txt size={15} color={t.ink} align="center" style={{ marginTop: 4 }}>
                     {quizScore >= 70
-                      ? 'مبارك! أتقنت براهين هذه البوابة وفُك قفل البوابة التالية بنجاح.'
+                      ? 'اجتزت هذه البوابة، وفُتحت البوابة التالية.'
                       : 'لم تجتز النسبة المطلوبة (٧٠٪). يمكنك مراجعة الأدلة والآثار وإعادة المحاولة.'}
                   </Txt>
                 </Card>

@@ -62,7 +62,7 @@ export default function Welcome() {
         label="تسجيل الدخول عبر Google"
         onSuccess={(message) => {
           pull().catch(() => {});
-          flash(message ?? 'مرحبًا بك! تم الدخول بحساب Google');
+          flash(message ?? 'تم الدخول بحساب Google');
           enterApp();
         }}
         onError={(err) => flash(err)}
@@ -107,7 +107,7 @@ export default function Welcome() {
               </Txt>
               <View style={{ width: 56, height: 2, backgroundColor: gc }} />
               <Txt size={20} weight={600} color="#F2F7F5" lh={1.6}>
-                رحلتك في طلب العلم الشرعي — من الكتاب والسنة بفهم السلف الصالح
+                طلب العلم الشرعي من الكتاب والسنة بفهم السلف الصالح
               </Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
                 {['الأكاديمية الإسلامية', 'القرآن الكريم والتفسير', 'المكتبة والصوتيات', 'مواقيت الصلاة والأذكار'].map((feat) => (
@@ -142,7 +142,7 @@ export default function Welcome() {
                 boxShadow: '0px 18px 42px rgba(0, 0, 0, 0.25)',
               }}>
               <Txt font="display" size={24} weight={700} color="#FFFFFF" align="center" style={{ marginBottom: 4 }}>
-                ابدأ رحلتك الآن
+                الدخول إلى بصيرة
               </Txt>
               {authActions}
             </View>

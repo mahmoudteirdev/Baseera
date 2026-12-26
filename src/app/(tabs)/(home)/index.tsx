@@ -108,11 +108,8 @@ export default function Home() {
     <Screen gap={18}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
-          <Txt size={15} color={t.muted}>
-            السلام عليكم ورحمة الله
-          </Txt>
           <Txt font="display" size={30} weight={700} lh={1.4} accessibilityRole="header">
-            أهلًا بك يا طالب العلم
+            {isWebWide ? 'الرئيسية' : 'بصيرة'}
           </Txt>
         </View>
         {!isWebWide && (
@@ -133,7 +130,7 @@ export default function Home() {
             variant="app"
             pad={16}
             onPress={() => router.navigate('/prayer')}
-            label="مواقيت الصلاة والعد التنازلي المباشر بالثواني"
+            label="مواقيت الصلاة"
             style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt size={13} color={t.muted}>
@@ -504,7 +501,7 @@ export default function Home() {
       {/* Unified More Hub Gateway */}
       <Press
         onPress={() => router.navigate('/more')}
-        label="بوابة العبادات والأقسام الشاملة"
+        label="كل الأقسام"
         style={{
           backgroundColor: t.goldSoft,
           borderRadius: r(20),
@@ -518,7 +515,7 @@ export default function Home() {
         }}>
         <CornerDiamond size={86} left={-26} bottom={-26} color={gc} opacity={0.45} />
         <Txt font="display" size={20} weight={700} lh={1.4} style={{ flex: 1 }}>
-          بوابة العبادات والأقسام
+          كل الأقسام
         </Txt>
         <Icon d={ICON.forward} size={16} color={t.goldInk} sw={2.2} directional />
       </Press>

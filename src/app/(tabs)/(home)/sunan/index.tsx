@@ -205,7 +205,7 @@ export default function SunanScreen() {
                 <Press
                   onPress={() => {
                     toggleSunan(item.id);
-                    flash(done ? `أُلغي تسجيل ${item.title}` : `أحسنت! سُجّلت ${item.title} في ميزان حسناتك`);
+                    flash(done ? `أُلغي تسجيل ${item.title}` : `سُجّلت ${item.title}`);
                   }}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: done }}

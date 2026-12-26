@@ -36,7 +36,6 @@ export const SETTINGS_DEFAULTS = {
   autoNext: true,
   wifi: true,
   quality: 'عالية',
-  goal: '15 دقيقة',
   dailyRem: true,
   nDaily: true,
   nQuiz: true,
@@ -256,7 +255,8 @@ interface Actions {
 
   recordQuiz: (lesson: Lesson, answers: number[]) => { pct: number; right: number; pass: boolean };
   rateSrs: (id: string, days: 1 | 3 | 7) => void;
-        resetProgress: () => void;
+  /** Clear learning progress only; prayer, Quran and adhkar logs stay. */
+  resetProgress: () => void;
   recordDevice: (entry: DeviceEntry) => void;
   removeDevice: (id: string) => void;
 
@@ -408,7 +408,7 @@ export const useApp = create<AppState & Actions>()(
           touch({ srs: { ...get().srs, [id]: { ...card, interval: days, due: startOfDay() + days * DAY, reviews: card.reviews + 1 } } });
         },
         resetProgress: () =>
-          touch({ passed: {}, attempts: {}, lastAnswers: {}, mast: {}, pathDone: {}, prayed: {}, prayedAt: {}, quranLog: {}, adC: {}, srs: {}, planDone: {}, pendingQuizzes: [] }),
+          touch({ passed: {}, attempts: {}, lastAnswers: {}, mast: {}, pathDone: {}, srs: {}, planDone: {}, pendingQuizzes: [] }),
         recordDevice: (entry) =>
           touch({ devices: { ...get().devices, [entry.id]: entry } }),
         removeDevice: (id) => {

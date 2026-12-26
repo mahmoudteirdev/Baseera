@@ -237,7 +237,7 @@ export const useAppUpdater = create<UpdaterState>((set, get) => ({
 
   minimizeDuringDownload: () => {
     set({ modalVisible: false });
-    useUi.getState().flash('يستمر تنزيل التحديث في الخلفية عبر شريط الإشعارات 📥');
+    useUi.getState().flash('يستمر تنزيل التحديث في الخلفية عبر شريط الإشعارات');
   },
 
   installReadyUpdate: async () => {

@@ -118,7 +118,7 @@ export default function TasbeehScreen() {
       id: `custom_${Date.now()}`,
       text: trimmed,
       target: target || 33,
-      virtue: 'ذكر مبارك مضاف من قِبلك؛ الذكر حياة القلوب وطمأنينة النفوس.',
+      virtue: 'ذكر أضفته أنت.',
       ref: 'ذكر حر',
     };
     setSelectedPreset(newPreset);

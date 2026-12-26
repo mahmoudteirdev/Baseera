@@ -61,7 +61,7 @@ export default function SignIn() {
     (customMsg?: string) => {
       set({ onboarded: true });
       pull().catch(() => {});
-      flash(customMsg ?? 'مرحبًا بك');
+      flash(customMsg ?? 'تم تسجيل الدخول');
       router.replace((redirect as Href) || '/');
     },
     [flash, redirect, router, set],
@@ -151,7 +151,7 @@ export default function SignIn() {
         label="تسجيل الدخول عبر Google"
         busy={busy}
         onBusyChange={setBusy}
-        onSuccess={(message) => done(message ?? 'مرحبًا بك! تم الدخول بحساب Google')}
+        onSuccess={(message) => done(message ?? 'تم الدخول بحساب Google')}
         onError={(errorText) => setMsg({ ok: false, text: errorText })}
       />
       {mode === 'in' && (

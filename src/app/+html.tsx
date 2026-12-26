@@ -2,7 +2,7 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 import type { PropsWithChildren } from 'react';
 
 const SITE_URL = 'https://baseera-app.vercel.app';
-const SITE_TITLE = 'بصيرة · Baseerah — رحلتك في طلب العلم الشرعي';
+const SITE_TITLE = 'بصيرة · Baseerah — طلب العلم الشرعي';
 const SITE_DESC =
   'منصة بصيرة التعليمية الإسلامية: قرآن كريم كامل مع التفسير والملاحظات الملوّنة، أكاديمية مراحل للعلوم الشرعية، مكتبة وصوتيات، أذكار ومواقيت صلاة واتجاه قبلة — مجانية وبلا إعلانات.';
 

@@ -22,7 +22,7 @@ export default function Paths() {
     <Screen gap={14}>
       <BackLink label="الرئيسية" href="/" />
       <Title>المسارات الموضوعية</Title>
-      <Lead>رحلات قصيرة تجمع دروسًا وأحكامًا وكتبًا وصوتيات في موضوع واحد، بترتيب يناسب المبتدئ.</Lead>
+      <Lead>مسارات قصيرة تجمع دروسًا وأحكامًا وكتبًا وصوتيات في موضوع واحد، بترتيب يناسب المبتدئ.</Lead>
       {PATHS.map((p) => {
         const pathData = paths[p.id] ?? DEFAULT_PATHS[p.id];
         const steps = pathData?.steps ?? [];

@@ -20,10 +20,11 @@ jest.mock('@/services/muadhin', () => ({
 }));
 
 jest.mock('@/services/notifications', () => ({
-  notificationsSupported: false,
+  notificationsSupported: true,
 }));
 
 jest.mock('@/services/downloads', () => ({
+  downloadsSupported: true,
   usedMb: () => '0',
 }));
 
@@ -62,6 +63,7 @@ jest.mock('@/features/account/DevicesSheet', () => ({
 }));
 
 import Settings from '@/app/(tabs)/account/settings/index';
+import { useApp } from '@/state/app-store';
 import { ThemeProvider } from '@/theme/theme';
 
 const wrap = async (ui: ReactNode) =>
@@ -75,7 +77,9 @@ describe('Settings accordions', () => {
   it('toggles sections independently without collapsing already expanded sections above', async () => {
     await wrap(<Settings />);
 
-    // First section is open by default
+    // Every section starts closed
+    expect(screen.queryByText('خلفية القراءة')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('الملف والمظهر · مظهر، خط، قراءة، وصول'));
     expect(screen.getByText('خلفية القراءة')).toBeTruthy();
     expect(screen.queryByText('طريقة الحساب')).toBeNull();
     expect(screen.queryByText('التفسير المعتمد')).toBeNull();
@@ -95,5 +99,25 @@ describe('Settings accordions', () => {
     expect(screen.getByText('خلفية القراءة')).toBeTruthy();
     expect(screen.queryByText('طريقة الحساب')).toBeNull();
     expect(screen.getByText('التفسير المعتمد')).toBeTruthy();
+  });
+
+  it('shows one daily-lesson switch that turns the reminder fully on or off', async () => {
+    useApp.setState({ sv: { nDaily: false } });
+    await wrap(<Settings />);
+    await fireEvent.press(screen.getByLabelText('التعلّم · هدف يومي، تذكير، تقدّم'));
+    await fireEvent.press(screen.getByLabelText('الإشعارات · اختبارات، مواسم، محتوى'));
+    expect(screen.queryByText('الدرس اليومي')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('تذكير الدرس اليومي'));
+    expect(useApp.getState().sv).toMatchObject({ dailyRem: true, nDaily: true });
+    await fireEvent.press(screen.getByLabelText('تذكير الدرس اليومي'));
+    expect(useApp.getState().sv).toMatchObject({ dailyRem: false, nDaily: false });
+  });
+
+  it('hides account actions and shows sync as off while signed out', async () => {
+    await wrap(<Settings />);
+    await fireEvent.press(screen.getByLabelText('الحساب والأمان · دخول، أمان، أجهزة'));
+    expect(screen.queryByText('تسجيل الخروج')).toBeNull();
+    expect(screen.queryByText('تغيير كلمة المرور')).toBeNull();
+    expect(screen.getByLabelText('المزامنة: بعد تسجيل الدخول')).toBeTruthy();
   });
 });

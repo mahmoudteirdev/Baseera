@@ -67,7 +67,7 @@ export default function KhatmahScreen() {
   const handleStartNew = () => {
     startKhatmah(inputDays, 1, inputTitle || 'ختمة القرآن الكريم');
     setModalNew(false);
-    flash('تم بدء الختمة المباركة بنجاح، نسأل الله التوفيق والقبول');
+    flash('بدأت الختمة');
   };
 
   const handleAdvancePortion = () => {
@@ -100,10 +100,10 @@ export default function KhatmahScreen() {
         <View style={{ gap: 14 }}>
           <Hero radius={20} pad={20} gap={10} diamond={{ size: 120, left: -30, top: -30, color: 'rgba(196,166,106,.4)' }} lattice={false}>
             <Txt font="display" size={24} weight={700} color="#FFFFFF" lh={1.4}>
-              ابدأ ختمتك المباركة اليوم
+              ابدأ ختمة جديدة
             </Txt>
             <Txt size={15} color="#CFE0DA" lh={1.7}>
-              حدد المدة التي تناسب وقتك (30 يومًا، 60 يومًا، أو مدة مخصصة) وتابع وردك اليومي خطوة بخطوة حتى ختم كتاب الله.
+              حدد المدة التي تناسب وقتك (30 يومًا، 60 يومًا، أو مدة مخصصة) وتابع وردك اليومي حتى الختم.
             </Txt>
             <View style={{ paddingTop: 6 }}>
               <Press
@@ -260,7 +260,7 @@ export default function KhatmahScreen() {
           {curPage >= 604 ? (
             <Card variant="app" radius={20} pad={16} style={{ backgroundColor: t.goldSoft, borderColor: gc, gap: 10, alignItems: 'center' }}>
               <Txt font="display" size={24} weight={700} color={t.goldInk} align="center">
-                مبارك! أتممت قراءة القرآن الكريم كاملًا
+                أتممت قراءة القرآن الكريم كاملًا
               </Txt>
               <Txt size={15} color={t.goldInk} align="center">
                 تقبل الله طاعتكم، يُستحب الآن قراءة دعاء ختم القرآن الكريم.
@@ -277,7 +277,7 @@ export default function KhatmahScreen() {
                 <Press
                   onPress={() => {
                     completeKhatmah();
-                    flash('تم تسجيل الختمة في سجلك المبارك، هنيئاً لك!');
+                    flash('سُجّلت الختمة في سجلك');
                   }}
                   label="حفظ وإتمام الختمة"
                   style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, paddingHorizontal: 16, height: 44, borderRadius: r(14), justifyContent: 'center' }}>

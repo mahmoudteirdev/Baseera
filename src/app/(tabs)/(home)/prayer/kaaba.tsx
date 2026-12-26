@@ -178,7 +178,6 @@ export default function KaabaScreen() {
                   borderWidth: 1,
                   borderColor: isActive ? '#DFCA97' : 'rgba(196, 166, 106, 0.3)',
                 }}>
-                <Txt size={14}>{lm.icon}</Txt>
                 <Txt
                   size={12}
                   weight={isActive ? 700 : 500}
@@ -204,7 +203,6 @@ export default function KaabaScreen() {
               borderColor: 'rgba(196, 166, 106, 0.25)',
             }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-              <Txt size={16}>{currentLandmark.icon}</Txt>
               <Txt font="display" size={14} weight={700} color="#FAF8F2">
                 {currentLandmark.name}
               </Txt>

@@ -23,11 +23,12 @@ import { useAcademy } from '@/features/academy/useAcademy';
 import { useStaffRole } from '@/features/admin/useIsStaff';
 import { CityPickerSheet, useLocateAction } from '@/features/prayer/LocationPicker';
 import { deleteAccount, signOut, useSession } from '@/services/auth';
-import { usedMb } from '@/services/downloads';
+import { downloadsSupported, usedMb } from '@/services/downloads';
 import { exportData, wipeLocal } from '@/services/export';
 import { notificationsSupported } from '@/services/notifications';
 import { METHOD_OPTIONS } from '@/services/prayer';
 import { settingDefault, useApp, type SettingKey, type SettingsValues } from '@/state/app-store';
+import { useTawheed } from '@/state/tawheed-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
 
@@ -39,11 +40,11 @@ type Row =
   | { kind: 'info'; label: string; val: string };
 
 const SECTIONS = [
-  { title: 'الملف والمظهر', sum: 'لغة، مظهر، خط، قراءة، وصول', icon: ICON.palette },
-  { title: 'الصلاة والمواقيت', sum: 'موقع، طريقة حساب، تنبيهات', icon: ICON.moon },
-  { title: 'القرآن والصوتيات', sum: 'قارئ، سرعة، تنزيل', icon: ICON.headphones },
-  { title: 'التعلّم', sum: 'هدف يومي، تذكير، تقدّم', icon: ICON.cap },
-  { title: 'الإشعارات', sum: 'درس، اختبارات، مواسم', icon: ICON.bell },
+  { title: 'الملف والمظهر', sum: 'مظهر، خط، قراءة، وصول', icon: ICON.palette },
+  { title: 'الصلاة والمواقيت', sum: notificationsSupported ? 'موقع، طريقة حساب، تنبيهات' : 'موقع، طريقة حساب، أذان', icon: ICON.moon },
+  { title: 'القرآن والصوتيات', sum: downloadsSupported ? 'قارئ، سرعة، تنزيل' : 'قارئ، تفسير، سرعة', icon: ICON.headphones },
+  { title: 'التعلّم', sum: notificationsSupported ? 'هدف يومي، تذكير، تقدّم' : 'هدف يومي، تقدّم', icon: ICON.cap },
+  { title: 'الإشعارات', sum: 'اختبارات، مواسم، محتوى', icon: ICON.bell },
   { title: 'الخصوصية والبيانات', sum: 'مزامنة، أذونات، بياناتي', icon: ICON.shield },
   { title: 'الحساب والأمان', sum: 'دخول، أمان، أجهزة', icon: ICON.user },
   { title: 'عن بصيرة', sum: 'إشراف، تمويل، تواصل', icon: ICON.info },
@@ -53,14 +54,14 @@ export default function Settings() {
   const { t, pc, gc, r, dark, font } = useTheme();
   const router = useRouter();
   const st = useApp(
-    useShallow((s) => ({ dark: s.dark, fs: s.fs, ls: s.ls, rt: s.rt, hc: s.hc, rm: s.rm, location: s.location, pname: s.pname, passed: s.passed, sv: s.sv, set: s.set, setSetting: s.setSetting, resetProgress: s.resetProgress })),
+    useShallow((s) => ({ dark: s.dark, fs: s.fs, ls: s.ls, rt: s.rt, hc: s.hc, rm: s.rm, planMin: s.planMin, location: s.location, pname: s.pname, passed: s.passed, sv: s.sv, set: s.set, setSetting: s.setSetting, resetProgress: s.resetProgress })),
   );
   const flash = useUi((s) => s.flash);
   const openReport = useUi((s) => s.openReport);
   const { session } = useSession();
   const staffRole = useStaffRole();
   const { locate } = useLocateAction();
-  const [openSections, setOpenSections] = useState<Record<number, boolean>>({ 0: true });
+  const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [confirm, setConfirm] = useState<string | null>(null);
   const [pick, setPick] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
@@ -76,28 +77,24 @@ export default function Settings() {
   }, [session?.user?.id, session?.user?.user_metadata?.display_name]);
   const gv = <K extends SettingKey>(k: K) => (st.sv[k] === undefined ? settingDefault(k) : st.sv[k]) as SettingsValues[K];
   const sv = <K extends SettingKey>(k: K, v: SettingsValues[K]) => st.setSetting(k, v);
-  const tg = (k: 'prayNotif' | 'adhkarRem' | 'autoNext' | 'wifi' | 'dailyRem' | 'nDaily' | 'nQuiz' | 'nSeason' | 'nContent' | 'sync' | 'quranRem', label: string, sub?: string): Row => ({
+  const tg = (k: 'prayNotif' | 'adhkarRem' | 'autoNext' | 'wifi' | 'nQuiz' | 'nSeason' | 'nContent' | 'sync' | 'quranRem', label: string, sub?: string): Row => ({
     kind: 'toggle',
     label,
     sub,
     on: !!gv(k),
     tap: () => sv(k, !gv(k)),
   });
-  const notifSub = notificationsSupported ? undefined : 'التنبيهات متاحة في تطبيق الجوال';
+  /** Rows for reminders and downloads appear only where they work (the mobile app). */
+  const reminders = (...rows: Row[]) => (notificationsSupported ? rows : []);
+  const offline = (...rows: Row[]) => (downloadsSupported ? rows : []);
+  // One switch for the daily lesson; `nDaily` is the older second switch, kept in step with it.
+  const dailyOn = gv('dailyRem') && gv('nDaily');
   const FS = ['عادي', 'كبير', 'أكبر'];
-  const LS = ['مريح', 'متوسط', 'واسع'];
-  const GOAL: Record<string, 5 | 15 | 30> = { '5 دقائق': 5, '15 دقيقة': 15, '30 دقيقة': 30 };
+  const LS = ['متقارب', 'متوسط', 'متباعد'];
+  const GOAL = { '5 دقائق': 5, '15 دقيقة': 15, '30 دقيقة': 30 } as const;
 
   const sections: Row[][] = [
     [
-      {
-        kind: 'choice',
-        label: 'اللغة',
-        sub: 'العربية الآن، والإنجليزية لاحقًا',
-        opts: ['العربية', 'English'],
-        value: 'العربية',
-        pick: (v) => v === 'English' && flash('الواجهة الإنجليزية قيد الإعداد وستتوفر لاحقًا.'),
-      },
       { kind: 'choice', label: 'المظهر', opts: ['نهاري', 'ليلي'], value: dark ? 'ليلي' : 'نهاري', pick: (v) => st.set({ dark: v === 'ليلي' }) },
       { kind: 'choice', label: 'حجم الخط', opts: FS, value: FS[st.fs], pick: (v) => st.set({ fs: FS.indexOf(v) as 0 | 1 | 2 }) },
       { kind: 'choice', label: 'تباعد الأسطر', opts: LS, value: LS[st.ls], pick: (v) => st.set({ ls: LS.indexOf(v) as 0 | 1 | 2 }) },
@@ -118,8 +115,7 @@ export default function Settings() {
       { kind: 'choice', label: 'نظام الوقت', opts: ['12 ساعة', '24 ساعة'], value: gv('clock'), pick: (v) => sv('clock', v) },
       { kind: 'choice', label: 'وقت العصر', opts: ['الجمهور', 'الحنفي'], value: gv('asr'), pick: (v) => sv('asr', v) },
       { kind: 'choice', label: 'تعديل المواقيت (دقائق)', opts: ['−2', '−1', '0', '+1', '+2'], value: gv('adj'), pick: (v) => sv('adj', v) },
-      tg('prayNotif', 'تنبيهات الصلاة', notifSub),
-      tg('adhkarRem', 'تذكير الأذكار', notifSub ?? 'الصباح والمساء بعد الفجر والعصر'),
+      ...reminders(tg('prayNotif', 'تنبيهات الصلاة'), tg('adhkarRem', 'تذكير الأذكار', 'الصباح والمساء بعد الفجر والعصر')),
       { kind: 'link', label: 'المؤذن وصوت الأذان', sub: getMuadhinInfo(gv('muadhin')).name, tap: () => router.push('/account/settings/muadhin') },
     ],
     [
@@ -127,39 +123,50 @@ export default function Settings() {
       { kind: 'choice', label: 'نمط قراءة القرآن', sub: 'صفحات المصحف الشريف أو بطاقات الآيات', opts: ['صفحات المصحف', 'آيات مجزأة'], value: gv('quranMode'), pick: (v) => sv('quranMode', v as any) },
       { kind: 'choice', label: 'التفسير المعتمد', sub: 'أمهات كتب التفسير الموثوقة لأهل السنة والجماعة', opts: ['تفسير السعدي', 'التفسير الميسر', 'تفسير ابن كثير', 'تفسير البغوي', 'تفسير القرطبي', 'تفسير الطبري'], value: gv('tafsir'), pick: (v) => sv('tafsir', v as any) },
       { kind: 'choice', label: 'سرعة التشغيل', opts: ['0.75×', '1×', '1.25×', '1.5×'], value: gv('speed'), pick: (v) => sv('speed', v) },
-      tg('quranRem', 'تذكير الورد القرآني اليومي', notifSub ?? 'مساء كل يوم مع تذكير بآخر آية قرأتها'),
+      ...reminders(tg('quranRem', 'تذكير الورد القرآني اليومي', 'مساء كل يوم مع تذكير بآخر آية قرأتها')),
       tg('autoNext', 'الانتقال التلقائي إلى الآية التالية'),
-      tg('wifi', 'التنزيل عبر الواي فاي فقط'),
-      { kind: 'choice', label: 'حد مساحة التنزيلات', sub: `المستخدم حالياً: ${usedMb()} MB للسور والكتب`, opts: [...DOWNLOAD_QUOTA_LABELS], value: gv('dlQuota'), pick: (v) => sv('dlQuota', v) },
+      ...offline(tg('wifi', 'التنزيل عبر الواي فاي فقط'), {
+        kind: 'choice',
+        label: 'حد مساحة التنزيلات', sub: `المستخدم حالياً: ${usedMb()} MB للسور والكتب`, opts: [...DOWNLOAD_QUOTA_LABELS], value: gv('dlQuota'), pick: (v) => sv('dlQuota', v),
+      }),
       { kind: 'choice', label: 'جودة الصوت', sub: '«توفير» يستخدم ملفات أصغر حين تتوفر للقارئ', opts: ['توفير', 'عالية'], value: gv('quality'), pick: (v) => sv('quality', v) },
     ],
     [
       {
         kind: 'choice',
         label: 'الهدف اليومي',
-        opts: ['5 دقائق', '15 دقيقة', '30 دقيقة'],
-        value: gv('goal'),
-        pick: (v) => {
-          sv('goal', v);
-          st.set({ planMin: GOAL[v] ?? 15 });
-        },
+        opts: Object.keys(GOAL),
+        value: Object.keys(GOAL).find((k) => GOAL[k as keyof typeof GOAL] === st.planMin) ?? '',
+        pick: (v) => st.set({ planMin: GOAL[v as keyof typeof GOAL] }),
       },
-      tg('dailyRem', 'تذكير الدرس اليومي', notifSub ?? 'نرتّب لك «درسك اليوم» في الثامنة مساءً'),
+      ...reminders({
+        kind: 'toggle',
+        label: 'تذكير الدرس اليومي',
+        sub: 'نرتّب لك «درسك اليوم» في الثامنة مساءً',
+        on: dailyOn,
+        tap: () => {
+          sv('dailyRem', !dailyOn);
+          sv('nDaily', !dailyOn);
+        },
+      }),
       { kind: 'info', label: 'نسبة النجاح في الاختبارات', val: '85%' },
       {
         kind: 'danger',
         key: 'reset',
         label: 'إعادة ضبط التقدم',
-        sub: 'يحذف الدروس المكتملة والإضاءات',
+        sub: 'يحذف الدروس والاختبارات والإضاءات والخطة وبوابات التوحيد، ويبقى سجل الصلاة والقرآن والأذكار',
         run: () => {
           st.resetProgress();
+          useTawheed.getState().resetTawheedProgress();
           flash('أُعيد ضبط التقدم');
         },
       },
     ],
-    [tg('nDaily', 'الدرس اليومي', notifSub), tg('nQuiz', 'نتائج الاختبارات', notifSub ?? 'تذكير بإعادة الاختبار غير المجتاز في اليوم التالي'), tg('nSeason', 'المواسم والمناسبات', notifSub ?? 'رمضان والحج والأشهر الحرم'), tg('nContent', 'تحديثات المحتوى والتصحيحات', notifSub ?? 'تصل عند نشر محتوى موثّق جديد')],
+    reminders(tg('nQuiz', 'نتائج الاختبارات', 'تذكير بإعادة الاختبار غير المجتاز في اليوم التالي'), tg('nSeason', 'المواسم والمناسبات', 'رمضان والحج والأشهر الحرم'), tg('nContent', 'تحديثات المحتوى والتصحيحات', 'تصل عند نشر محتوى موثّق جديد')),
     [
-      tg('sync', 'مزامنة التقدم مع حسابي', session ? 'لمتابعة الدراسة على أي جهاز' : 'تعمل بعد تسجيل الدخول'),
+      session
+        ? tg('sync', 'مزامنة التقدم مع حسابي', 'لمتابعة الدراسة على أي جهاز')
+        : { kind: 'link', label: 'مزامنة التقدم مع حسابي', sub: 'تعمل بعد تسجيل الدخول', tap: () => router.push('/auth/sign-in') },
       {
         kind: 'link',
         label: 'الأذونات',
@@ -190,7 +197,7 @@ export default function Settings() {
               return;
             }
           }
-          wipeLocal();
+          await wipeLocal();
           flash('حُذفت بياناتك');
           router.replace('/welcome');
         },
@@ -198,23 +205,27 @@ export default function Settings() {
     ],
     [
       { kind: 'link', label: session ? 'الحساب' : 'طرق تسجيل الدخول', sub: session ? session.user.email : 'Google أو البريد وكلمة المرور أو رابط دخول', tap: () => router.push('/auth/sign-in') },
-      { kind: 'link', label: 'تغيير كلمة المرور', sub: session ? undefined : 'بعد تسجيل الدخول', tap: () => (session ? router.push('/auth/password') : router.push('/auth/sign-in')) },
+      ...(session ? [{ kind: 'link', label: 'تغيير كلمة المرور', tap: () => router.push('/auth/password') } as Row] : []),
       {
         kind: 'link',
         label: 'الأجهزة المرتبطة',
         sub: 'عرض تفاصيل الجهاز وإدارة الجلسات',
         tap: () => setDevicesOpen(true),
       },
-      {
-        kind: 'danger',
-        key: 'out',
-        label: 'تسجيل الخروج',
-        run: async () => {
-          if (session) await signOut('local');
-          st.set({ onboarded: false });
-          router.replace('/welcome');
-        },
-      },
+      ...(session
+        ? [
+            {
+              kind: 'danger',
+              key: 'out',
+              label: 'تسجيل الخروج',
+              run: async () => {
+                await signOut('local');
+                st.set({ onboarded: false });
+                router.replace('/welcome');
+              },
+            } as Row,
+          ]
+        : []),
     ],
     [
       { kind: 'link', label: 'الإشراف العلمي', sub: 'من يراجع المحتوى ومنهجه', tap: () => router.push('/account/settings/supervision') },
@@ -281,7 +292,7 @@ export default function Settings() {
             }}
             label={confirm === row.key ? `${row.label} — اضغط مرة أخرى للتأكيد` : row.label}
             style={{ minHeight: 30 }}>
-            {head(row.label, confirm === row.key ? 'اضغط مرة أخرى للتأكيد' : row.sub, '#B8412F')}
+            {head(row.label, confirm === row.key ? 'اضغط مرة أخرى للتأكيد' : row.sub, t.errInk)}
           </Press>,
         );
       case 'info':
@@ -324,6 +335,7 @@ export default function Settings() {
     <Screen
       gap={18}
       padBottom={32}
+      contentStyle={{ width: '100%', maxWidth: 760, alignSelf: 'center' }}
       overlay={
         <>
           <CityPickerSheet visible={pick} onClose={() => setPick(false)} />
@@ -359,11 +371,16 @@ export default function Settings() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {tile('المظهر', dark ? 'ليلي' : 'نهاري', ICON.moon, dark, () => st.set({ dark: !dark }))}
         {tile('حجم الخط', FS[st.fs], ICON.fontSize, st.fs > 0, () => st.set({ fs: ((st.fs + 1) % 3) as 0 | 1 | 2 }))}
-        {tile('تنبيهات الصلاة', gv('prayNotif') ? 'مفعّلة' : 'متوقفة', ICON.bell, !!gv('prayNotif'), () => sv('prayNotif', !gv('prayNotif')))}
-        {tile('المزامنة', gv('sync') ? 'مفعّلة' : 'متوقفة', ICON.sync, !!gv('sync'), () => sv('sync', !gv('sync')))}
+        {notificationsSupported
+          ? tile('تنبيهات الصلاة', gv('prayNotif') ? 'مفعّلة' : 'متوقفة', ICON.bell, !!gv('prayNotif'), () => sv('prayNotif', !gv('prayNotif')))
+          : tile('تنبيهات الصلاة', 'في تطبيق الجوال', ICON.bell, false, () => flash('التنبيهات متاحة في تطبيق الجوال'))}
+        {session
+          ? tile('المزامنة', gv('sync') ? 'مفعّلة' : 'متوقفة', ICON.sync, !!gv('sync'), () => sv('sync', !gv('sync')))
+          : tile('المزامنة', 'بعد تسجيل الدخول', ICON.sync, false, () => router.push('/auth/sign-in'))}
       </View>
       <View style={{ gap: 10 }}>
         {SECTIONS.map((sec, i) => {
+          if (!sections[i].length) return null;
           const isOpen = !!openSections[i];
           return (
             <View

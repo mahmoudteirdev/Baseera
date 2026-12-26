@@ -1,9 +1,12 @@
 /** «تصدير بياناتي» — a JSON copy of everything the app stores about the user. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
+import { deleteDownload } from '@/services/downloads';
 import { INITIAL_STATE, useApp } from '@/state/app-store';
+import { useTawheed } from '@/state/tawheed-store';
 
 export function exportPayload() {
   const st = useApp.getState();
@@ -34,7 +37,14 @@ export async function exportData(): Promise<'downloaded' | 'shared' | 'unavailab
   return 'shared';
 }
 
+/** Personal records kept outside the stores: reading positions, saved terms and this device's id. */
+const USER_KEYS = ['baseerah_encyclopedia_pos_', '@baseera:term_bookmarks', '@baseerah_device_id'];
+
 /** Wipe all local data (used by «حذف حسابي وبياناتي» when signed out, and after server deletion). */
-export function wipeLocal() {
+export async function wipeLocal() {
+  useApp.getState().downloads.forEach((d) => deleteDownload(d.id));
   useApp.setState({ ...INITIAL_STATE, updatedAt: Date.now() });
+  useTawheed.getState().resetTawheedProgress();
+  const keys = await AsyncStorage.getAllKeys();
+  await AsyncStorage.multiRemove(keys.filter((k) => USER_KEYS.some((p) => k.startsWith(p))));
 }

@@ -57,7 +57,7 @@ export const useTermsStore = create<TermsState>((set, get) => ({
     // 1. Load bookmarks
     try {
       const bm = await AsyncStorage.getItem('@baseera:term_bookmarks');
-      if (bm) set({ bookmarkedIds: JSON.parse(bm) });
+      set({ bookmarkedIds: bm ? JSON.parse(bm) : [] });
     } catch {}
 
     // 2. Load cached terms

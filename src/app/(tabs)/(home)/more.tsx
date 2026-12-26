@@ -71,18 +71,18 @@ const SECTIONS: MoreSection[] = [
       },
       {
         id: 'adhkar',
-        label: 'أذكار المسلم الشاملة',
+        label: 'أذكار المسلم',
         href: '/prayer' as Href,
       },
       {
         id: 'duas',
-        label: 'الأدعية المأثورة الجامعة',
+        label: 'الأدعية المأثورة',
         href: '/duas' as Href,
       },
     ],
   },
   {
-    title: 'القرآن الكريم وتدبره',
+    title: 'القرآن الكريم',
     items: [
       {
         id: 'khatmah',
@@ -117,11 +117,11 @@ const SECTIONS: MoreSection[] = [
     ],
   },
   {
-    title: 'المتابعة والإثراء العلمي',
+    title: 'المتابعة والمراجع',
     items: [
       {
         id: 'stats',
-        label: 'لوحة الإحصائيات الشاملة',
+        label: 'الإحصائيات',
         href: '/stats' as Href,
       },
       {

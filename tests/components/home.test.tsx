@@ -99,7 +99,7 @@ describe('Home theme toggle deduplication', () => {
     };
     await wrap(<Home />);
 
-    expect(screen.getByText('أهلًا بك يا طالب العلم')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'الرئيسية' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'الوضع الليلي' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'الوضع النهاري' })).toBeNull();
   });

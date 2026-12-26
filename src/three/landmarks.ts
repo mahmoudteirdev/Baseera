@@ -2,7 +2,6 @@
 export interface LandmarkPreset {
   id: string;
   name: string;
-  icon: string;
   desc: string;
   azimuth: number;
   polar: number;
@@ -14,7 +13,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'overview',
     name: 'نظرة شاملة',
-    icon: '🕋',
     desc: 'الكعبة المشرفة وصحن المطاف وحجر إسماعيل ومقام إبراهيم.',
     azimuth: 0.8,
     polar: 1.15,
@@ -24,7 +22,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'hajar',
     name: 'الحجر الأسود',
-    icon: '🖤',
     desc: 'الركن الجنوبي الشرقي، الإطار الفضي المصمت، مبدأ الطواف ومنتهاه.',
     azimuth: 0.78,
     polar: 1.35,
@@ -34,7 +31,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'door',
     name: 'باب الكعبة والملتزم',
-    icon: '🚪',
     desc: 'الباب الذهبي الخالص، والملتزم بين الحجر والباب حيث يُستجاب الدعاء.',
     azimuth: 1.55,
     polar: 1.25,
@@ -44,7 +40,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'mizab',
     name: 'ميزاب الرحمة',
-    icon: '🌧️',
     desc: 'ميزاب الذهب الخالص أعلى الجدار الشمالي الغربي يصب في حجر إسماعيل.',
     azimuth: -1.55,
     polar: 0.72,
@@ -54,7 +49,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'hijr',
     name: 'حجر إسماعيل (الحطيم)',
-    icon: '🌙',
     desc: 'الجدار الرخامي المقوس، الصلاة داخله تعد صلاة داخل الكعبة المشرفة.',
     azimuth: -1.55,
     polar: 0.95,
@@ -64,7 +58,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'maqam',
     name: 'مقام إبراهيم',
-    icon: '🏛️',
     desc: 'المقصورة الذهبية التي تضم حجر أثر قدمي الخليل إبراهيم عليه السلام.',
     azimuth: 1.7,
     polar: 1.3,
@@ -74,7 +67,6 @@ export const KAABA_LANDMARKS: LandmarkPreset[] = [
   {
     id: 'yamani',
     name: 'الركن اليماني',
-    icon: '🧭',
     desc: 'الركن الجنوبي الغربي، يُستلم باليمين دون تقبيل اقتداءً بسنة النبي ﷺ.',
     azimuth: -0.78,
     polar: 1.35,

@@ -327,8 +327,8 @@ function RegularBookReader({ item, loading }: { item: LibraryItem; loading: bool
               <Segmented
                 label="خلفية القراءة"
                 options={[
-                  { value: 'plain', label: 'ورق أبيض' },
-                  { value: 'sepia', label: 'ورق أصفر' },
+                  { value: 'plain', label: 'افتراضي' },
+                  { value: 'sepia', label: 'ورقي' },
                 ]}
                 value={sepia ? 'sepia' : 'plain'}
                 onChange={(v) => set({ rt: v as typeof rt })}

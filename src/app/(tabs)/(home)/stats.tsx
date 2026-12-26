@@ -1,5 +1,5 @@
 /**
- * لوحة الإحصائيات الشاملة — Comprehensive Islamic Analytics & Insights Dashboard.
+ * لوحة الإحصائيات — Comprehensive Islamic Analytics & Insights Dashboard.
  * Aggregates prayers, prophetic Sunan, Quran reading, Tasbeeh tally, Adhkar, and Academy progress.
  */
 import { useRouter } from 'expo-router';
@@ -129,7 +129,7 @@ export default function StatsScreen() {
 
   return (
     <Screen gap={16}>
-      <RoundBackHeader title="الإحصائيات الشاملة" href="/" size={30} />
+      <RoundBackHeader title="الإحصائيات" href="/" size={30} />
 
       {/* Hero Streak & High-level Achievements */}
       <Hero radius={26} pad={20} gap={14} diamond={{ size: 140, left: -36, top: -36, color: 'rgba(196,166,106,.5)' }} lattice={false}>

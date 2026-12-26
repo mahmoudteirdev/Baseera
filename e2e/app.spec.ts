@@ -45,13 +45,13 @@ async function answerQuiz(page: Page, answers: number[]) {
   }
 }
 
-test('first visit shows the welcome screen; «ابدأ رحلتك» opens the home screen', async ({ page }) => {
+test('first visit shows the welcome screen; «ابدأ» opens the home screen', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.getByRole('heading', { name: 'بصيرة' })).toBeVisible();
-  await page.getByRole('button', { name: 'ابدأ رحلتك' }).click();
-  await expect(page.getByText('أهلًا بك يا طالب العلم')).toBeVisible();
+  await page.getByRole('button', { name: 'ابدأ', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'كل الأقسام' })).toBeVisible();
 });
 
 test('the intro film plays on first launch and can be skipped', async ({ page }) => {
@@ -60,7 +60,7 @@ test('the intro film plays on first launch and can be skipped', async ({ page })
   await expect(skip).toBeVisible();
   await skip.click();
   await expect(skip).toBeHidden();
-  await expect(page.getByRole('button', { name: 'ابدأ رحلتك' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ابدأ', exact: true })).toBeVisible();
 });
 
 test('document is Arabic and right-to-left', async ({ page }) => {
@@ -216,11 +216,11 @@ test('notebook: add and delete a note', async ({ page }) => {
 test('keyboard: Tab reaches controls and Enter activates them', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/welcome');
-  const cta = page.getByRole('button', { name: 'ابدأ رحلتك' });
+  const cta = page.getByRole('button', { name: 'ابدأ', exact: true });
   for (let i = 0; i < 6 && !(await cta.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
   await expect(cta).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('أهلًا بك يا طالب العلم')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'كل الأقسام' })).toBeVisible();
 });
 
 test('prayer screen asks for a location instead of showing fake times', async ({ page }) => {

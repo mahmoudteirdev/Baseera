@@ -71,7 +71,7 @@ export default function TawheedRoadmapScreen() {
           {/* وسام الإتقان عند إكمال البوابات */}
           {isMastered && (
             <Txt size={15} weight={700} color={t.goldInk} lh={1.6} style={{ marginTop: 14 }}>
-              مبارك! حزت وسام «بصيرة التوحيد واليقين»
+              حزت وسام «بصيرة التوحيد واليقين»
             </Txt>
           )}
         </Card>

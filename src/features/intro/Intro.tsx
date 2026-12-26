@@ -175,9 +175,9 @@ function CloseCta({ onDone }: { onDone: () => void }) {
         return { opacity: Math.min(b, 1), transform: [{ scale: b }] };
       }}>
       {shown ? (
-        <Press onPress={onDone} label="ابدأ رحلتك" style={{ backgroundColor: M.a, paddingVertical: 20, paddingHorizontal: 76, borderRadius: 34 }}>
+        <Press onPress={onDone} label="ابدأ" style={{ backgroundColor: M.a, paddingVertical: 20, paddingHorizontal: 76, borderRadius: 34 }}>
           <Txt size={48} weight={700} color={INK} fixed>
-            ابدأ رحلتك
+            ابدأ
           </Txt>
         </Press>
       ) : (
@@ -319,7 +319,7 @@ function Scene({ onDone }: { onDone: () => void }) {
             return { opacity: e, transform: [{ translateY: (1 - e) * 30 }] };
           }}>
           <Txt font="display" size={84} weight={700} color={IV} lh={1.4} align="center" fixed>
-            رحلتك في طلب العلم الشرعي
+            طلب العلم الشرعي
           </Txt>
         </A>
         <CloseCta onDone={onDone} />

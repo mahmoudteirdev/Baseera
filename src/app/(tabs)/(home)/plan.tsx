@@ -28,7 +28,7 @@ export default function Plan() {
     <Screen gap={16} padBottom={28}>
       <BackLink label="الرئيسية" href="/" />
       <Title>خطتك اليوم</Title>
-      <Lead>اختر وقتك فنرتّب لك اليوم. لا نقاط ولا منافسة، استمرار هادئ فقط.</Lead>
+      <Lead>اختر الوقت المتاح لك اليوم.</Lead>
       <Segmented
         options={([5, 15, 30] as PlanMinutes[]).map((n) => ({ value: n, label: `${n} د` }))}
         value={planMin}

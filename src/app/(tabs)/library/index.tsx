@@ -16,6 +16,7 @@ import { AUDIO_CATEGORIES, BOOK_CATEGORIES, DOWNLOAD_QUOTA_MB, ICON } from '@/da
 import { BookCover } from '@/features/library/BookCover';
 import { BookGrid } from '@/features/library/BookGrid';
 import { FolderCover } from '@/features/library/FolderCover';
+import { useSession } from '@/services/auth';
 import { folderId, useLibrary } from '@/services/content';
 import { deleteDownload, downloadsSupported } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
@@ -38,6 +39,8 @@ export default function Library() {
   const [cat, setCat] = useState<string | null>(null);
   const { items, loading, error, reload } = useLibrary();
   const downloads = useApp((s) => s.downloads);
+  const { session } = useSession();
+  const synced = useApp((s) => s.setting('sync')) && !!session;
   const lastBook = useApp((s) => s.lastBook);
   const qq = q.trim();
 
@@ -141,7 +144,7 @@ export default function Library() {
                   {lastBook.title}
                 </Txt>
                 <Txt size={14} color={t.muted}>
-                  صفحة {lastBook.page} · محفوظ على جهازك{useApp.getState().setting('sync') ? ' ومتزامن مع حسابك' : ''}
+                  صفحة {lastBook.page} · محفوظ على جهازك{synced ? ' ومتزامن مع حسابك' : ''}
                 </Txt>
               </View>
               <Icon d={ICON.forward} size={18} color={t.muted} sw={2.2} directional />
