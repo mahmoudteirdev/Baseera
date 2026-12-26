@@ -13,7 +13,7 @@ export const DEFAULT_LIBRARY: LibraryItem[] = [
     id: 'al-bidayah-wan-nihayah',
     kind: 'book',
     category: 'التاريخ الإسلامي',
-    title: 'البداية والنهاية (الموسوعة الكاملة 21 مجلداً)',
+    title: 'البداية والنهاية',
     author: 'الحافظ عماد الدين إسماعيل بن كثير (ت 774هـ)',
     source: 'دار هجر — تحقيق د. عبد الله بن عبد المحسن التركي',
     pages: 13078,

@@ -197,7 +197,7 @@ export function BookCover({
     if (!source) return 'دار بصيرة للتراث الإسلامي';
     let s = source.replace(/https?:\/\/[^\s)]+/g, '').replace(/shamela\.ws\/[^\s)]+/g, '').replace(/[\(\/]\s*[\)\/]/g, '').trim();
     if (s.includes('المكتبة الشاملة') || s.length < 3) {
-      return 'طبعة محققة معتمدة';
+      return 'المكتبة الشاملة';
     }
     return s.split('—')[0].trim() || 'دار بصيرة للتراث الإسلامي';
   }, [source]);

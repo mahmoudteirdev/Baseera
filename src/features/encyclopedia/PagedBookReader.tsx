@@ -585,7 +585,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                   فهرس أجزاء ومجلدات {item.title} ({index?.totalVolumes || 0} مجلداً)
                 </Txt>
                 <Txt size={13} color={t.muted}>
-                  {index?.edition || item.source || 'النسخة المحققة المعتمدة'} · {index?.totalPages || item.pages || 0} صفحة كاملة
+                  {[item.source || index?.edition, `${index?.totalPages || item.pages || 0} صفحة`].filter(Boolean).join(' · ')}
                 </Txt>
               </View>
               <Press onPress={() => setVolModalOpen(false)} label="إغلاق">
