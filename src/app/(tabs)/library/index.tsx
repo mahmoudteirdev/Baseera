@@ -1,7 +1,7 @@
 /** المكتبة — `s.library`: search, الكتب / الصوتيات / التنزيلات, folder grid, resume, downloads quota. */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/core/Button';
 import { Card } from '@/components/core/Card';
@@ -14,6 +14,7 @@ import { Txt } from '@/components/core/Txt';
 import { Note, Screen, Title, WebGrid } from '@/components/layout/Screen';
 import { AUDIO_CATEGORIES, BOOK_CATEGORIES, DOWNLOAD_QUOTA_MB, ICON } from '@/data/structural';
 import { BookCover } from '@/features/library/BookCover';
+import { BookGrid } from '@/features/library/BookGrid';
 import { FolderCover } from '@/features/library/FolderCover';
 import { folderId, useLibrary } from '@/services/content';
 import { deleteDownload, downloadsSupported } from '@/services/downloads';
@@ -34,15 +35,18 @@ export default function Library() {
   const tab = paramTab && tabState.fromParam !== paramTab ? paramTab : tabState.value;
   const setTab = (next: Tab) => setTabState({ fromParam: paramTab, value: next });
   const [q, setQ] = useState('');
+  const [cat, setCat] = useState<string | null>(null);
   const { items, loading, error, reload } = useLibrary();
   const downloads = useApp((s) => s.downloads);
   const lastBook = useApp((s) => s.lastBook);
   const qq = q.trim();
 
-  const cats = tab === 'books' ? BOOK_CATEGORIES : AUDIO_CATEGORIES;
-  const kind = tab === 'books' ? 'book' : 'audio';
-  const shown = cats.map((name, i) => ({ name, i, n: items.filter((x) => x.kind === kind && x.category === name).length })).filter((c) => !qq || c.name.includes(qq));
-  const hits = qq ? items.filter((x) => x.kind === kind && x.title.includes(qq)) : [];
+  const allBooks = items.filter((x) => x.kind === 'book');
+  const bookCats = BOOK_CATEGORIES.filter((c) => allBooks.some((b) => b.category === c));
+  const books = allBooks.filter((b) => (qq ? [b.title, b.author ?? '', b.category].some((s) => s.includes(qq)) : !cat || b.category === cat));
+  const lastItem = lastBook ? allBooks.find((b) => b.id === lastBook.id) : undefined;
+  const shown = AUDIO_CATEGORIES.map((name, i) => ({ name, i, n: items.filter((x) => x.kind === 'audio' && x.category === name).length })).filter((c) => !qq || c.name.includes(qq));
+  const hits = qq ? items.filter((x) => x.kind === 'audio' && x.title.includes(qq)) : [];
   const used = Math.round(downloads.reduce((a, d) => a + d.mb, 0) * 10) / 10;
 
   return (
@@ -124,11 +128,11 @@ export default function Library() {
             <Skeleton key={k} height={140} style={{ width: '47%', flexGrow: 1 }} />
           ))}
         </View>
-      ) : (
+      ) : tab === 'books' ? (
         <>
-          {tab === 'books' && !qq && lastBook && (
+          {!qq && lastBook && (
             <Card variant="app" radius={18} pad={0} onPress={() => router.push(`/book/${lastBook.id}`)} label={`تابع القراءة: ${lastBook.title}`} style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <BookCover title={lastBook.title} size="sm" width={52} height={72} />
+              <BookCover title={lastBook.title} category={lastItem?.category} size="sm" width={52} height={72} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt size={14} weight={600} color={t.goldInk}>
                   تابع من حيث توقفت
@@ -143,10 +147,22 @@ export default function Library() {
               <Icon d={ICON.forward} size={18} color={t.muted} sw={2.2} directional />
             </Card>
           )}
+          {!qq && bookCats.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+              <Chip label="كل الكتب" outline active={!cat} onPress={() => setCat(null)} height={36} fontSize={14} />
+              {bookCats.map((c) => (
+                <Chip key={c} label={c} outline active={cat === c} onPress={() => setCat(c)} height={36} fontSize={14} />
+              ))}
+            </ScrollView>
+          )}
+          {books.length ? <BookGrid books={books} /> : <EmptyState>{qq ? `لا نتائج لـ «${qq}». جرّب كلمة أخرى.` : 'لم يُنشر كتاب بعد. تُضاف الكتب بعد توثيق مصدرها ومراجعتها.'}</EmptyState>}
+        </>
+      ) : (
+        <>
           {!!hits.length && (
             <WebGrid cols={2} gap={12}>
               {hits.map((x) => (
-                <Card key={x.id} variant="app" radius={16} pad={0} onPress={() => router.push(x.kind === 'book' ? `/book/${x.id}` : `/player/${x.id}`)} label={x.title} style={{ paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}>
+                <Card key={x.id} variant="app" radius={16} pad={0} onPress={() => router.push(`/player/${x.id}`)} label={x.title} style={{ paddingVertical: 10, paddingHorizontal: 14, gap: 2 }}>
                   <Txt size={16} weight={600}>
                     {x.title}
                   </Txt>
@@ -163,8 +179,8 @@ export default function Library() {
               <FolderCover
                 key={c.name}
                 name={c.name}
-                count={c.n ? `${c.n} ${tab === 'books' ? 'كتب' : 'تسجيلات'}` : 'بانتظار التوثيق'}
-                onPress={() => router.navigate(`/library/folder/${folderId(tab === 'books' ? 'books' : 'audio', c.i)}`)}
+                count={c.n ? `${c.n} تسجيلات` : 'بانتظار التوثيق'}
+                onPress={() => router.navigate(`/library/folder/${folderId('audio', c.i)}`)}
               />
             ))}
           </WebGrid>

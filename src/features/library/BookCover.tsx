@@ -252,13 +252,13 @@ export function BookCover({
       {/* Background Deep Leather Gradient */}
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
-          <LinearGradient id={`bgGrad-${w}-${h}`} x1="0" y1="0" x2="1" y2="1">
+          <LinearGradient id={`bgGrad-${p.base.slice(1)}-${w}-${h}`} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={p.base} stopOpacity="1" />
             <Stop offset="0.6" stopColor={p.base} stopOpacity="1" />
             <Stop offset="1" stopColor={p.dark} stopOpacity="1" />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width={w} height={h} fill={`url(#bgGrad-${w}-${h})`} />
+        <Rect x="0" y="0" width={w} height={h} fill={`url(#bgGrad-${p.base.slice(1)}-${w}-${h})`} />
       </Svg>
 
       {/* Book Spine (Raised Leather Ribbing & Gold Edge Line) */}

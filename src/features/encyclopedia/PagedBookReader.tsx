@@ -20,6 +20,7 @@ import { Press } from '@/components/core/Press';
 import { Txt } from '@/components/core/Txt';
 import { BackLink, Screen, useTopPad } from '@/components/layout/Screen';
 import { BOOK_CATEGORIES, ICON } from '@/data/structural';
+import { BookText, MEASURE, READING_FS } from '@/features/library/readerType';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { DOWNLOAD_ERRORS, deleteDownload, downloadsSupported } from '@/services/downloads';
 import {
@@ -35,7 +36,6 @@ import type { LibraryItem } from '@/state/content-store';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
 import { useTheme } from '@/theme/theme';
-import { BOOK_FS } from '@/theme/tokens';
 import { cleanBookTitle, consolidateChapters, formatChapterBlocks } from '@/utils/bookFormatter';
 
 interface PosState {
@@ -292,6 +292,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
       onContentSizeChange={anchor.handleContentSizeChange}
       padH={20}
       gap={14}
+      contentStyle={{ width: '100%', maxWidth: MEASURE + 64, alignSelf: 'center' }}
       bg={sepia ? '#F1E6CF' : undefined}
       header={
         <View style={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: t.bg }}>
@@ -417,7 +418,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                 onChangeText={setQ}
                 placeholder="ابحث في نص هذا الباب…"
                 placeholderTextColor={t.muted}
-                style={{ flex: 1, fontFamily: font('ui'), fontSize: 13, color: t.ink, paddingHorizontal: 6, textAlign: 'right' }}
+                style={{ flex: 1, minWidth: 0, fontFamily: font('ui'), fontSize: 13, color: t.ink, paddingHorizontal: 6, textAlign: 'right' }}
                 autoFocus
               />
               {!!q && (
@@ -497,11 +498,11 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
           onLayout={(e) => anchor.onContainerLayout(e.nativeEvent.layout.y)}
           style={{ gap: 14, paddingBottom: 24 }}>
           {/* Chapter Heading Banner */}
-          <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: r(14), backgroundColor: t.soft, borderStartWidth: 4, borderStartColor: pc, gap: 4 }}>
-            <Txt size={13} color={t.primary} weight={700}>
+          <View style={{ paddingTop: 20, gap: 4 }}>
+            <Txt size={13} color={t.muted}>
               المجلد {activeVol} · صفحة {currentChapter?.page ?? 1}
             </Txt>
-            <Txt font="display" size={BOOK_FS[bookFs] + 4} weight={700} color={t.ink} lh={1.45}>
+            <Txt font="display" size={READING_FS[bookFs] + 5} weight={700} lh={1.5}>
               {currentChapter?.title}
             </Txt>
           </View>
@@ -515,14 +516,9 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                   onLayout={(e) => anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
                   style={{
                     marginTop: p.index > 0 ? 12 : 2,
-                    paddingVertical: 10,
-                    paddingHorizontal: 14,
-                    borderRadius: r(10),
-                    backgroundColor: p.isHit ? t.goldSoft : t.soft,
-                    borderStartWidth: 3.5,
-                    borderStartColor: t.goldInk,
+                    backgroundColor: p.isHit ? t.goldSoft : 'transparent',
                   }}>
-                  <Txt font="display" size={BOOK_FS[bookFs] + 2} weight={700} color={t.primary} lh={1.5}>
+                  <Txt font="display" size={READING_FS[bookFs] + 2} weight={700} color={t.primary} lh={1.5}>
                     {p.text}
                   </Txt>
                 </View>
@@ -536,13 +532,10 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                   onLayout={(e) => anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
                   style={{
                     marginTop: p.index > 0 ? 8 : 0,
-                    paddingBottom: 6,
-                    borderBottomWidth: 1,
-                    borderBottomColor: t.line,
                     backgroundColor: p.isHit ? 'rgba(196, 166, 106, 0.22)' : 'transparent',
                     borderRadius: 6,
                   }}>
-                  <Txt font="display" size={BOOK_FS[bookFs] + 1} weight={700} color={t.goldInk} lh={1.5}>
+                  <Txt font="display" size={READING_FS[bookFs]} weight={700} color={t.primary} lh={1.5}>
                     {p.text}
                   </Txt>
                 </View>
@@ -571,9 +564,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                   borderWidth: isSelected ? 1.5 : 0,
                   borderColor: isSelected ? t.goldInk : 'transparent',
                 }}>
-                <Txt size={BOOK_FS[bookFs]} lh={lhBook} color={t.body}>
-                  {p.text}
-                </Txt>
+                <BookText text={p.text} fs={READING_FS[bookFs]} lh={lhBook} />
               </Press>
             );
           })}
@@ -673,7 +664,7 @@ export function PagedBookReader({ item }: { item: LibraryItem }) {
                   onChangeText={setChapterQuery}
                   placeholder="ابحث في أبواب المجلد..."
                   placeholderTextColor={t.muted}
-                  style={{ flex: 1, fontFamily: font('ui'), fontSize: 13, color: t.ink, textAlign: 'right' }}
+                  style={{ flex: 1, minWidth: 0, fontFamily: font('ui'), fontSize: 13, color: t.ink, textAlign: 'right' }}
                 />
                 {!!chapterQuery && (
                   <Press onPress={() => setChapterQuery('')} label="مسح">

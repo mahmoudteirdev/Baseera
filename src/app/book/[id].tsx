@@ -4,21 +4,24 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/core/Icon';
-import { ReportLink } from '@/components/core/parts';
+import { ReportLink, Segmented, Skeleton } from '@/components/core/parts';
 import { Press } from '@/components/core/Press';
 import { ProgressBar } from '@/components/core/ProgressBar';
 import { Txt } from '@/components/core/Txt';
-import { BackLink, Screen, Title, useTopPad } from '@/components/layout/Screen';
+import { BackLink, Screen, Title, useBackTo, useTopPad } from '@/components/layout/Screen';
 import { BOOK_CATEGORIES, ICON } from '@/data/structural';
+import { BottomSheet } from '@/components/overlays/BottomSheet';
 import { BookCover } from '@/features/library/BookCover';
+import { withoutNote } from '@/features/library/BookGrid';
+import { BookText, MEASURE, READING_FS } from '@/features/library/readerType';
 import { PagedBookReader } from '@/features/encyclopedia/PagedBookReader';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { folderId, useLibraryItem, type LibraryItem } from '@/services/content';
 import { DOWNLOAD_ERRORS, deleteDownload, downloadErrorMessage, downloadsSupported, readOfflineBook, saveOfflineBook } from '@/services/downloads';
 import { useApp } from '@/state/app-store';
 import { useUi } from '@/state/ui-store';
+import { useLayout } from '@/theme/layout';
 import { useTheme } from '@/theme/theme';
-import { BOOK_FS } from '@/theme/tokens';
 import { useMounted } from '@/utils/useMounted';
 import { cleanBookTitle, formatChapterBlocks } from '@/utils/bookFormatter';
 
@@ -68,23 +71,19 @@ export default function Book() {
     );
   }
 
-  return <RegularBookReader item={item} />;
+  return <RegularBookReader key={item.id} item={item} loading={loading} />;
 }
 
-function cleanEditionText(src?: string | null): string | null {
-  if (!src) return null;
-  let s = src.replace(/https?:\/\/[^\s)]+/g, '').replace(/shamela\.ws\/[^\s)]+/g, '').replace(/[\(\/]\s*[\)\/]/g, '').trim();
-  if (s.includes('المكتبة الشاملة') || s.length < 3) {
-    return 'نسخة محققة معتمدة';
-  }
-  return s.split('—')[0].trim() || 'نسخة محققة معتمدة';
-}
+/** The edition as recorded, without its web address. */
+const editionText = (src?: string | null) => (src ?? '').replace(/\s*\((?:https?:\/\/)?shamela\.ws[^)]*\)/g, '').replace(/https?:\/\/\S+/g, '').trim();
 
-function RegularBookReader({ item }: { item: LibraryItem }) {
+function RegularBookReader({ item, loading }: { item: LibraryItem; loading: boolean }) {
   const { t, r, lhBook, cs, font, dark } = useTheme();
+  const { width, height, isWebDesktop } = useLayout();
   const top = useTopPad(0);
   const bookFs = useApp((s) => s.bookFs);
   const rt = useApp((s) => s.rt);
+  const ls = useApp((s) => s.ls);
   const set = useApp((s) => s.set);
   const addNote = useApp((s) => s.addNote);
   const downloads = useApp((s) => s.downloads);
@@ -96,6 +95,16 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
   const [activeHitIndex, setActiveHitIndex] = useState(0);
   const [hl, setHl] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState(0);
+  const [tocOpen, setTocOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [chapter, setChapter] = useState(0);
+  const [headerH, setHeaderH] = useState(64);
+  // The page to return to, read once: saving progress overwrites it from the first scroll on.
+  const [resumePage] = useState(() => {
+    const last = useApp.getState().lastBook;
+    return last?.id === item.id ? last.page : 1;
+  });
+  const resumed = useRef(false);
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const paraOffsets = useRef<Record<string, number>>({});
@@ -112,7 +121,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
   const paras = useMemo(
     () =>
       item.chapters.flatMap((c, ci) =>
-        formatChapterBlocks(c.paragraphs, { reflow: true }).map((blk, bi) => ({
+        formatChapterBlocks(c.paragraphs).map((blk, bi) => ({
           key: `${ci}:${blk.key}:${bi}`,
           chapter: cleanBookTitle(c.title) || c.title,
           text: blk.text,
@@ -160,13 +169,13 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
   };
 
   useEffect(() => {
-    set({ lastBook: { id: item.id, title: item.title, page: 1 } });
+    set({ lastBook: { id: item.id, title: item.title, page: resumePage } });
     return () => {
       if (saveProgressTimeout.current) clearTimeout(saveProgressTimeout.current);
     };
-  }, [item, set]);
+  }, [item, set, resumePage]);
 
-  const backHref = `/library/folder/${folderId('books', Math.max(0, BOOK_CATEGORIES.indexOf(item.category)))}` as const;
+  const back = useBackTo(`/library/folder/${folderId('books', Math.max(0, BOOK_CATEGORIES.indexOf(item.category)))}`);
   const dlId = `b:${item.id}`;
   const dl = downloads.some((d) => d.id === dlId);
   const nHl = Object.values(hl).filter(Boolean).length;
@@ -210,12 +219,26 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
     flash(res.ok ? 'نُزّل الكتاب للقراءة بلا اتصال' : downloadErrorMessage(res.error));
   };
 
+  const openChapter = (ci: number) => {
+    setTocOpen(false);
+    const first = paras.find((p) => p.ci === ci);
+    if (first) scrollRef.current?.scrollTo({ y: Math.max(0, (paraOffsets.current[first.key] ?? 0) - 8), animated: true });
+  };
+  const chapterStarts = paras.filter((p, i) => i === 0 || paras[i - 1].ci !== p.ci);
+  const sideToc = isWebDesktop && chapterStarts.length > 1;
+  const bg = sepia ? '#F1E6CF' : t.bg;
+  const edition = editionText(item.source);
+  const toc = chapterStarts.map((p) => (
+    <Press key={p.ci} onPress={() => openChapter(p.ci)} label={p.chapter} accessibilityState={{ selected: p.ci === chapter }} style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 8 }}>
+      <Txt size={15} lh={1.6} weight={p.ci === chapter ? 600 : 400} color={p.ci === chapter ? t.primary : t.muted}>
+        {p.chapter}
+      </Txt>
+    </Press>
+  ));
+
   const small = {
-    width: 42,
-    height: 42,
-    borderWidth: 1,
-    borderColor: t.line,
-    backgroundColor: t.card,
+    width: 44,
+    height: 44,
     borderRadius: r(12),
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
@@ -226,14 +249,19 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
       noTopPad
       scrollRef={scrollRef}
       padH={22}
-      gap={14}
-      bg={sepia ? '#F1E6CF' : undefined}
+      gap={4}
+      bg={bg}
+      contentStyle={{ width: '100%', maxWidth: MEASURE + 64, alignSelf: 'center' }}
       onScroll={(e) => {
         anchor.handleScroll(e);
         const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
         const max = Math.max(1, contentSize.height - layoutMeasurement.height);
         const pr = Math.min(1, Math.max(0, contentOffset.y / max));
         setProgress(pr);
+        const line = contentOffset.y + 120;
+        let at = 0;
+        for (const p of chapterStarts) if ((paraOffsets.current[p.key] ?? Infinity) <= line) at = p.ci;
+        setChapter(at);
 
         if (saveProgressTimeout.current) clearTimeout(saveProgressTimeout.current);
         saveProgressTimeout.current = setTimeout(() => {
@@ -241,65 +269,117 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
           set({ lastBook: { id: item.id, title: item.title, page: curPage } });
         }, 400);
       }}
-      onContentSizeChange={anchor.handleContentSizeChange}
+      onContentSizeChange={(w, h) => {
+        anchor.handleContentSizeChange(w, h);
+        if (resumed.current || !paras.length || h <= height) return;
+        resumed.current = true;
+        if (resumePage > 1) {
+          const max = h - (height - headerH - 56);
+          requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: ((resumePage - 0.5) / realPages) * max, animated: false }));
+        }
+      }}
+      overlay={
+        <>
+          {sideToc && (
+            <View pointerEvents="box-none" style={{ position: 'absolute', top: headerH + 32, right: Math.max(32, (width - 1240) / 2 + 32), width: Math.min(230, (width - MEASURE - 64) / 2 - 40) }}>
+              <ScrollView style={{ maxHeight: height - headerH - 130 }} showsVerticalScrollIndicator={false}>
+                {toc}
+              </ScrollView>
+            </View>
+          )}
+          <BottomSheet visible={tocOpen} onClose={() => setTocOpen(false)} label="فهرس الكتاب" maxHeight={0.8}>
+            <Txt size={20} weight={700} accessibilityRole="header">
+              الفهرس
+            </Txt>
+            <View>{toc}</View>
+          </BottomSheet>
+          <BottomSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} label="إعدادات القراءة">
+            <Txt size={20} weight={700} accessibilityRole="header">
+              إعدادات القراءة
+            </Txt>
+            <Segmented
+              label="حجم الخط"
+              options={[
+                { value: 0, label: 'خط صغير' },
+                { value: 1, label: 'متوسط' },
+                { value: 2, label: 'كبير' },
+              ]}
+              value={bookFs}
+              onChange={(v) => {
+                anchor.captureAnchor();
+                set({ bookFs: v as 0 | 1 | 2 });
+              }}
+            />
+            <Segmented
+              label="تباعد الأسطر"
+              options={[
+                { value: 0, label: 'أسطر متقاربة' },
+                { value: 1, label: 'متوسطة' },
+                { value: 2, label: 'متباعدة' },
+              ]}
+              value={ls}
+              onChange={(v) => {
+                anchor.captureAnchor();
+                set({ ls: v as 0 | 1 | 2 });
+              }}
+            />
+            {!dark && (
+              <Segmented
+                label="خلفية القراءة"
+                options={[
+                  { value: 'plain', label: 'ورق أبيض' },
+                  { value: 'sepia', label: 'ورق أصفر' },
+                ]}
+                value={sepia ? 'sepia' : 'plain'}
+                onChange={(v) => set({ rt: v as typeof rt })}
+              />
+            )}
+            <View>
+              <Press onPress={toggleDl} label={dl ? 'إزالة التنزيل' : 'تنزيل الكتاب'} style={{ minHeight: 52, justifyContent: 'center', borderTopWidth: 1, borderColor: t.line }}>
+                <Txt size={16}>{dl ? 'إزالة التنزيل' : 'تنزيل الكتاب للقراءة بلا اتصال'}</Txt>
+              </Press>
+              <Press
+                onPress={() => {
+                  setSettingsOpen(false);
+                  openReport(`كتاب: ${item.title}`);
+                }}
+                label="إبلاغ عن ملاحظة"
+                style={{ minHeight: 52, justifyContent: 'center', borderTopWidth: 1, borderColor: t.line }}>
+                <Txt size={16}>إبلاغ عن خطأ أو ملاحظة</Txt>
+              </Press>
+            </View>
+          </BottomSheet>
+        </>
+      }
       header={
-        <View style={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: t.bg }}>
+        <View style={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 10, gap: 10, borderBottomWidth: 1, borderColor: t.line, backgroundColor: bg }} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
           {/* Top toolbar */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <BackLink label={item.category} href={backHref} />
+            <Press onPress={back} label={`رجوع إلى ${item.category}`} style={small}>
+              <Icon d={ICON.back} size={20} color={t.ink} directional />
+            </Press>
+            <Txt size={16} weight={600} accessibilityRole="header" numberOfLines={1} style={{ flex: 1, marginHorizontal: 4 }}>
+              {mainTitle}
+            </Txt>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {/* Search toggle */}
               <Press
                 onPress={() => setSearchOpen(!searchOpen)}
                 label={searchOpen ? 'إغلاق البحث' : 'بحث داخل الكتاب'}
-                style={{ ...small, backgroundColor: searchOpen ? t.goldSoft : t.card, borderColor: searchOpen ? t.goldInk : t.line }}>
-                <Icon d={ICON.search} size={18} color={searchOpen ? t.goldInk : t.ink} sw={2.2} />
+                style={{ ...small, backgroundColor: searchOpen ? t.soft : 'transparent' }}>
+                <Icon d={ICON.search} size={20} color={searchOpen ? t.primary : t.ink} />
               </Press>
 
-              <Press onPress={toggleDl} label={dl ? 'إزالة التنزيل' : 'تنزيل الكتاب'} style={{ ...small, width: undefined, paddingHorizontal: 12 }}>
-                <Txt size={13} weight={600} color={t.primary}>
-                  {dl ? 'منزّل ✓' : 'تنزيل'}
-                </Txt>
-              </Press>
-
-              <Press
-                onPress={() => {
-                  const next = Math.max(0, bookFs - 1) as 0 | 1 | 2;
-                  if (next === bookFs) return;
-                  anchor.captureAnchor();
-                  set({ bookFs: next });
-                }}
-                label="تصغير الخط"
-                style={small}>
-                <Txt size={15} fixed>
-                  أ−
-                </Txt>
-              </Press>
-
-              <Press
-                onPress={() => {
-                  const next = Math.min(2, bookFs + 1) as 0 | 1 | 2;
-                  if (next === bookFs) return;
-                  anchor.captureAnchor();
-                  set({ bookFs: next });
-                }}
-                label="تكبير الخط"
-                style={small}>
-                <Txt size={20} fixed>
-                  أ+
-                </Txt>
-              </Press>
-
-              <Press onPress={() => openReport(`كتاب: ${item.title}`)} label="إبلاغ عن ملاحظة" style={small}>
-                <Icon d={ICON.flag} size={18} color={t.muted} sw={2.2} />
+              {chapterStarts.length > 1 && !sideToc && (
+                <Press onPress={() => setTocOpen(true)} label="فهرس الكتاب" style={small}>
+                  <Icon d="M4 6h16 M4 12h16 M4 18h10" size={20} color={t.ink} />
+                </Press>
+              )}
+              <Press onPress={() => setSettingsOpen(true)} label="إعدادات القراءة" style={small}>
+                <Icon d={ICON.fontSize} size={20} color={t.ink} />
               </Press>
             </View>
           </View>
-
-          {/* Book title */}
-          <Txt font="display" size={22} weight={700} accessibilityRole="header" numberOfLines={1}>
-            {mainTitle}
-          </Txt>
 
           {/* Integrated Search Bar (shown when searchOpen is true) */}
           {searchOpen && (
@@ -327,7 +407,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
                   placeholderTextColor={t.muted}
                   accessibilityLabel="ابحث في نص هذا الكتاب"
                   autoFocus
-                  style={{ flex: 1, fontFamily: font('ui'), fontSize: 14, color: t.ink, paddingHorizontal: 6, textAlign: 'right' }}
+                  style={{ flex: 1, minWidth: 0, fontFamily: font('ui'), fontSize: 14, color: t.ink, paddingHorizontal: 6, textAlign: 'right' }}
                 />
                 {!!q && (
                   <Press
@@ -412,7 +492,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
               </Press>
             </View>
           )}
-          <View style={{ backgroundColor: t.card, borderTopWidth: 1, borderColor: t.line, paddingTop: 10, paddingHorizontal: 20, paddingBottom: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ backgroundColor: bg, borderTopWidth: 1, borderColor: t.line, paddingTop: 10, paddingHorizontal: 20, paddingBottom: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Txt size={14} color={t.muted} weight={600}>
               صفحة {page} من {realPages}
             </Txt>
@@ -422,27 +502,22 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
           </View>
         </>
       }>
-      {/* Book Frontispiece Typographic Cover */}
-      <View style={{ alignItems: 'center', marginTop: 12, marginBottom: 14, gap: 6 }}>
-        <BookCover
-          title={item.title}
-          author={item.author}
-          category={item.category}
-          source={item.source}
-          size="lg"
-        />
-        {cleanEditionText(item.source) && (
-          <View style={{ backgroundColor: t.soft, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14, marginTop: 2 }}>
-            <Txt size={11} color={t.goldInk} weight={600}>
-              {cleanEditionText(item.source)}
-            </Txt>
-          </View>
-        )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2, marginBottom: 4 }}>
-          <View style={{ width: 32, height: 1, backgroundColor: t.goldInk, opacity: 0.35 }} />
-          <Txt size={11} color={t.goldInk} weight={700}>۞</Txt>
-          <View style={{ width: 32, height: 1, backgroundColor: t.goldInk, opacity: 0.35 }} />
-        </View>
+      {/* Title page */}
+      <View style={{ alignItems: 'center', paddingTop: 28, paddingBottom: 20, gap: 8 }}>
+        <BookCover title={item.title} author={item.author} category={item.category} source={item.source} size="lg" />
+        <Txt font="display" size={30} weight={700} lh={1.4} align="center" style={{ marginTop: 16 }}>
+          {withoutNote(item.title)}
+        </Txt>
+        {item.author ? (
+          <Txt size={16} lh={1.6} color={t.muted} align="center">
+            {item.author}
+          </Txt>
+        ) : null}
+        {edition ? (
+          <Txt size={13} lh={1.6} color={t.muted} align="center">
+            {edition}
+          </Txt>
+        ) : null}
       </View>
       {paras.map((p, i) => {
         const isHit = hits.includes(p);
@@ -456,50 +531,14 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
               anchor.registerBlock(p.key, e.nativeEvent.layout.y, e.nativeEvent.layout.height);
             }}>
             {(i === 0 || paras[i - 1].ci !== p.ci) && (
-              <View
-                style={{
-                  marginTop: i > 0 ? 18 : 6,
-                  marginBottom: 8,
-                  paddingVertical: 10,
-                  paddingHorizontal: 14,
-                  borderRadius: r(12),
-                  backgroundColor: t.soft,
-                  borderStartWidth: 3.5,
-                  borderStartColor: t.primary,
-                }}>
-                <Txt font="display" size={BOOK_FS[bookFs] + 3} weight={700} color={t.primary} lh={1.45}>
-                  {p.chapter}
-                </Txt>
-              </View>
+              <Txt font="display" size={READING_FS[bookFs] + 5} weight={700} lh={1.5} accessibilityRole="header" style={{ marginTop: i > 0 ? 44 : 12, marginBottom: 12 }}>
+                {p.chapter}
+              </Txt>
             )}
-            {p.kind === 'heading' ? (
-              <View
-                style={{
-                  marginTop: 10,
-                  marginBottom: 4,
-                  paddingVertical: 8,
-                  paddingHorizontal: 12,
-                  borderRadius: r(10),
-                  backgroundColor: t.soft,
-                  borderStartWidth: 3,
-                  borderStartColor: t.goldInk,
-                }}>
-                <Txt font="display" size={BOOK_FS[bookFs] + 2} weight={700} color={t.primary} lh={1.5}>
-                  {p.text}
-                </Txt>
-              </View>
-            ) : p.kind === 'subheading' ? (
-              <View
-                style={{
-                  marginTop: 6,
-                  paddingBottom: 4,
-                  borderBottomWidth: 1,
-                  borderBottomColor: t.line,
-                }}>
-                <Txt font="display" size={BOOK_FS[bookFs] + 1} weight={700} color={t.goldInk} lh={1.5}>
-                  {p.text}
-                </Txt>
-              </View>
+            {p.kind !== 'body' ? (
+              <Txt font="display" size={READING_FS[bookFs] + (p.kind === 'heading' ? 2 : 0)} weight={700} color={t.primary} lh={1.5} style={{ marginTop: 16, marginBottom: 4 }}>
+                {p.text}
+              </Txt>
             ) : (
               <Press
                 onPress={() => setHl({ ...hl, [p.key]: !hl[p.key] })}
@@ -521,9 +560,7 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
                   borderWidth: isActiveHit ? 1.5 : 0,
                   borderColor: isActiveHit ? t.goldInk : 'transparent',
                 }}>
-                <Txt size={BOOK_FS[bookFs]} lh={lhBook} color={t.body}>
-                  {p.text}
-                </Txt>
+                <BookText text={p.text} fs={READING_FS[bookFs]} lh={lhBook} />
               </Press>
             )}
           </View>
@@ -534,7 +571,8 @@ function RegularBookReader({ item }: { item: LibraryItem }) {
           <ReportLink where={`كتاب ${item.title}`} label="أبلغ عن ملاحظة أو خطأ في هذا الكتاب" />
         </View>
       )}
-      {!paras.length && (
+      {!paras.length && loading && [0, 1, 2].map((k) => <Skeleton key={k} height={90} />)}
+      {!paras.length && !loading && (
         <Txt size={15} color={t.muted} align="center">
           نص الكتاب يُدرج بعد التوثيق.
         </Txt>

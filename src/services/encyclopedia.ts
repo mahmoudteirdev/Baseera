@@ -73,11 +73,11 @@ export async function getEncyclopediaIndex(customUrl?: string, bookId = 'bidayah
   const url = customUrl || `${DEFAULT_BASE_URL}/index.json`;
   if (cachedIndices.has(url)) return cachedIndices.get(url)!;
 
-  const cacheFile = new File(Paths.cache, `${bookId}_index_v3.json`);
+  const cacheFile = downloadsSupported ? new File(Paths.cache, `${bookId}_index_v3.json`) : null; // no file system on web
 
   // Try local cache first
   try {
-    if (cacheFile.exists) {
+    if (cacheFile?.exists) {
       const text = await cacheFile.text();
       const parsed = JSON.parse(text) as EncyclopediaIndex;
       cachedIndices.set(url, parsed);
@@ -92,7 +92,7 @@ export async function getEncyclopediaIndex(customUrl?: string, bookId = 'bidayah
   cachedIndices.set(url, data);
 
   try {
-    await cacheFile.write(JSON.stringify(data));
+    await cacheFile?.write(JSON.stringify(data));
   } catch {
     // ignore cache write error
   }
@@ -128,9 +128,9 @@ export async function getVolumeChunk(vol: number, baseUrl?: string, bookId = 'bi
   }
 
   // 2. Try temporary cache in Paths.cache
-  const cacheFile = new File(Paths.cache, `${bookId}_vol_v3_${volStr}.json`);
+  const cacheFile = downloadsSupported ? new File(Paths.cache, `${bookId}_vol_v3_${volStr}.json`) : null; // no file system on web
   try {
-    if (cacheFile.exists) {
+    if (cacheFile?.exists) {
       const text = await cacheFile.text();
       const payload = JSON.parse(text) as VolumePayload;
       memoryVolCache.set(cacheKey, payload);
@@ -148,7 +148,7 @@ export async function getVolumeChunk(vol: number, baseUrl?: string, bookId = 'bi
   memoryVolCache.set(cacheKey, payload);
 
   try {
-    await cacheFile.write(JSON.stringify(payload));
+    await cacheFile?.write(JSON.stringify(payload));
   } catch {
     // ignore cache write error
   }
